@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل الحضور - الطالب</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h1>🎓 تسجيل الحضور</h1>
+
+      <!-- 1) أول مرة: الرقم الجامعي بس -->
+      <section id="actBox" class="hidden">
+        <p class="sub">أول مرة: اكتب رقمك الجامعي. هيتربط بموبايلك ده، وبعد كده كل اللي عليك تمسح الكود بكاميرا الموبايل وتسجل.</p>
+        <input type="text" id="uidIn" inputmode="numeric" placeholder="الرقم الجامعي" dir="ltr" autocomplete="off" />
+        <button class="btn btn-green" onclick="bindId()">تأكيد الرقم</button>
+        <div class="msg" id="actMsg"></div>
+      </section>
+
+      <!-- 2) تسجيل الحضور -->
+      <section id="mainBox" class="hidden">
+        <div id="who"></div>
+        <div class="status-box" id="statBox">
+          <div class="status-row"><span>حضورك:</span><strong id="statPct">بيتحسب…</strong></div>
+          <div class="status-row"><span>التفاصيل:</span><strong id="statDet"></strong></div>
+        </div>
+        <div class="status-box">
+          <div class="status-row">
+            <span>حالة الكود:</span><strong id="qrStatus" class="warn">امسح الكود اللي على شاشة الدكتور بكاميرا الموبايل ⏳</strong>
+          </div>
+          <div class="status-row">
+            <span>حالة الـ GPS:</span><strong id="gpsStatus" class="warn">حسب إعداد المحاضرة</strong>
+          </div>
+        </div>
+        <button class="btn btn-green" id="submitBtn" onclick="submitAttendance()" disabled>تأكيد الحضور الآن</button>
+        <div class="msg" id="alertMessage"></div>
+      </section>
+      <div class="msg" id="bootMsg"></div>
+    </div>
+
+    <script src="firebase-config.js"></script>
+    <script src="common.js"></script>
+    <script>
+      let me = null, sessionId = null, token = null, sent = false;
+      let posCache = null, posAt = 0;
+      const show = (id) => ["actBox", "mainBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
+      const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
+      const setStatus = (id, text, cls) => { $(id).innerText = text; $(id).className = cls; };
+      const say = (t, cls) => msg("alertMessage", t, cls);
+
+      // ---- الموقع: بنجيبه بدري، عشان الكود بيتبدّل كل 20 ثانية ----
+      async function refreshPos(ms = 7000) {
+        try { const p = await getPosition(ms); posCache = p; posAt = Date.now(); return p; }
+        catch (e) { return null; }
+      }
+
+      // ---- الكود جاي من لينك الـ QR ----
+      function parseScan(text) {
+        try {
+          const u = new URL(text);
+          const s = u.searchParams.get("s"), t = u.searchParams.get("t");
+          return s && t ? { s, t } : null;
+        } catch (e) { return null; }
+      }
+      function gotScan(p) {
+        sessionId = p.s; token = p.t; sent = false;
+        sessionStorage.setItem("scan", JSON.stringify(p));
+        setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
+        db.collection("sessions").doc(p.s).get().then((d) => {
+          if (d.exists && d.data().useLoc === false) { setStatus("gpsStatus", "الموقع مش مطلوب في المحاضرة دي", "ok"); return; }
+          if (!posCache || Date.now() - posAt > 60000) refreshPos();
+        }).catch(() => {});
+        if (me) submitAttendance(); // مربوط = تسجيل مباشر
+      }
+
+      // ---- حساب مجهول بيتعمل لوحده (الطالب مش بيشوف حاجة) ----
+      auth.onAuthStateChanged((u) => {
+        if (!u) return auth.signInAnonymously().catch(() => msg("bootMsg", "مش قادر أتصل. اتأكد من النت وحدّث الصفحة.", "err"));
+        route(u);
+      });
+
+      async function route(u) {
+        try {
+          const m = await db.collection("uids").doc(u.uid).get();
+          if (!m.exists) return show("actBox");
+          const id = m.data().studentId;
+          const e = await db.collection("enrollments").doc(id).get();
+          if (!e.exists) return show("actBox"); // الدكتور فك الربط
+          me = { id: +id, device: e.data().device || null };
+          show("mainBox");
+          $("who").innerText = `✅ رقمك الجامعي ${id} مربوط بالموبايل ده`;
+          loadStats();
+          const saved = sessionStorage.getItem("scan");
+          const p = parseScan(location.href) || (saved && JSON.parse(saved));
+          if (p) gotScan(p);
+        } catch (e) { msg("bootMsg", "حصل خطأ، حدّث الصفحة", "err"); }
+      }
+
+      // ---- ملخص حضور الطالب (الدكتور بيحدّثه كل ما يفتح صفحته) ----
+      async function loadStats() {
+        try {
+          const d = await db.collection("stats").doc(String(me.id)).get();
+          if (!d.exists) { $("statPct").innerText = "لسه مفيش محاضرات منتهية"; $("statDet").innerText = "-"; return; }
+          const s = d.data();
+          const pct = s.pct || 0;
+          $("statPct").innerText = `${pct}%`;
+          $("statPct").className = pct >= MIN_PCT ? "ok" : "err";
+          $("statDet").innerText = `حضر ${s.present || 0} · متأخر ${s.late || 0} · بعذر ${s.excused || 0} · غاب ${s.absent || 0} من ${s.total || 0}`;
+        } catch (e) { $("statPct").innerText = "-"; }
+      }
+
+      // ---- ربط الرقم الجامعي بالموبايل (مرة واحدة) ----
+      async function bindId() {
+        const id = $("uidIn").value.trim();
+        if (!/^\d{4,12}$/.test(id)) return msg("actMsg", "اكتب الرقم الجامعي (أرقام بس)", "err");
+        const u = auth.currentUser;
+        if (!u) return msg("actMsg", "استنى ثانية وحاول تاني", "warn");
+        try {
+          const ex = await db.collection("enrollments").doc(id).get();
+          if (ex.exists) return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err");
+        } catch (e) {
+          return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err");
+        }
+        try {
+          const b = db.batch();
+          b.set(db.collection("uids").doc(u.uid), { studentId: id });
+          b.set(db.collection("enrollments").doc(id), {
+            uid: u.uid, device: deviceId(), at: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          await b.commit();
+          msg("actMsg", "");
+          route(u);
+        } catch (e) {
+          msg("actMsg", "الرقم ده مش موجود في كشف الطلاب، أو الموبايل ده مربوط برقم تاني. راجع الرقم أو كلّم الدكتور.", "err");
+        }
+      }
+
+      // ---- تسجيل الحضور ----
+      async function submitAttendance() {
+        if (!me || !sessionId || !token || sent) return;
+        sent = true;
+        $("submitBtn").disabled = true;
+        say("جاري التسجيل...", "warn");
+        try {
+          const sDoc = await db.collection("sessions").doc(sessionId).get();
+          if (!sDoc.exists) throw "الجلسة غير موجودة";
+          const s = sDoc.data();
+          if (s.status !== "open") throw "الجلسة انتهت";
+
+          const rec = {
+            studentId: me.id,
+            time: firebase.firestore.FieldValue.serverTimestamp(),
+            token,
+            device: deviceId(),
+            devSame: !!me.device && deviceId() === me.device,
+            status: "present",
+          };
+          if (s.useLoc !== false) {
+            // الموقع شرط: بنستخدم اللي اتجاب بدري، ولو قديم بنجيبه تاني
+            let p = posCache && Date.now() - posAt < 90000 ? posCache : null;
+            if (!p) {
+              setStatus("gpsStatus", "جاري تحديد الموقع ⏳", "warn");
+              p = await refreshPos(7000);
+            }
+            if (!p) {
+              setStatus("gpsStatus", "الموقع مش متاح ❌", "err");
+              throw "محتاج تفتح الموقع (GPS) من إعدادات الموبايل عشان تسجل. لو مش راضي يشتغل، قول للدكتور يسجلك.";
+            }
+            const lat = p.coords.latitude, lng = p.coords.longitude;
+            const dist = Math.round(distanceM(lat, lng, s.lat, s.lng));
+            setStatus("gpsStatus", `موقعك جوه نطاق ${dist} متر (±${Math.round(p.coords.accuracy)}م)`, "ok");
+            if (dist > s.radius) {
+              throw `انت بعيد عن القاعة (${dist} متر والنطاق ${s.radius} متر). لازم تكون جوه القاعة، أو الدكتور يسجلك يدوي.`;
+            }
+            Object.assign(rec, { distance: dist, lat, lng });
+          }
+          await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).set(rec);
+          sessionStorage.removeItem("scan");
+          say("🎉 تم تسجيل حضورك", "ok");
+        } catch (e) {
+          sent = false;
+          $("submitBtn").disabled = false;
+          if (typeof e === "string") return say(e, "err");
+          if (e && e.code === "permission-denied")
+            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح دقيقة) — امسح الكود اللي على شاشة الدكتور دلوقتي. ولو حضورك متسجل قبل كده مش هينفع تاني.", "err");
+          say("حصل خطأ، حاول تاني", "err");
+        }
+      }
+      $("submitBtn").disabled = true;
+      setInterval(() => ($("submitBtn").disabled = !(me && sessionId && token && !sent)), 500);
+    </script>
+  </body>
+</html>
