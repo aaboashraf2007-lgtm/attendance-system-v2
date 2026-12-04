@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isDoctor() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/doctors/$(request.auth.uid));
+    }
+    function sess(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
+    function enr(id) { return get(/databases/$(database)/documents/enrollments/$(id)).data; }
+    function rost(id) { return get(/databases/$(database)/documents/roster/$(id)).data; }
+    function live(sid) { return get(/databases/$(database)/documents/sessions/$(sid)/live/current).data; }
+
+    // قائمة الدكاترة: بتتعمل من الـ console بس (أو من صاحب المشروع)
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // الأدمن: بيتعمل من الـ console بس
+    match /admins/{u} {
+      allow get: if signedIn() && request.auth.uid == u;
+      allow list, write: if false;
+    }
+    // الدكتور الجديد بيطلب حساب، والأدمن بس بيوافق (بيعمل doctors/{uid})
+    match /doctorRequests/{u} {
+      allow get: if signedIn() && (request.auth.uid == u || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == u
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.resource.data.keys().hasOnly(['email','name','at'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+    match /doctors/{u} {
+      allow get: if signedIn() && (request.auth.uid == u || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && exists(/databases/$(database)/documents/doctorRequests/$(u));
+      allow update, delete: if false;
+    }
+
+    // قائمة الطلاب + كود التفعيل: للدكتور بس
+    match /roster/{id} {
+      allow read, write: if isDoctor();
+    }
+
+    // جهاز واحد = رقم جامعي واحد
+    match /uids/{u} {
+      allow get: if signedIn() && request.auth.uid == u;
+      allow read: if isDoctor();
+      allow create: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['studentId'])
+        && request.resource.data.studentId is string
+        && getAfter(/databases/$(database)/documents/enrollments/$(request.resource.data.studentId)).data.uid == u;
+      allow update: if false;
+      allow delete: if isDoctor();
+    }
+
+    // رقم جامعي -> جهاز واحد (حساب مجهول بيتعمل تلقائي). بيتعمل مرة واحدة
+    match /enrollments/{id} {
+      // الطالب يقدر يعرف إن الرقم فاضي أو مربوط بجهازه، مش بجهاز تاني
+      allow get: if isDoctor() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
+      allow list: if isDoctor();
+      // أول جهاز يربط الرقم بياخده (ومحتاج الرقم يكون في كشف الدكتور). الدكتور بس يفك الربط.
+      allow create: if signedIn()
+        && exists(/databases/$(database)/documents/roster/$(id))
+        && request.resource.data.keys().hasOnly(['uid','at','device'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.device is string
+        && request.resource.data.device.size() >= 8
+        && request.resource.data.device.size() <= 64
+        && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
+      allow update: if false;
+      allow delete: if isDoctor();
+    }
+
+    // ملخص حضور الطالب (بيكتبه الدكتور، والطالب بيقرا ملخصه هو بس)
+    match /stats/{id} {
+      allow get: if isDoctor() || (signedIn() && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id);
+      allow list, write: if isDoctor();
+    }
+
+    match /sessions/{sid} {
+      // الطالب محتاج lat/lng/radius/status/group، والـ doc مفيهوش أي سر
+      allow get: if true;
+      allow list: if isDoctor();
+      allow create: if isDoctor()
+        && (request.resource.data.get('useLoc', true) == false
+            || (request.resource.data.dLatMax is number && request.resource.data.dLngMax is number));
+      allow update, delete: if isDoctor();
+
+      // الكود المتغيّر: للدكتور بس (القواعد بتقراه من السيرفر)
+      match /live/{d} {
+        allow read, write: if isDoctor();
+      }
+
+      match /attendance/{id} {
+        allow get: if isDoctor() ||
+          (signedIn() && enr(id).uid == request.auth.uid);
+        allow list: if isDoctor();
+
+        // تسجيل الطالب بنفسه: كود صالح + جوه نطاق القاعة + جهازه
+        allow create: if isDoctor() || (
+          signedIn()
+          && request.resource.data.keys().hasOnly(['studentId','time','distance','lat','lng','token','device','devSame','status'])
+          && request.resource.data.keys().hasAll(['studentId','time','token','device','devSame','status'])
+          && request.resource.data.studentId is int
+          && string(request.resource.data.studentId) == id
+          && request.resource.data.time == request.time
+          && request.resource.data.status == 'present'
+          && request.resource.data.device is string
+          && request.resource.data.devSame is bool
+          && request.resource.data.devSame == (request.resource.data.device == enr(id).device)
+          // الموقع اختياري: لو الجلسة مفعّل فيها التحقق لازم الإحداثيات جوه صندوق القاعة
+          && (sess(sid).get('useLoc', true) == false || (
+            request.resource.data.distance is number
+            && request.resource.data.distance >= 0
+            && request.resource.data.lat is number
+            && request.resource.data.lng is number
+            && request.resource.data.lat - sess(sid).lat <= sess(sid).dLatMax
+            && sess(sid).lat - request.resource.data.lat <= sess(sid).dLatMax
+            && request.resource.data.lng - sess(sid).lng <= sess(sid).dLngMax
+            && sess(sid).lng - request.resource.data.lng <= sess(sid).dLngMax))
+          && enr(id).uid == request.auth.uid
+          && sess(sid).status == 'open'
+          && rost(id).group == sess(sid).group
+          && (
+            (request.resource.data.token == live(sid).cur
+              && request.time < live(sid).at + duration.value(60, 's'))
+            ||
+            (request.resource.data.token == live(sid).prev
+              && request.time < live(sid).at + duration.value(40, 's'))
+            ||
+            (request.resource.data.token == live(sid).prev2
+              && request.time < live(sid).at + duration.value(20, 's'))
+          )
+        );
+        // الدكتور بيسجّل/بيعدّل يدوي (متأخر، بعذر، استثناء موقع)
+        allow update, delete: if isDoctor();
+      }
+    }
+  }
+}
