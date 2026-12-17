@@ -38,12 +38,12 @@
           <div class="list" id="reqList"></div>
         </div>
         <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع مقفول افتراضيًا (الأمان بالكود المتغير وربط الموبايل). لو فعّلته ولسيبت الإحداثيات فاضية، موقعك الحالي هيتحفظ كموقع القاعة.</p>
-        <label>المادة</label><input id="subject" value="هندسة البرمجيات" />
-        <label>السنة الدراسية</label><input id="year" value="الفرقة الثانية - 2026/2027" />
+        <label>المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
+        <label>السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
         <div class="row">
           <div>
-            <label>الجروب</label>
-            <select id="group"><option value="A">A</option><option value="B">B</option></select>
+            <label>الجروب / القسم</label>
+            <input id="group" list="groupList" placeholder="اكتب الجروب زي ما هو في الكشف" />
           </div>
           <div>
             <label>رقم المحاضرة</label><input type="number" id="lecture" min="1" value="1" />
@@ -52,6 +52,7 @@
             <label>نطاق القاعة (متر)</label><input type="number" id="radius" min="30" value="250" />
           </div>
         </div>
+        <datalist id="groupList"></datalist>
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="useLoc" style="width:auto" onchange="$('locBox').classList.toggle('hidden', !this.checked);$('radBox').classList.toggle('hidden', !this.checked)" /> تفعيل التحقق من الموقع (GPS) - مقفول افتراضيًا</label>
         <div id="locBox" class="hidden">
         <label>إحداثيات القاعة (اختياري)</label>
@@ -63,15 +64,50 @@
 
         <h3 style="margin-top: 22px">الطلاب</h3>
         <p class="sub" id="rosterInfo"></p>
-        <textarea id="rosterJson" rows="3" dir="ltr" placeholder='[{"name":"...","group":"A","uid":"250600063"}, ...]' style="width:100%"></textarea>
-        <button class="btn btn-gray" onclick="importRoster()">استيراد طلاب جدد</button>
+        <label>اسم الطالب (مطلوب)</label><input id="addName" placeholder="مثال: أحمد محمود سيد" />
+        <div class="row">
+          <div>
+            <label>الرقم الجامعي (اختياري)</label><input id="addUid" placeholder="250600063" dir="ltr" inputmode="numeric" />
+          </div>
+          <div>
+            <label>الجروب / القسم</label>
+            <input id="addGroup" list="groupList" placeholder="اكتب الجروب (اختياري)" />
+          </div>
+        </div>
+        <p class="sub" style="margin-top:-6px">لو مش عارف الرقم الجامعي، سيبه فاضي وهيتحط رقم داخلي مؤقت، وتقدر تحطه بعدين من (تعديل بيانات طالب).</p>
+        <button class="btn btn-green" onclick="addStudent()">إضافة الطالب للكشف</button>
+        <div class="msg" id="addMsg"></div>
+
+        <h3 style="margin-top: 22px">استيراد كشف كامل من ملف</h3>
+        <p class="sub" style="margin-bottom:10px">اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
+        <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" />
+        <button class="btn btn-gray" id="importFileBtn" disabled onclick="importRosterFile()">استيراد الطلاب من الملف</button>
         <div class="msg" id="rosterMsg"></div>
+
+        <h3 style="margin-top: 22px">تعديل أو حذف طالب</h3>
+        <p class="sub" style="margin-bottom:10px">غيّر الاسم أو الرقم الجامعي أو الجروب. لو غيّرت الرقم، حضور الطالب بينتقل مع الرقم الجديد، وموبايله بيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.</p>
+        <select id="editStudentSel" onchange="fillStudentForm()"></select>
+        <label>اسم الطالب</label><input id="editName" />
+        <div class="row">
+          <div>
+            <label>الرقم الجامعي</label><input id="editUid" dir="ltr" inputmode="numeric" />
+          </div>
+          <div>
+            <label>الجروب / القسم</label>
+            <input id="editGroup" list="groupList" placeholder="اكتب الجروب" />
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-green" onclick="saveStudent()">حفظ التعديل</button>
+          <button class="btn btn-red" onclick="deleteStudent()">حذف الطالب من الكشف</button>
+        </div>
+        <div class="msg" id="editMsg"></div>
 
         <h3 style="margin-top: 22px">نسب الحضور (المحاضرات المنتهية)</h3>
         <div class="row">
           <div>
-            <label>الجروب</label>
-            <select id="statGroup"><option value="A">A</option><option value="B">B</option></select>
+            <label>الجروب / القسم</label>
+            <input id="statGroup" list="groupList" placeholder="اكتب الجروب" />
           </div>
           <div style="flex:2;display:flex;gap:8px;align-items:flex-end">
             <button class="btn btn-gray" style="margin:0" onclick="refreshStats()">تحديث</button>
@@ -90,7 +126,16 @@
 
         <h3 style="margin-top: 22px">المحاضرات السابقة</h3>
         <div class="list" id="pastList"></div>
-        <button class="btn btn-gray" onclick="logout()">تسجيل خروج</button>
+        <div class="msg" id="pastMsg"></div>
+
+        <h3 style="margin-top: 22px">مسح وبدء من جديد</h3>
+        <p class="sub" style="margin-bottom:10px">الحذف نهائي ومفيش رجوع. كل زرار بيطلب منك تكتب كلمة التأكيد الأول.</p>
+        <button class="btn btn-red" onclick="clearAllSessions()">مسح كل المحاضرات وسجلات الحضور</button>
+        <button class="btn btn-red" onclick="clearRoster()">مسح قائمة الطلاب بالكامل</button>
+        <button class="btn btn-red" onclick="clearEverything()">مسح كل حاجة والبدء من جديد</button>
+        <div class="msg" id="dangerMsg"></div>
+
+        <button class="btn btn-gray" style="margin-top: 18px" onclick="logout()">تسجيل خروج</button>
       </section>
 
       <section id="liveBox" class="hidden">
@@ -109,6 +154,22 @@
     </div>
 
     <div id="printArea"></div>
+
+    <div id="dlg" class="dlg hidden" role="dialog" aria-modal="true">
+      <div class="dlg-card">
+        <h3 id="dlgTitle"></h3>
+        <p id="dlgBody"></p>
+        <div id="dlgType" class="hidden">
+          <label id="dlgTypeLabel"></label>
+          <input id="dlgTypeInput" autocomplete="off" />
+        </div>
+        <div class="btns">
+          <button class="btn btn-red" id="dlgOk"></button>
+          <button class="btn btn-gray" id="dlgCancel">إلغاء</button>
+        </div>
+        <div class="msg err hidden" id="dlgErr"></div>
+      </div>
+    </div>
 
     <script src="firebase-config.js"></script>
     <script src="common.js"></script>
@@ -206,27 +267,193 @@
         students = snap.docs.map((d) => ({ id: +d.id, uid: d.id, ...d.data() }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         $("unbindSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
+        $("editStudentSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
+        fillStudentForm();
+        const groups = [...new Set(students.map((s) => s.group).filter(Boolean))].sort();
+        $("groupList").innerHTML = groups.map((g) => `<option value="${g}"></option>`).join("");
+        if (groups.length && !$("group").value.trim()) $("group").value = mainGroup();
+        if (groups.length && !$("statGroup").value.trim()) $("statGroup").value = mainGroup();
         $("rosterInfo").innerText = students.length ? `عدد الطلاب المسجلين: ${students.length}` : "مفيش طلاب لسه. استورد القائمة.";
       }
-      async function importRoster() {
-        let list;
-        try { list = JSON.parse($("rosterJson").value); } catch (e) { return msg("rosterMsg", "الصيغة غلط (لازم JSON)", "err"); }
-        if (!Array.isArray(list) || !list.length) return msg("rosterMsg", "القائمة فاضية", "err");
+      // الجروب الأكثر استخدامًا في الكشف (بنقترحه بس، والدكتور بيغيّره)
+      const mainGroup = () => {
+        const counts = {};
+        students.forEach((s) => { if (s.group) counts[s.group] = (counts[s.group] || 0) + 1; });
+        const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+        return best ? best[0] : "A";
+      };
+      async function addStudents(list) {
         const have = new Set(students.map((s) => s.uid));
         const add = [];
+        let bad = 0, dup = 0, auto = 0;
+        // رقم داخلي مؤقت للطالب اللي الدكتور مش عارف رقمه الجامعي (9 أرقام، مفيش تعارض)
+        const nextId = () => {
+          let n = 990000001;
+          while (have.has(String(n))) n++;
+          have.add(String(n));
+          return String(n);
+        };
         for (const x of list) {
-          const uid = String(x.uid || "").trim();
-          if (!/^\d{4,12}$/.test(uid) || !x.name || !["A", "B"].includes(x.group)) return msg("rosterMsg", "طالب بيانات ناقصة أو غلط: " + (x.name || uid), "err");
-          if (!have.has(uid)) add.push({ uid, name: String(x.name), group: x.group });
+          const name = String(x.name || "").trim();
+          let uid = String(x.uid || "").trim();
+          let group = String(x.group || "").trim();
+          if (!name) { bad++; continue; }
+          if (!group) group = mainGroup();
+          if (group.length > 20) { bad++; continue; }
+          if (!uid) { uid = nextId(); auto++; }
+          else if (!/^\d{4,12}$/.test(uid)) { bad++; continue; }
+          else if (have.has(uid)) { dup++; continue; }
+          else have.add(uid);
+          add.push({ uid, name: name.slice(0, 80), group });
         }
         for (let i = 0; i < add.length; i += 400) {
           const b = db.batch();
           add.slice(i, i + 400).forEach((s) => b.set(db.collection("roster").doc(s.uid), { name: s.name, group: s.group }));
           await b.commit();
         }
-        $("rosterJson").value = "";
+        if (add.length) await loadRoster();
+        return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
+      }
+      // إضافة طالب واحد من الفورم: الاسم مطلوب، الرقم الجامعي اختياري
+      async function addStudent() {
+        const name = $("addName").value.trim(), uid = $("addUid").value.trim();
+        const group = $("addGroup").value.trim() || mainGroup();
+        if (name.length < 3) return msg("addMsg", "اكتب اسم الطالب كامل", "err");
+        if (uid && !/^\d{4,12}$/.test(uid)) return msg("addMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
+        if (uid && students.some((s) => s.uid === uid)) return msg("addMsg", `الرقم ${uid} موجود في الكشف أصلًا`, "err");
+        msg("addMsg", "جاري الإضافة…", "warn");
+        let r;
+        try {
+          r = await addStudents([{ name, uid, group }]);
+        } catch (e) {
+          return msg("addMsg", "الإضافة ماحصلتش (النت؟). جرب تاني.", "err");
+        }
+        $("addName").value = ""; $("addUid").value = ""; $("addGroup").value = group;
+        const autoId = r.autoIds[0];
+        msg("addMsg", autoId
+          ? `اتضاف ${name} في جروب ${group} برقم داخلي ${autoId}. مش هيعرف يسجل من موبايله غير لما تحط رقمه الجامعي من (تعديل أو حذف طالب).`
+          : `اتضاف ${name} - ${uid} في جروب ${group}.`, autoId ? "warn" : "ok");
+        $("addName").focus();
+      }
+      // تعديل بيانات طالب (الاسم / الرقم الجامعي / الجروب)
+      function fillStudentForm() {
+        const st = students.find((x) => x.uid === $("editStudentSel").value);
+        if (!st) { $("editName").value = ""; $("editUid").value = ""; return; }
+        $("editName").value = st.name;
+        $("editUid").value = st.uid;
+        $("editGroup").value = st.group;
+      }
+      async function saveStudent() {
+        const oldUid = $("editStudentSel").value;
+        const st = students.find((x) => x.uid === oldUid);
+        if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
+        const name = $("editName").value.trim(), uidInput = $("editUid").value.trim();
+        const group = $("editGroup").value.trim() || st.group;
+        if (name.length < 3) return msg("editMsg", "اكتب اسم الطالب كامل", "err");
+        if (uidInput && !/^\d{4,12}$/.test(uidInput)) return msg("editMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
+        const uid = uidInput || oldUid;
+        if (uid !== oldUid && students.some((x) => x.uid === uid)) return msg("editMsg", `الرقم ${uid} مستخدم لطالب تاني`, "err");
+        const changedId = uid !== oldUid;
+        if (changedId) {
+          const ok = await askConfirm({
+            title: "تغيير الرقم الجامعي؟",
+            body: `هيتغير رقم ${st.name} من ${oldUid} لـ ${uid}. حضوره في المحاضرات هينتقل للرقم الجديد، وموبايله هيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.`,
+            ok: "غيّر الرقم",
+          });
+          if (!ok) return;
+        }
+        msg("editMsg", "جاري الحفظ…", "warn");
+        try {
+          if (changedId) {
+            let devUid = null;
+            const e = await db.collection("enrollments").doc(oldUid).get();
+            if (e.exists) devUid = e.data().uid || null;
+            // ننقل سجلات الحضور في كل المحاضرات للرقم الجديد
+            const sessions = await db.collection("sessions").get();
+            for (const s of sessions.docs) {
+              const oldRef = s.ref.collection("attendance").doc(oldUid);
+              const snap = await oldRef.get();
+              if (!snap.exists) continue;
+              const b = db.batch();
+              b.set(s.ref.collection("attendance").doc(uid), { ...snap.data(), studentId: +uid });
+              b.delete(oldRef);
+              await b.commit();
+            }
+            const b = db.batch();
+            b.set(db.collection("roster").doc(uid), { name, group });
+            b.delete(db.collection("roster").doc(oldUid));
+            b.delete(db.collection("stats").doc(String(+oldUid)));
+            b.delete(db.collection("enrollments").doc(oldUid));
+            if (devUid) b.delete(db.collection("uids").doc(devUid));
+            await b.commit();
+          } else {
+            await db.collection("roster").doc(uid).set({ name, group });
+          }
+        } catch (e) {
+          return msg("editMsg", "الحفظ ماحصلش (النت؟). جرب تاني.", "err");
+        }
         await loadRoster();
-        msg("rosterMsg", `اتضاف ${add.length} طالب جديد.`, "ok");
+        refreshStats();
+        $("editStudentSel").value = uid;
+        fillStudentForm();
+        msg("editMsg", changedId
+          ? `اتحفظ. الرقم بقى ${uid}، والطالب يكتبه من موبايله مرة واحدة.`
+          : `اتحفظت بيانات ${name}.`, "ok");
+      }
+      // قراءة ملف الكشف: JSON أو سطور CSV/TXT فيها الرقم الجامعي والاسم والجروب
+      function parseRosterFile(text) {
+        const out = [];
+        const t = String(text || "").replace(/^\uFEFF/, "").trim();
+        if (!t) return out;
+        if (t[0] === "[") {
+          JSON.parse(t).forEach((x) => out.push({ name: x.name || "", uid: String(x.uid || x.id || ""), group: x.group || "A" }));
+          return out;
+        }
+        t.split(/\r?\n/).forEach((line) => {
+          if (!line.trim()) return;
+          const parts = line.split(/\s*[,\t;]\s*/).map((s) => s.trim()).filter((s) => s !== "");
+          const uid = parts.find((p) => /^\d{4,12}$/.test(p));
+          if (!uid) return; // سطر عناوين أو مش فيه رقم جامعي
+          const grp = parts.find((p) => /^[ABab]$/.test(p));
+          const name = parts.filter((p) => p !== uid && p !== grp).sort((a, b) => b.length - a.length)[0] || "";
+          if (name) out.push({ name, uid, group: grp || "" });
+        });
+        return out;
+      }
+      let pendingImport = [];
+      $("rosterFile").addEventListener("change", async () => {
+        pendingImport = [];
+        $("importFileBtn").disabled = true;
+        const f = $("rosterFile").files[0];
+        if (!f) return;
+        let list;
+        try {
+          list = parseRosterFile(await f.text());
+        } catch (e) {
+          return msg("rosterMsg", "مش قادر أقرا الملف. لو JSON اتأكد إنه مكتوب صح.", "err");
+        }
+        if (!list.length) return msg("rosterMsg", "الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.", "err");
+        pendingImport = list;
+        $("importFileBtn").disabled = false;
+        msg("rosterMsg", `الملف فيه ${list.length} طالب. اضغط (استيراد الطلاب من الملف) عشان يضافوا.`, "warn");
+      });
+      async function importRosterFile() {
+        if (!pendingImport.length) return msg("rosterMsg", "اختار ملف الأول", "warn");
+        $("importFileBtn").disabled = true;
+        msg("rosterMsg", "جاري الاستيراد…", "warn");
+        let r;
+        try {
+          r = await addStudents(pendingImport);
+        } catch (e) {
+          $("importFileBtn").disabled = false;
+          return msg("rosterMsg", "الاستيراد ماحصلش (النت؟). جرب تاني.", "err");
+        }
+        const bits = [`اتضاف ${r.added} طالب`];
+        if (r.dup) bits.push(`${r.dup} موجودين قبل كده`);
+        if (r.bad) bits.push(`${r.bad} سطر ناقص أو غلط`);
+        msg("rosterMsg", bits.join(" · "), r.added ? "ok" : "warn");
+        pendingImport = [];
+        $("rosterFile").value = "";
       }
       function printCodes() {
         if (!students.length) return msg("rosterMsg", "مفيش طلاب", "err");
@@ -253,6 +480,26 @@
       async function startSession() {
         const m = $("setupMsg");
         m.className = "msg warn";
+        const subject = $("subject").value.trim();
+        if (subject.length < 2) {
+          m.className = "msg err";
+          m.innerText = "اكتب اسم المادة الأول (زي ما هي في جدول المحاضرات)";
+          return;
+        }
+        const group = $("group").value.trim();
+        if (!group) {
+          m.className = "msg err";
+          m.innerText = "اكتب اسم الجروب/القسم زي ما هو في كشف الطلاب";
+          return;
+        }
+        if (!students.filter((s) => s.group === group).length) {
+          const go = await askConfirm({
+            title: `مفيش طلاب في جروب "${group}"`,
+            body: "الكشف مفيهوش طلاب بالجروب ده، فالجلسة هتفتح من غير أسماء. اتأكد إن اسم الجروب مكتوب زي ما هو في كشف الطلاب.",
+            ok: "كمّل برضه",
+          });
+          if (!go) { m.innerText = ""; return; }
+        }
         m.innerText = $("useLoc").checked ? "جاري تحديد موقع القاعة..." : "جاري بدء الجلسة...";
         const useLoc = $("useLoc").checked;
         let lat, lng, radius, box;
@@ -285,7 +532,7 @@
         }
         const now = new Date();
         const data = {
-          subject: $("subject").value.trim(), year: $("year").value.trim(), group: $("group").value,
+          subject, year: $("year").value.trim(), group,
           lecture: +$("lecture").value, useLoc,
           date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
           day: DAYS[now.getDay()], status: "open", createdAt: FV.serverTimestamp(),
@@ -352,10 +599,28 @@
         const st = students.find((x) => x.id === id);
         const ref = db.collection("sessions").doc(sessionId).collection("attendance").doc(String(id));
         if (!val) {
-          if (attendance[id] && confirm(`إلغاء تسجيل ${st.name}؟`)) await ref.delete();
+          if (!attendance[id]) return renderList();
+          const ok = await askConfirm({
+            title: "حذف سجل الحضور؟",
+            body: `هيتشال سجل ${st ? st.name : id} من الجلسة الحالية. الطالب هيرجع غايب في المحاضرة دي.`,
+            ok: "امسح السجل",
+          });
+          if (!ok) return renderList();
+          await ref.delete();
           return;
         }
         await ref.set({ studentId: id, time: Date.now(), manual: true, status: val });
+      }
+      // زرار الحذف في صف الطالب في الجلسة الشغالة
+      async function delLiveRecord(id) {
+        const st = students.find((x) => x.id === id);
+        const ok = await askConfirm({
+          title: "حذف سجل الحضور؟",
+          body: `هيتشال سجل ${st ? st.name : id} من الجلسة الحالية.`,
+          ok: "امسح السجل",
+        });
+        if (!ok) return;
+        await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(id)).delete();
       }
 
       function renderList() {
@@ -377,6 +642,7 @@
             <span class="t" style="display:flex;gap:6px;align-items:center">
               <small>${a ? fmtTime(tsMs(a.time)) : ""}</small>
               ${flags.length ? `<small class="warn">${flags.join(" · ")}</small>` : ""}
+              ${a ? `<button class="delmini" title="حذف سجل الحضور" onclick="delLiveRecord(${s.id})">حذف</button>` : ""}
               <select class="mini ${st}" onchange="setStatus(${s.id}, this.value)">
                 <option value="" ${!a ? "selected" : ""}>غائب</option>
                 <option value="present" ${st === "present" ? "selected" : ""}>حاضر</option>
@@ -443,7 +709,7 @@
           const s = d.data();
           const div = document.createElement("div");
           div.className = "past";
-          div.innerHTML = `<span>جروب ${s.group} - محاضرة ${s.lecture} - ${s.date}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button class="pdf">PDF</button>${s.status === "open" ? ' <button class="resume">استكمال</button>' : ""}</span>`;
+          div.innerHTML = `<span>${s.subject ? s.subject + " - " : ""}جروب ${s.group} - محاضرة ${s.lecture} - ${s.date}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button class="pdf">PDF</button>${s.status === "open" ? ' <button class="resume">استكمال</button>' : ""} <button class="recs" title="سجلات الحضور">السجلات</button> <button class="del" title="حذف المحاضرة">حذف</button></span>`;
           div.querySelector(".pdf").onclick = async () => {
             const a = {};
             (await db.collection("sessions").doc(d.id).collection("attendance").get()).forEach((x) => (a[x.id] = x.data()));
@@ -451,8 +717,264 @@
           };
           const r = div.querySelector(".resume");
           if (r) r.onclick = () => openLive(d.id, s);
+          const recs = div.querySelector(".recs");
+          const wrap = document.createElement("div");
+          wrap.className = "hidden";
+          recs.onclick = () => {
+            if (wrap.classList.contains("hidden")) {
+              wrap.classList.remove("hidden");
+              renderRecords(d.id, wrap, s);
+            } else {
+              wrap.classList.add("hidden");
+              wrap.innerHTML = "";
+            }
+          };
+          div.querySelector(".del").onclick = () => deletePastSession(d.id, s);
           $("pastList").appendChild(div);
+          $("pastList").appendChild(wrap);
         });
+      }
+
+      // ---- الحذف: نافذة تأكيد عربية بتسمّي اللي هيتمسح ----
+      function askConfirm({ title, body, ok, word }) {
+        return new Promise((res) => {
+          $("dlgTitle").innerText = title;
+          $("dlgBody").innerText = body || "";
+          $("dlgOk").innerText = ok || "حذف";
+          $("dlgType").classList.toggle("hidden", !word);
+          $("dlgTypeLabel").innerText = word ? `اكتب كلمة "${word}" عشان تأكد` : "";
+          $("dlgTypeInput").value = "";
+          $("dlgErr").classList.add("hidden");
+          $("dlg").classList.remove("hidden");
+          const done = (v) => {
+            $("dlg").classList.add("hidden");
+            $("dlgOk").onclick = $("dlgCancel").onclick = null;
+            res(v);
+          };
+          $("dlgCancel").onclick = () => done(false);
+          $("dlgOk").onclick = () => {
+            if (word && $("dlgTypeInput").value.trim() !== word) {
+              $("dlgErr").innerText = `لازم تكتب "${word}" بالظبط`;
+              $("dlgErr").classList.remove("hidden");
+              return;
+            }
+            done(true);
+          };
+          setTimeout(() => (word ? $("dlgTypeInput") : $("dlgOk")).focus(), 30);
+        });
+      }
+
+      // Firestore مش بيمسح المجموعات الفرعية لوحده، فبنمسحها مستند مستند
+      async function emptyCollection(colRef) {
+        let n = 0;
+        for (;;) {
+          const snap = await colRef.limit(300).get();
+          if (snap.empty) break;
+          const b = db.batch();
+          snap.forEach((d) => b.delete(d.ref));
+          await b.commit();
+          n += snap.size;
+          if (snap.size < 300) break;
+        }
+        return n;
+      }
+      async function deleteSessionDocs(id) {
+        const ref = db.collection("sessions").doc(id);
+        await emptyCollection(ref.collection("attendance"));
+        await emptyCollection(ref.collection("live"));
+        await ref.delete();
+      }
+
+      // سجلات محاضرة قديمة: عرض + حذف سجل طالب واحد
+      async function renderRecords(id, wrap, s) {
+        wrap.innerHTML = '<div class="past">جاري التحميل…</div>';
+        let docs;
+        try {
+          docs = (await db.collection("sessions").doc(id).collection("attendance").get()).docs.map((d) => ({ sid: d.id, ...d.data() }));
+        } catch (e) {
+          wrap.innerHTML = '<div class="past">مش قادر أجيب السجلات (النت؟)</div>';
+          return;
+        }
+        wrap.innerHTML = "";
+        if (!docs.length) {
+          wrap.innerHTML = '<div class="past">مفيش سجلات حضور في المحاضرة دي</div>';
+          return;
+        }
+        docs.sort((a, b) => +a.sid - +b.sid).forEach((r) => {
+          const st = students.find((x) => x.id === +r.sid);
+          const name = st ? st.name : `طالب رقم ${r.sid}`;
+          const row = document.createElement("div");
+          row.className = "past rec";
+          row.innerHTML = `<span>${r.sid}. ${name} - ${STATUS_AR[effStatus(r, tsMs(s.createdAt))]} <small>${r.time ? fmtTime(tsMs(r.time)) : ""}</small></span>`;
+          const b = document.createElement("button");
+          b.className = "del";
+          b.title = "حذف سجل الحضور";
+          b.innerText = "حذف";
+          b.onclick = async () => {
+            const ok = await askConfirm({
+              title: "حذف سجل الحضور؟",
+              body: `هيتشال سجل ${name} من محاضرة ${s.date}. الطالب هيرجع غايب في المحاضرة دي.`,
+              ok: "امسح السجل",
+            });
+            if (!ok) return;
+            try {
+              await db.collection("sessions").doc(id).collection("attendance").doc(r.sid).delete();
+            } catch (e) {
+              return msg("pastMsg", "الحذف ماحصلش (النت؟). جرب تاني.", "err");
+            }
+            msg("pastMsg", `اتمسح سجل ${name} من محاضرة ${s.date}.`, "ok");
+            renderRecords(id, wrap, s);
+            refreshStats();
+          };
+          row.appendChild(b);
+          wrap.appendChild(row);
+        });
+      }
+
+      async function deletePastSession(id, s) {
+        let n = 0;
+        try {
+          n = (await db.collection("sessions").doc(id).collection("attendance").get()).size;
+        } catch (e) {}
+        const ok = await askConfirm({
+          title: "حذف المحاضرة؟",
+          body: `هتتمسح محاضرة ${s.subject || ""} - جروب ${s.group} - محاضرة ${s.lecture} - ${s.date}${n ? `، ومعاها ${n} سجل حضور` : ""}. مش هترجع تاني، والنسب هتتحسب من غيرها.`,
+          ok: "امسح المحاضرة",
+        });
+        if (!ok) return;
+        msg("pastMsg", "جاري حذف المحاضرة…", "warn");
+        try {
+          await deleteSessionDocs(id);
+        } catch (e) {
+          return msg("pastMsg", "الحذف ماحصلش (النت؟). جرب تاني.", "err");
+        }
+        msg("pastMsg", `اتمسحت محاضرة ${s.subject || ""} - جروب ${s.group} - محاضرة ${s.lecture} - ${s.date}.`, "ok");
+        await loadPast();
+        refreshStats();
+      }
+
+      // ---- حذف طالب: من الكشف + ربط الموبايل + النسبة ----
+      async function deleteStudentDocs(uid) {
+        let devUid = null;
+        try {
+          const e = await db.collection("enrollments").doc(uid).get();
+          if (e.exists) devUid = e.data().uid || null;
+        } catch (e) {}
+        const b = db.batch();
+        b.delete(db.collection("roster").doc(uid));
+        b.delete(db.collection("stats").doc(String(+uid)));
+        b.delete(db.collection("enrollments").doc(uid));
+        if (devUid) b.delete(db.collection("uids").doc(devUid));
+        await b.commit();
+      }
+      async function deleteStudent() {
+        const uid = $("editStudentSel").value;
+        const st = students.find((x) => x.uid === uid);
+        if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
+        const ok = await askConfirm({
+          title: "حذف طالب من القائمة؟",
+          body: `هيتشال ${st.uid} - ${st.name} من كشف الطلاب، ومعاه ربط موبايله ونسبته. سجلات الحضور القديمة بتفضل في المحاضرات.`,
+          ok: "احذف الطالب",
+        });
+        if (!ok) return;
+        msg("editMsg", "جاري الحذف…", "warn");
+        try {
+          await deleteStudentDocs(uid);
+        } catch (e) {
+          return msg("editMsg", "الحذف ماحصلش (النت؟). جرب تاني.", "err");
+        }
+        await loadRoster();
+        refreshStats();
+        msg("editMsg", `اتحذف ${st.name} من القائمة.`, "ok");
+      }
+
+      // ---- مسح جماعي: بيطلب كتابة كلمة التأكيد ----
+      let clearing = false;
+      async function clearAllSessions() {
+        if (clearing) return;
+        let docs;
+        try {
+          docs = (await db.collection("sessions").get()).docs;
+        } catch (e) {
+          return msg("dangerMsg", "مش قادر أجيب المحاضرات (النت؟)", "err");
+        }
+        if (!docs.length) return msg("dangerMsg", "مفيش محاضرات أصلًا", "warn");
+        const ok = await askConfirm({
+          title: "مسح كل المحاضرات؟",
+          body: `هتتمسح ${docs.length} محاضرة وكل سجلات الحضور اللي جواها. مش هيرجع تاني، وكشف الطلاب مش هيتأثر.`,
+          ok: "امسح المحاضرات",
+          word: "امسح",
+        });
+        if (!ok) return;
+        clearing = true;
+        msg("dangerMsg", `جاري مسح ${docs.length} محاضرة…`, "warn");
+        try {
+          for (const d of docs) await deleteSessionDocs(d.id);
+          await emptyCollection(db.collection("stats"));
+        } catch (e) {
+          clearing = false;
+          return msg("dangerMsg", "المسح وقف في النص (النت؟). شوف المحاضرات اللي فضلت وجرب تاني.", "err");
+        }
+        clearing = false;
+        msg("dangerMsg", `اتمسحت ${docs.length} محاضرة. ابدأ جلسة جديدة من فوق.`, "ok");
+        await loadPast();
+        refreshStats();
+      }
+      async function clearRoster() {
+        if (clearing) return;
+        if (!students.length) return msg("dangerMsg", "قائمة الطلاب فاضية أصلًا", "warn");
+        const ok = await askConfirm({
+          title: "مسح قائمة الطلاب بالكامل؟",
+          body: `هيتشال ${students.length} طالب من الكشف، ومعاهم ربط الموبايل والنسب، عشان تستورد كشف جديد من الأول. المحاضرات وسجلات الحضور مش هتتمسح.`,
+          ok: "امسح القائمة",
+          word: "امسح",
+        });
+        if (!ok) return;
+        clearing = true;
+        msg("dangerMsg", "جاري مسح قائمة الطلاب…", "warn");
+        try {
+          await emptyCollection(db.collection("roster"));
+          await emptyCollection(db.collection("enrollments"));
+          await emptyCollection(db.collection("uids"));
+          await emptyCollection(db.collection("stats"));
+        } catch (e) {
+          clearing = false;
+          return msg("dangerMsg", "المسح وقف في النص (النت؟). جرب تاني.", "err");
+        }
+        clearing = false;
+        await loadRoster();
+        msg("dangerMsg", "اتمسحت قائمة الطلاب. استورد الكشف الجديد من فوق.", "ok");
+      }
+      async function clearEverything() {
+        if (clearing) return;
+        let n = 0;
+        try {
+          n = (await db.collection("sessions").get()).size;
+        } catch (e) {}
+        const ok = await askConfirm({
+          title: "مسح كل حاجة والبدء من جديد؟",
+          body: `هتتمسح ${n} محاضرة وكل سجلات الحضور، و${students.length} طالب من الكشف مع ربط الموبايل والنسب. مفيش رجوع بعد كده.`,
+          ok: "امسح كل حاجة",
+          word: "امسح كل حاجة",
+        });
+        if (!ok) return;
+        clearing = true;
+        msg("dangerMsg", "جاري المسح…", "warn");
+        try {
+          const docs = (await db.collection("sessions").get()).docs;
+          for (const d of docs) await deleteSessionDocs(d.id);
+          await emptyCollection(db.collection("roster"));
+          await emptyCollection(db.collection("enrollments"));
+          await emptyCollection(db.collection("uids"));
+          await emptyCollection(db.collection("stats"));
+        } catch (e) {
+          clearing = false;
+          return msg("dangerMsg", "المسح وقف في النص (النت؟). جرب تاني.", "err");
+        }
+        clearing = false;
+        await loadRoster();
+        await loadPast();
+        msg("dangerMsg", "اتمسح كل حاجة. استورد الكشف وابدأ جلسة جديدة.", "ok");
       }
 
       // ---- نسب الحضور: بتتحسب من المحاضرات المنتهية، وبتتكتب في stats لكل طالب ----

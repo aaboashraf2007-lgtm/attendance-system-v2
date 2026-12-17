@@ -331,3 +331,33 @@ select.mini.excused { border-color: #38bdf8; color: #38bdf8; }
 label { color: #e2e8f0; }
 input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 input, textarea, select { color: #f8fafc; }
+
+/* v4: أزرار الحذف ونافذة تأكيد الحذف */
+.past button.del { background: #ef4444; }
+.past button.del:hover { background: #dc2626; }
+.past button.recs { background: #475569; }
+.past.rec { padding-right: 12px; font-size: 0.8rem; }
+.past.rec small { color: #94a3b8; }
+.list .item .t button.delmini {
+  background: #ef4444; color: #fff; border: 0; border-radius: 6px;
+  padding: 2px 7px; font-size: 0.78rem; cursor: pointer; line-height: 1.7;
+}
+.dlg {
+  position: fixed; inset: 0; z-index: 99;
+  background: rgba(2, 6, 23, 0.78);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+}
+.dlg-card {
+  background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+  padding: 20px; width: 100%; max-width: 440px; text-align: right;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+.dlg-card h3 { color: #f87171; font-size: 1.05rem; margin-bottom: 10px; }
+.dlg-card p { color: #cbd5e1; font-size: 0.9rem; line-height: 1.7; margin-bottom: 14px; }
+.dlg-card input { text-align: center; }
+.dlg-card .btns { margin-top: 6px; }
+input[type="file"] { padding: 10px; font-size: 0.82rem; text-align: right; }
+input[type="file"]::file-selector-button {
+  background: #475569; color: #fff; border: 0; border-radius: 6px;
+  padding: 8px 12px; margin-inline-start: 10px; cursor: pointer; font-family: inherit; font-size: 0.82rem;
+}
