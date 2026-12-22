@@ -34,7 +34,7 @@
             <span>حالة الكود:</span><strong id="qrStatus" class="warn">امسح الكود اللي على شاشة الدكتور بكاميرا الموبايل ⏳</strong>
           </div>
           <div class="status-row">
-            <span>حالة الـ GPS:</span><strong id="gpsStatus" class="warn">حسب إعداد المحاضرة</strong>
+            <span>حالة الـ GPS:</span><strong id="gpsStatus" class="warn">لازم تكون جوا القاعة</strong>
           </div>
         </div>
         <button class="btn btn-green" id="submitBtn" onclick="submitAttendance()" disabled>تأكيد الحضور الآن</button>
@@ -47,7 +47,7 @@
     <script src="common.js"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false;
-      let posCache = null, posAt = 0;
+      let posCache = null, posAt = 0, posErr = null;
       const show = (id) => ["actBox", "mainBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
       const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
       const setStatus = (id, text, cls) => { $(id).innerText = text; $(id).className = cls; };
@@ -55,8 +55,8 @@
 
       // ---- الموقع: بنجيبه بدري، عشان الكود بيتبدّل كل 20 ثانية ----
       async function refreshPos(ms = 7000) {
-        try { const p = await getPosition(ms); posCache = p; posAt = Date.now(); return p; }
-        catch (e) { return null; }
+        try { const p = await getPosition(ms); posCache = p; posAt = Date.now(); posErr = null; return p; }
+        catch (e) { posErr = e; return null; }
       }
 
       // ---- الكود جاي من لينك الـ QR ----
@@ -72,7 +72,7 @@
         sessionStorage.setItem("scan", JSON.stringify(p));
         setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
         db.collection("sessions").doc(p.s).get().then((d) => {
-          if (d.exists && d.data().useLoc === false) { setStatus("gpsStatus", "الموقع مش مطلوب في المحاضرة دي", "ok"); return; }
+          if (d.exists) setStatus("gpsStatus", "لازم تكون جوا القاعة (نطاق " + (d.data().radius || 50) + " متر)", "warn");
           if (!posCache || Date.now() - posAt > 60000) refreshPos();
         }).catch(() => {});
         if (me) submitAttendance(); // مربوط = تسجيل مباشر
@@ -160,7 +160,7 @@
             devSame: !!me.device && deviceId() === me.device,
             status: "present",
           };
-          if (s.useLoc !== false) {
+          if (true) { // GPS إجباري جوا القاعة
             // الموقع شرط: بنستخدم اللي اتجاب بدري، ولو قديم بنجيبه تاني
             let p = posCache && Date.now() - posAt < 90000 ? posCache : null;
             if (!p) {
@@ -169,14 +169,18 @@
             }
             if (!p) {
               setStatus("gpsStatus", "الموقع مش متاح ❌", "err");
-              throw "محتاج تفتح الموقع (GPS) من إعدادات الموبايل عشان تسجل. لو مش راضي يشتغل، قول للدكتور يسجلك.";
+              throw posErr && posErr.code === 1
+                ? "انت رافض إذن الموقع. اسمح بالموقع (GPS) للمتصفح من إعدادات الموبايل، وانت جوا القاعة، وبعدين امسح الكود تاني. لو مش راضي يشتغل، قول للدكتور يسجلك يدوي."
+                : "مش قادر أحدد موقعك. افتح الموقع (GPS) وانت جوا القاعة وحاول تاني، أو قول للدكتور يسجلك يدوي.";
             }
             const lat = p.coords.latitude, lng = p.coords.longitude;
             const dist = Math.round(distanceM(lat, lng, s.lat, s.lng));
-            setStatus("gpsStatus", `موقعك جوه نطاق ${dist} متر (±${Math.round(p.coords.accuracy)}م)`, "ok");
-            if (dist > s.radius) {
-              throw `انت بعيد عن القاعة (${dist} متر والنطاق ${s.radius} متر). لازم تكون جوه القاعة، أو الدكتور يسجلك يدوي.`;
+            const radius = s.radius || 50;
+            if (dist > radius) {
+              setStatus("gpsStatus", `انت برا القاعة: بعدك ${dist} متر والنطاق ${radius} متر ❌`, "err");
+              throw `مش هينفع تسجل وانت برا القاعة. بعدك عن القاعة ${dist} متر، ولازم تكون جوه نطاق ${radius} متر. ادخل القاعة وامسح الكود تاني.`;
             }
+            setStatus("gpsStatus", `انت جوا القاعة ✅ بعدك ${dist} متر من مركزها (النطاق ${radius} متر)`, "ok");
             Object.assign(rec, { distance: dist, lat, lng });
           }
           await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).set(rec);

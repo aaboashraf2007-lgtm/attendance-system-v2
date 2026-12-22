@@ -37,7 +37,7 @@
           <h3>طلبات حسابات الدكاترة</h3>
           <div class="list" id="reqList"></div>
         </div>
-        <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع مقفول افتراضيًا (الأمان بالكود المتغير وربط الموبايل). لو فعّلته ولسيبت الإحداثيات فاضية، موقعك الحالي هيتحفظ كموقع القاعة.</p>
+        <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع (GPS) شغال إجباري جوا القاعة: حدد مكان القاعة من موقعك الحالي وانت واقف فيها، والطالب لازم يكون جوه النطاق عشان يسجل.</p>
         <label>المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
         <label>السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
         <div class="row">
@@ -48,16 +48,16 @@
           <div>
             <label>رقم المحاضرة</label><input type="number" id="lecture" min="1" value="1" />
           </div>
-          <div id="radBox" class="hidden">
-            <label>نطاق القاعة (متر)</label><input type="number" id="radius" min="30" value="250" />
+          <div id="radBox">
+            <label>نطاق القاعة (متر)</label><input type="number" id="radius" min="10" max="500" value="50" />
           </div>
         </div>
         <datalist id="groupList"></datalist>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="useLoc" style="width:auto" onchange="$('locBox').classList.toggle('hidden', !this.checked);$('radBox').classList.toggle('hidden', !this.checked)" /> تفعيل التحقق من الموقع (GPS) - مقفول افتراضيًا</label>
-        <div id="locBox" class="hidden">
-        <label>إحداثيات القاعة (اختياري)</label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="useLoc" checked disabled style="width:auto" onchange="$('locBox').classList.toggle('hidden', !this.checked);$('radBox').classList.toggle('hidden', !this.checked)" /> التحقق من الموقع (GPS) جوا القاعة - شغال إجباري</label>
+        <div id="locBox">
+        <label>إحداثيات القاعة</label>
         <input id="hallLL" placeholder="مثال: 30.04440, 31.23570" dir="ltr" />
-        <p class="sub" style="margin-top:-6px">الطالب لازم يسجل من جوه النطاق ده. لو موبايله مش لاقي موقع، سجّله انت يدوي من الجلسة.</p>
+        <button type="button" class="btn btn-gray" onclick="useMyLocation()">📍 استخدم موقعي الحالي كمكان القاعة</button><div class="msg" id="locMsg"></div><p class="sub" style="margin-top:-6px">اقف جوا القاعة ودوس الزر، أو سيب الإحداثيات فاضية وهناخد موقعك الحالي عند بدء الجلسة. الطالب لازم يسجل من جوه النطاق ده (الافتراضي 50 متر). لو موبايله مش لاقي موقع، سجّله انت يدوي من الجلسة.</p>
         </div>
         <button class="btn btn-green" id="startBtn" onclick="startSession()">ابدأ الجلسة</button>
         <div class="msg" id="setupMsg"></div>
@@ -477,6 +477,19 @@
       }
 
       // ---- بدء الجلسة ----
+      // مكان القاعة من موقع الدكتور الحالي
+      async function useMyLocation() {
+        const lm = $("locMsg"); lm.className = "msg warn"; lm.innerText = "جاري تحديد موقعك...";
+        try {
+          const pos = await getPosition(15000);
+          $("hallLL").value = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+          lm.className = "msg ok";
+          lm.innerText = "اتحدد مكان القاعة من موقعك الحالي ✅ (الدقة ±" + Math.round(pos.coords.accuracy) + " متر)";
+        } catch (e) {
+          lm.className = "msg err";
+          lm.innerText = "مش قادر أحدد موقعك. اسمح بالموقع (GPS) للمتصفح وانت جوا القاعة وحاول تاني.";
+        }
+      }
       async function startSession() {
         const m = $("setupMsg");
         m.className = "msg warn";
@@ -527,7 +540,7 @@
           }
           lat = pos.coords.latitude; lng = pos.coords.longitude;
         }
-        radius = Math.max(30, +$("radius").value || 250);
+        radius = Math.min(500, Math.max(10, +$("radius").value || 50));
         box = boxFor(lat, lng, radius);
         }
         const now = new Date();
