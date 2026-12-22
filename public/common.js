@@ -93,3 +93,109 @@ function csvDownload(filename, rows) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
+
+/* ===== إضافات الجامعة: اللوجو والدخول والإحصائيات ===== */
+const UNI_LOGO = "https://dnu.edu.eg/images/logo.webp";
+function uniHeader() {
+  if (document.querySelector(".uni-bar")) return;
+  const bar = document.createElement("header");
+  bar.className = "uni-bar";
+  bar.innerHTML =
+    '<img src="' + UNI_LOGO + '" alt="جامعة دمنهور الأهلية">' +
+    '<div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام حضور المحاضرات</span></div>' +
+    '<nav><a href="index.html">الرئيسية</a><a href="professor.html">لوحة الدكتور</a>' +
+    '<a href="student.html">تسجيل طالب</a><a href="#" id="uniOut">خروج</a></nav>';
+  document.body.prepend(bar);
+  const fav = document.querySelector("link[rel=icon]");
+  if (fav) fav.href = UNI_LOGO;
+  document.getElementById("uniOut").onclick = function (e) {
+    e.preventDefault();
+    try { sessionStorage.removeItem("attAdmin"); } catch (err) {}
+    if (typeof logout === "function") logout();
+    location.href = "index.html";
+  };
+}
+/* بوابة دخول الأدمن/الدكتور زي سِجِل، قبل لوحة الدكتور */
+function uniGate() {
+  if (!/professor\.html/.test(location.pathname)) return;
+  let ok = null;
+  try { ok = sessionStorage.getItem("attAdmin"); } catch (e) {}
+  if (ok) return;
+  const gate = document.createElement("div");
+  gate.className = "gate login-body";
+  gate.style.display = "flex";
+  gate.innerHTML =
+    '<div class="login-card"><div class="login-logo"><img src="' + UNI_LOGO + '" alt=""></div>' +
+    '<h1>الدخول إلى نظام الحضور<br>جامعة دمنهور الأهلية</h1>' +
+    '<div class="login-error" id="gateError"></div>' +
+    '<label>كود المستخدم</label><div class="login-field"><span>👤</span>' +
+    '<input id="gateCode" placeholder="كود المستخدم"></div>' +
+    '<label>كلمة المرور</label><div class="login-field"><span>🔒</span>' +
+    '<input id="gatePass" type="password" placeholder="كلمة المرور">' +
+    '<button class="eye" id="gateEye" type="button">👁️</button></div>' +
+    '<a class="login-forgot" href="index.html">رجوع للرئيسية</a>' +
+    '<button class="login-btn" id="gateBtn">تسجيل الدخول</button>' +
+    '<p class="login-hint">للتجربة: الأدمن admin / 1234 — الدكتور doctor / 1234</p></div>';
+  document.body.appendChild(gate);
+  const users = { admin: "1234", doctor: "1234" };
+  function tryLogin() {
+    const code = document.getElementById("gateCode").value.trim().toLowerCase();
+    const pass = document.getElementById("gatePass").value;
+    if (!users[code] || users[code] !== pass) {
+      const e = document.getElementById("gateError");
+      e.textContent = "كود المستخدم أو كلمة المرور غلط، جرّب تاني";
+      e.classList.add("show");
+      return;
+    }
+    try { sessionStorage.setItem("attAdmin", code); } catch (err) {}
+    gate.remove();
+  }
+  document.getElementById("gateBtn").onclick = tryLogin;
+  document.getElementById("gatePass").addEventListener("keydown", function (e) { if (e.key === "Enter") tryLogin(); });
+  document.getElementById("gateEye").onclick = function () {
+    const p = document.getElementById("gatePass");
+    p.type = p.type === "password" ? "text" : "password";
+  };
+}
+/* كروت حاضر/متأخر/غائب/النسبة + بحث في القوائم */
+function uniStats() {
+  const list = document.getElementById("studentsList");
+  if (!list || document.getElementById("uniStats")) return;
+  const row = document.createElement("div");
+  row.className = "stat-row"; row.id = "uniStats";
+  row.innerHTML =
+    '<div class="stat-card present"><b id="stPresent">0</b><span>حاضر</span></div>' +
+    '<div class="stat-card late"><b id="stLate">0</b><span>متأخر</span></div>' +
+    '<div class="stat-card absent"><b id="stAbsent">0</b><span>غائب</span></div>' +
+    '<div class="stat-card"><b id="stPct">0%</b><span>نسبة الحضور</span></div>';
+  const search = document.createElement("input");
+  search.placeholder = "ابحث بالاسم أو الرقم الجامعي أو الجروب…";
+  search.oninput = function () {
+    const q = search.value.trim();
+    document.querySelectorAll(".list .item").forEach(function (it) {
+      it.style.display = !q || it.textContent.includes(q) ? "" : "none";
+    });
+  };
+  list.before(row); list.before(search);
+  function update() {
+    const items = list.querySelectorAll(".item");
+    let present = 0, late = 0;
+    items.forEach(function (it) {
+      const sel = it.querySelector("select.mini");
+      const st = sel ? sel.value : (it.classList.contains("in") ? "present" : "absent");
+      if (st === "present") present++;
+      if (st === "late") late++;
+    });
+    const total = items.length, absent = Math.max(0, total - present - late);
+    document.getElementById("stPresent").textContent = present;
+    document.getElementById("stLate").textContent = late;
+    document.getElementById("stAbsent").textContent = absent;
+    document.getElementById("stPct").textContent =
+      (total ? Math.round(((present + late) / total) * 100) : 0) + "%";
+  }
+  new MutationObserver(update).observe(list, { childList: true, subtree: true });
+  update();
+}
+document.addEventListener("DOMContentLoaded", function () {
+  uniHeader(); uniGate(); uniStats();
+});

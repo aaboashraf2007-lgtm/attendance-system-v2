@@ -3,17 +3,56 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>نظام حضور المحاضرات</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>" />
-    <link rel="stylesheet" href="style.css" />
+    <title>نظام الحضور — جامعة دمنهور الأهلية</title>
+    <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
+    <link rel="stylesheet" href="style.css?v=20261222" />
   </head>
-  <body style="align-items: center">
-    <div class="card" style="max-width: 440px">
-      <h1>نظام حضور المحاضرات</h1>
-      <p class="sub">كود QR بيتغيّر كل 20 ثانية، وبيفضل صالح دقيقة للنت الضعيف</p>
-      <a href="professor.html" class="btn">👨‍🏫 دخول الدكتور (إنشاء جلسة)</a>
-      <a href="student.html" class="btn btn-green">🎓 تسجيل حضور (طالب)</a>
-      <p class="sub" style="margin-top:18px;font-size:0.8rem">الإصدار 3.0</p>
+  <body class="login-body">
+    <!-- صفحة الدخول زي منصة الجامعة -->
+    <div class="login-card">
+      <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" /></div>
+      <h1>الدخول إلى نظام الحضور<br />جامعة دمنهور الأهلية</h1>
+      <div class="login-error" id="loginError"></div>
+      <label>كود المستخدم</label>
+      <div class="login-field"><span>👤</span><input id="loginCode" placeholder="كود المستخدم" autocomplete="username" /></div>
+      <label>كلمة المرور</label>
+      <div class="login-field">
+        <span>🔒</span>
+        <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+        <button class="eye" id="eyeBtn" type="button" title="إظهار كلمة المرور">👁️</button>
+      </div>
+      <a class="login-forgot" id="forgotLink">نسيت كلمة المرور؟</a>
+      <button class="login-btn" id="loginBtn">تسجيل الدخول</button>
+      <a href="student.html" class="btn btn-green" style="margin-top:14px">🎓 تسجيل حضور (طالب)</a>
+      <p class="login-hint">للتجربة: الأدمن admin / 1234 — الدكتور doctor / 1234<br />كود QR بيتغيّر كل 20 ثانية</p>
+      <div class="login-lang"><b>العربية</b> English</div>
     </div>
+    <script>
+      // دخول تجريبي للعرض، والدخول الحقيقي للدكتور بيتأكد في صفحة الدكتور بـ Firebase
+      var USERS = { admin: "1234", doctor: "1234" };
+      function doLogin() {
+        var code = document.getElementById("loginCode").value.trim().toLowerCase();
+        var pass = document.getElementById("loginPass").value;
+        if (!USERS[code] || USERS[code] !== pass) {
+          var e = document.getElementById("loginError");
+          e.textContent = "كود المستخدم أو كلمة المرور غلط، جرّب تاني";
+          e.classList.add("show");
+          return;
+        }
+        try { sessionStorage.setItem("attAdmin", code); } catch (err) {}
+        location.href = "professor.html";
+      }
+      document.getElementById("loginBtn").onclick = doLogin;
+      document.getElementById("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+      document.getElementById("eyeBtn").onclick = function () {
+        var p = document.getElementById("loginPass");
+        p.type = p.type === "password" ? "text" : "password";
+      };
+      document.getElementById("forgotLink").onclick = function () {
+        var e = document.getElementById("loginError");
+        e.textContent = "دي نسخة تجريبية، كلّم الأدمن يرجّعلك كلمة المرور";
+        e.classList.add("show");
+      };
+    </script>
   </body>
 </html>
