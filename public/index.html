@@ -102,8 +102,18 @@
           await auth.signOut();
           showMsg("اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
         } catch (e) {
-          showMsg(e && e.code === "auth/email-already-in-use" ? "الإيميل ده مسجّل قبل كده. اضغط دخول."
-            : e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)" : "حصل خطأ، جرب تاني");
+          // لو الحساب اتعمل قبل كده والطلب ما اتبعتش، ندخل ونبعت الطلب دلوقتي
+          if (e && e.code === "auth/email-already-in-use") {
+            try {
+              var c2 = await auth.signInWithEmailAndPassword(email, pass);
+              var rq = await db.collection("doctorRequests").doc(c2.user.uid).get();
+              var dr = await db.collection("doctors").doc(c2.user.uid).get().catch(function(){return{exists:false}});
+              if (!rq.exists && !dr.exists) await db.collection("doctorRequests").doc(c2.user.uid).set({email:email,name:name.slice(0,60),at:firebase.firestore.FieldValue.serverTimestamp()});
+              await auth.signOut();
+              return showMsg(dr.exists ? "الحساب معتمد أصلًا، اضغط دخول." : "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
+            } catch (e2) { return showMsg("الإيميل ده مسجّل قبل كده. اتأكد من كلمة المرور واضغط إرسال الطلب تاني."); }
+          }
+          showMsg(e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)" : "حصل خطأ، جرب تاني");
         }
       }
       async function forgotPass() {

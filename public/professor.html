@@ -171,9 +171,10 @@
       // ---- الدخول بقى من صفحة واحدة (index) بالإيميل الحقيقي؛ هنا بنتأكد بس ----
       auth.onAuthStateChanged(async (u) => {
         if (!u) return location.replace("index.html");
-        let d;
+        let d, adm = { exists: false };
         try { d = await db.collection("doctors").doc(u.uid).get(); } catch (e) { d = { exists: false }; }
-        if (!d.exists) {
+        try { adm = await db.collection("admins").doc(u.uid).get(); } catch (e) {}
+        if (!d.exists && !adm.exists) {
           let pending = false;
           try { pending = (await db.collection("doctorRequests").doc(u.uid).get()).exists; } catch (e) {}
           try { sessionStorage.setItem("attLoginMsg", pending
@@ -182,11 +183,9 @@
           await auth.signOut();
           return location.replace("index.html");
         }
-        await loadRoster();
         show("setupBox");
-        loadPast();
-        refreshStats();
         loadRequests(u);
+        if (d.exists) { await loadRoster(); loadPast(); refreshStats(); }
       });
       // ---- الأدمن: موافقة على طلبات الدكاترة ----
       async function loadRequests(u) {
@@ -212,7 +211,7 @@
             no.onclick = async () => { await db.collection("doctorRequests").doc(d.id).delete(); loadRequests(u); };
             div.append(sp, ok, no); $("reqList").appendChild(div);
           });
-        } catch (e) { $("adminBox").classList.add("hidden"); }
+        } catch (e) { $("adminBox").classList.remove("hidden"); $("reqList").innerHTML = '<div class="past">مش قادر أقرأ الطلبات. اتأكد إن حسابك أدمن وإن قواعد Firestore اتنشرت (firebase deploy).</div>'; }
       }
       function logout() { auth.signOut().then(() => location.replace("index.html")); }
 
