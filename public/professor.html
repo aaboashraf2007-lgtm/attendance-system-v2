@@ -650,10 +650,14 @@
           if (a && a.manual) flags.push("✍️ يدوي");
           if (a && a.devSame === false) flags.push("📱 جهاز مختلف");
           if (a && a.device && devCount[a.device] > 1) flags.push("🔁 نفس الجهاز");
+          const radius = (session && session.radius) || 50;
+          const dist = a && typeof a.distance === "number" ? Math.round(a.distance) : null;
+          if (dist !== null && dist > radius) flags.push("📍 بعيد عن القاعة");
           return `<div class="item ${a ? "in" : ""}">
             <span>${s.uid}. ${s.name}</span>
             <span class="t" style="display:flex;gap:6px;align-items:center">
               <small>${a ? fmtTime(tsMs(a.time)) : ""}</small>
+              ${dist !== null ? `<small class="${dist > radius ? "err" : "ok"}">📍 ${dist} متر</small>` : a && !a.manual ? `<small class="warn">📍 بدون موقع</small>` : ""}
               ${flags.length ? `<small class="warn">${flags.join(" · ")}</small>` : ""}
               ${a ? `<button class="delmini" title="حذف سجل الحضور" onclick="delLiveRecord(${s.id})">حذف</button>` : ""}
               <select class="mini ${st}" onchange="setStatus(${s.id}, this.value)">
@@ -681,12 +685,12 @@
       }
       function printReport(sess, att) {
         const { rows, cnt, list } = reportRows(sess, att);
-        const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${r.name}</td><td>${r.uid}</td><td>${STATUS_AR[r.status]}</td><td>${r.time}</td></tr>`).join("");
+        const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${r.name}</td><td>${r.uid}</td><td>${STATUS_AR[r.status]}</td><td>${r.time}</td><td>${r.dist === "-" ? "-" : r.dist + " متر"}</td></tr>`).join("");
         $("printArea").innerHTML = `
         <h2>كشف حضور - ${sess.subject}</h2>
         <div class="meta"><span>الجروب: ${sess.group}</span><span>المحاضرة رقم: ${sess.lecture}</span>
           <span>اليوم: ${sess.day}</span><span>التاريخ: ${sess.date}</span><span>السنة الدراسية: ${sess.year}</span></div>
-        <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الحالة</th><th>وقت التسجيل</th></tr></thead><tbody>${trs}</tbody></table>
+        <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الحالة</th><th>وقت التسجيل</th><th>البعد عن القاعة</th></tr></thead><tbody>${trs}</tbody></table>
         <div class="total">حاضر: ${cnt.present} | متأخر: ${cnt.late} | بعذر: ${cnt.excused} | غائب: ${cnt.absent} | العدد الكلي: ${list.length}</div>`;
         const old = document.title;
         document.title = `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`;
