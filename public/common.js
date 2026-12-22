@@ -134,8 +134,7 @@ function uniGate() {
     '<input id="gatePass" type="password" placeholder="كلمة المرور">' +
     '<button class="eye" id="gateEye" type="button">👁️</button></div>' +
     '<a class="login-forgot" href="index.html">رجوع للرئيسية</a>' +
-    '<button class="login-btn" id="gateBtn">تسجيل الدخول</button>' +
-    '<p class="login-hint">للتجربة: الأدمن admin / 1234 — الدكتور doctor / 1234</p></div>';
+    '<button class="login-btn" id="gateBtn">تسجيل الدخول</button></div>';
   document.body.appendChild(gate);
   const users = { admin: "1234", doctor: "1234" };
   function tryLogin() {
