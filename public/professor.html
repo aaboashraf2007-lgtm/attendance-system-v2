@@ -15,23 +15,6 @@
     <div class="card">
       <h1>👨‍🏫 لوحة الدكتور</h1>
 
-      <section id="loginBox">
-        <p class="sub">سجّل دخولك بإيميلك وكلمة المرور</p>
-        <label>الإيميل</label>
-        <input type="email" id="email" placeholder="name@example.com" dir="ltr" autocomplete="username" />
-        <label>كلمة المرور</label>
-        <input type="password" id="pass" placeholder="كلمة المرور" dir="ltr" autocomplete="current-password" />
-        <button class="btn btn-green" onclick="login()">دخول</button>
-        <button class="btn btn-gray" onclick="forgotPass()">نسيت كلمة المرور</button>
-        <div class="msg err" id="loginMsg"></div>
-        <details style="margin-top: 14px">
-          <summary class="sub" style="cursor:pointer">دكتور جديد؟ إنشاء حساب</summary>
-          <p class="sub">اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.</p>
-          <input type="text" id="dname" placeholder="الاسم الكامل" />
-          <button class="btn btn-gray" onclick="signupDoctor()">إرسال طلب حساب دكتور</button>
-        </details>
-      </section>
-
       <section id="setupBox" class="hidden">
         <div id="adminBox" class="hidden" style="margin-bottom: 18px">
           <h3>طلبات حسابات الدكاترة</h3>
@@ -182,24 +165,22 @@
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
-        ["loginBox", "setupBox", "liveBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
+        ["setupBox", "liveBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
       const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
 
-      // ---- الدخول: لازم الحساب يكون مسجّل كدكتور في doctors/{uid} ----
-      let signingUp = false;
+      // ---- الدخول بقى من صفحة واحدة (index) بالإيميل الحقيقي؛ هنا بنتأكد بس ----
       auth.onAuthStateChanged(async (u) => {
-        if (!u) return show("loginBox");
-        if (signingUp) return;
+        if (!u) return location.replace("index.html");
         let d;
         try { d = await db.collection("doctors").doc(u.uid).get(); } catch (e) { d = { exists: false }; }
         if (!d.exists) {
           let pending = false;
           try { pending = (await db.collection("doctorRequests").doc(u.uid).get()).exists; } catch (e) {}
-          $("loginMsg").innerText = pending
+          try { sessionStorage.setItem("attLoginMsg", pending
             ? "طلبك لسه مستني موافقة الأدمن. جرب تدخل بعد ما يوافق."
-            : "الحساب ده مش دكتور. لو انت دكتور جديد، اضغط (دكتور جديد؟ إنشاء حساب).";
+            : "الحساب ده مش دكتور. لو انت دكتور جديد، اضغط (دكتور جديد؟ إنشاء حساب)."); } catch (e) {}
           await auth.signOut();
-          return;
+          return location.replace("index.html");
         }
         await loadRoster();
         show("setupBox");
@@ -207,25 +188,6 @@
         refreshStats();
         loadRequests(u);
       });
-      function login() {
-        $("loginMsg").innerText = "";
-        auth.signInWithEmailAndPassword($("email").value.trim(), $("pass").value)
-          .catch(() => ($("loginMsg").innerText = "البريد أو كلمة المرور غلط"));
-      }
-      async function signupDoctor() {
-        const m = $("loginMsg"), email = $("email").value.trim(), pass = $("pass").value, name = $("dname").value.trim();
-        m.className = "msg err"; m.innerText = "";
-        if (!email || pass.length < 6 || name.length < 3) return (m.innerText = "اكتب الاسم والإيميل وكلمة مرور 6 حروف على الأقل");
-        signingUp = true;
-        try {
-          const c = await auth.createUserWithEmailAndPassword(email, pass);
-          await db.collection("doctorRequests").doc(c.user.uid).set({ email, name: name.slice(0, 60), at: FV.serverTimestamp() });
-          await auth.signOut();
-          m.className = "msg ok"; m.innerText = "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.";
-        } catch (e) {
-          m.innerText = e && e.code === "auth/email-already-in-use" ? "الإيميل ده مسجّل قبل كده. اضغط دخول." : e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)" : "حصل خطأ، جرب تاني";
-        } finally { signingUp = false; }
-      }
       // ---- الأدمن: موافقة على طلبات الدكاترة ----
       async function loadRequests(u) {
         try {
@@ -252,14 +214,7 @@
           });
         } catch (e) { $("adminBox").classList.add("hidden"); }
       }
-      async function forgotPass() {
-        const m = $("loginMsg"), email = $("email").value.trim();
-        m.className = "msg err";
-        if (!email) return (m.innerText = "اكتب الإيميل فوق الأول وبعدين اضغط نسيت كلمة المرور");
-        try { await auth.sendPasswordResetEmail(email); } catch (e) { if (e && e.code === "auth/invalid-email") return (m.innerText = "الإيميل مش مكتوب صح"); }
-        m.className = "msg ok"; m.innerText = "لو الإيميل ده مسجّل، هيوصله لينك لتغيير كلمة المرور (شوف السبام كمان).";
-      }
-      function logout() { auth.signOut(); }
+      function logout() { auth.signOut().then(() => location.replace("index.html")); }
 
       // ---- قائمة الطلاب (خاصة: من قاعدة البيانات للدكتور بس) ----
       async function loadRoster() {

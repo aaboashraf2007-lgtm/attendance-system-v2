@@ -6,15 +6,18 @@
     <title>نظام الحضور — جامعة دمنهور الأهلية</title>
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <link rel="stylesheet" href="style.css?v=20261222" />
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   </head>
   <body class="login-body">
-    <!-- صفحة الدخول زي منصة الجامعة -->
+    <!-- صفحة الدخول الواحدة: الإيميل وكلمة المرور الحقيقيين (Firebase) بشكل منصة الجامعة -->
     <div class="login-card">
       <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" /></div>
       <h1>الدخول إلى نظام الحضور<br />جامعة دمنهور الأهلية</h1>
       <div class="login-error" id="loginError"></div>
-      <label>كود المستخدم</label>
-      <div class="login-field"><span>👤</span><input id="loginCode" placeholder="كود المستخدم" autocomplete="username" /></div>
+      <label>الإيميل</label>
+      <div class="login-field"><span>✉️</span><input id="loginEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="username" /></div>
       <label>كلمة المرور</label>
       <div class="login-field">
         <span>🔒</span>
@@ -23,37 +26,103 @@
       </div>
       <a class="login-forgot" id="forgotLink">نسيت كلمة المرور؟</a>
       <button class="login-btn" id="loginBtn">تسجيل الدخول</button>
+      <details style="margin-top: 14px; text-align: right">
+        <summary class="sub" style="cursor:pointer">دكتور جديد؟ إنشاء حساب</summary>
+        <p class="sub">اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.</p>
+        <div class="login-field"><span>👤</span><input id="dname" placeholder="الاسم الكامل" autocomplete="name" /></div>
+        <button class="btn btn-gray" id="signupBtn" type="button">إرسال طلب حساب دكتور</button>
+      </details>
       <a href="student.html" class="btn btn-green" style="margin-top:14px">🎓 تسجيل حضور (طالب)</a>
       <p class="login-hint">كود QR بيتغيّر كل 20 ثانية</p>
       <div class="login-lang"><b>العربية</b> English</div>
     </div>
+    <script src="firebase-config.js"></script>
     <script>
-      // دخول تجريبي للعرض، والدخول الحقيقي للدكتور بيتأكد في صفحة الدكتور بـ Firebase
-      var USERS = { admin: "1234", doctor: "1234" };
-      function doLogin() {
-        var code = document.getElementById("loginCode").value.trim().toLowerCase();
+      // الدخول الحقيقي بـ Firebase من أول صفحة، مفيش بوابة تجريبية
+      var EMU = ["localhost", "127.0.0.1"].includes(location.hostname) && /[?&]emu=1/.test(location.search);
+      var auth = null, db = null;
+      if (typeof firebase !== "undefined") {
+        firebase.initializeApp(EMU ? { apiKey: "emu", authDomain: "demo-att.firebaseapp.com", projectId: "demo-att", appId: "emu" } : FIREBASE_CONFIG);
+        auth = firebase.auth(); db = firebase.firestore();
+        if (EMU) { auth.useEmulator("http://127.0.0.1:9099", { disableWarnings: true }); db.useEmulator("127.0.0.1", 8181); }
+      }
+
+      function showMsg(text, ok) {
+        var e = document.getElementById("loginError");
+        e.textContent = text;
+        e.classList.add("show");
+        e.style.background = ok ? "#e6f6ec" : "";
+        e.style.color = ok ? "#157347" : "";
+      }
+      // رسالة جاية من لوحة الدكتور (طلب مستني موافقة / حساب مش دكتور)
+      try {
+        var pendingMsg = sessionStorage.getItem("attLoginMsg");
+        if (pendingMsg) { sessionStorage.removeItem("attLoginMsg"); showMsg(pendingMsg); }
+      } catch (err) {}
+
+      var busy = false;
+      async function doLogin() {
+        if (busy) return;
+        if (!auth) return showMsg("حصل خطأ، جرب تاني");
+        var email = document.getElementById("loginEmail").value.trim();
         var pass = document.getElementById("loginPass").value;
-        if (!USERS[code] || USERS[code] !== pass) {
-          var e = document.getElementById("loginError");
-          e.textContent = "كود المستخدم أو كلمة المرور غلط، جرّب تاني";
-          e.classList.add("show");
-          return;
+        if (!email || !pass) return showMsg("البريد أو كلمة المرور غلط");
+        busy = true;
+        try {
+          var cred = await auth.signInWithEmailAndPassword(email, pass);
+          // لازم الحساب يكون دكتور معتمد، زي ما كانت لوحة الدكتور بتتأكد
+          var d = await db.collection("doctors").doc(cred.user.uid).get().catch(function () { return { exists: false }; });
+          if (!d.exists) {
+            var pending = false;
+            try { pending = (await db.collection("doctorRequests").doc(cred.user.uid).get()).exists; } catch (e) {}
+            await auth.signOut();
+            showMsg(pending
+              ? "طلبك لسه مستني موافقة الأدمن. جرب تدخل بعد ما يوافق."
+              : "الحساب ده مش دكتور. لو انت دكتور جديد، اضغط (دكتور جديد؟ إنشاء حساب).");
+            return;
+          }
+          location.href = "professor.html";
+        } catch (e) {
+          showMsg("البريد أو كلمة المرور غلط");
+        } finally { busy = false; }
+      }
+      async function signupDoctor() {
+        if (!auth) return showMsg("حصل خطأ، جرب تاني");
+        var email = document.getElementById("loginEmail").value.trim();
+        var pass = document.getElementById("loginPass").value;
+        var name = document.getElementById("dname").value.trim();
+        if (!email || pass.length < 6 || name.length < 3)
+          return showMsg("اكتب الاسم والإيميل وكلمة مرور 6 حروف على الأقل");
+        try {
+          var c = await auth.createUserWithEmailAndPassword(email, pass);
+          await db.collection("doctorRequests").doc(c.user.uid).set({
+            email: email, name: name.slice(0, 60),
+            at: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          await auth.signOut();
+          showMsg("اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
+        } catch (e) {
+          showMsg(e && e.code === "auth/email-already-in-use" ? "الإيميل ده مسجّل قبل كده. اضغط دخول."
+            : e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)" : "حصل خطأ، جرب تاني");
         }
-        try { sessionStorage.setItem("attAdmin", code); } catch (err) {}
-        location.href = "professor.html";
+      }
+      async function forgotPass() {
+        if (!auth) return showMsg("حصل خطأ، جرب تاني");
+        var email = document.getElementById("loginEmail").value.trim();
+        if (!email) return showMsg("اكتب الإيميل فوق الأول وبعدين اضغط نسيت كلمة المرور");
+        try { await auth.sendPasswordResetEmail(email); }
+        catch (e) { if (e && e.code === "auth/invalid-email") return showMsg("الإيميل مش مكتوب صح"); }
+        showMsg("لو الإيميل ده مسجّل، هيوصله لينك لتغيير كلمة المرور (شوف السبام كمان).", true);
       }
       document.getElementById("loginBtn").onclick = doLogin;
+      document.getElementById("signupBtn").onclick = signupDoctor;
+      document.getElementById("forgotLink").onclick = forgotPass;
       document.getElementById("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
       document.getElementById("eyeBtn").onclick = function () {
         var p = document.getElementById("loginPass");
         p.type = p.type === "password" ? "text" : "password";
       };
-      document.getElementById("forgotLink").onclick = function () {
-        var e = document.getElementById("loginError");
-        e.textContent = "دي نسخة تجريبية، كلّم الأدمن يرجّعلك كلمة المرور";
-        e.classList.add("show");
-      };
     </script>
-      <script src="lang.js"></script>
+    <script src="lang.js"></script>
   </body>
 </html>
