@@ -84,7 +84,7 @@ label { display: block; text-align: right; color: #1D2B3A; font-size: .85rem; fo
 .login-field { display: flex; align-items: center; gap: 8px; background: #F4F8FC;
   border: 1.5px solid #DCE6F1; border-radius: 14px; padding: 0 14px; min-height: 52px; }
 .login-field:focus-within { border-color: #1280CE; }
-.login-field input { flex: 1; min-width: 0; border: none; outline: none; background: none;
+.login-field input, .login-field select { flex: 1; min-width: 0; border: none; outline: none; background: none;
   margin: 0; text-align: right; font-size: 16px; }
 .login-field .eye { border: none; background: none; cursor: pointer; font-size: 18px; padding: 4px; }
 .login-forgot { display: block; text-align: left; color: #0B5FA5; font-size: 14px; margin: 10px 0 18px; cursor: pointer; }
@@ -178,3 +178,5 @@ input[type="file"]::file-selector-button { background: #0B5FA5; color: #fff; bor
 [dir="ltr"] .login-forgot{text-align:right}
 [dir="ltr"] input[type="file"]{text-align:left}
 @media(max-width:560px){.uni-bar nav{display:flex}.uni-bar nav a{display:none}}
+
+.login-field select { font: inherit; color: #1D2B3A; cursor: pointer; }

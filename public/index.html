@@ -26,11 +26,29 @@
       </div>
       <a class="login-forgot" id="forgotLink">نسيت كلمة المرور؟</a>
       <button class="login-btn" id="loginBtn">تسجيل الدخول</button>
-      <details style="margin-top: 14px; text-align: right">
+      <details id="signupBox" style="margin-top: 14px; text-align: right">
         <summary class="sub" style="cursor:pointer">دكتور جديد؟ إنشاء حساب</summary>
-        <p class="sub">اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.</p>
+        <p class="sub">املأ بياناتك هنا واضغط إرسال الطلب. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.</p>
+        <div class="login-error" id="signupMsg"></div>
+        <label>الاسم</label>
         <div class="login-field"><span>👤</span><input id="dname" placeholder="الاسم الكامل" autocomplete="name" /></div>
-        <button class="btn btn-gray" id="signupBtn" type="button">إرسال طلب حساب دكتور</button>
+        <label>الإيميل</label>
+        <div class="login-field"><span>✉️</span><input id="signupEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="email" /></div>
+        <label>الكلية</label>
+        <div class="login-field"><span>🏛️</span>
+          <select id="signupFaculty">
+            <option value="">اختار الكلية</option>
+            <option>كلية الطب البيطري</option>
+            <option>كلية التمريض</option>
+            <option>كلية العلوم</option>
+            <option>كلية الحاسبات والمعلومات والذكاء الاصطناعي</option>
+            <option>كلية الأعمال</option>
+            <option>كلية الصيدلة</option>
+          </select>
+        </div>
+        <label>كلمة المرور</label>
+        <div class="login-field"><span>🔒</span><input id="signupPass" type="password" placeholder="كلمة المرور" autocomplete="new-password" /></div>
+        <button class="btn btn-gray" id="signupBtn" type="button" style="margin-top:14px">إرسال طلب حساب دكتور</button>
       </details>
       <a href="student.html" class="btn btn-green" style="margin-top:14px">🎓 تسجيل حضور (طالب)</a>
       <p class="login-hint">كود QR بيتغيّر كل 20 ثانية</p>
@@ -53,6 +71,13 @@
         e.classList.add("show");
         e.style.background = ok ? "#e6f6ec" : "";
         e.style.color = ok ? "#157347" : "";
+      }
+      function showSignup(text, ok) {
+        var e = document.getElementById("signupMsg");
+        e.textContent = text; e.classList.add("show");
+        e.style.background = ok ? "#e6f6ec" : "";
+        e.style.color = ok ? "#157347" : "";
+        e.scrollIntoView({ block: "nearest" });
       }
       // رسالة جاية من لوحة الدكتور (طلب مستني موافقة / حساب مش دكتور)
       try {
@@ -90,20 +115,27 @@
         } finally { busy = false; }
       }
       async function signupDoctor() {
-        if (!auth) return showMsg("حصل خطأ، جرب تاني");
-        var email = document.getElementById("loginEmail").value.trim();
-        var pass = document.getElementById("loginPass").value;
+        if (busy) return;
+        if (!auth) return showSignup("حصل خطأ، جرب تاني");
+        var email = document.getElementById("signupEmail").value.trim();
+        var pass = document.getElementById("signupPass").value;
         var name = document.getElementById("dname").value.trim();
-        if (!email || pass.length < 6 || name.length < 3)
-          return showMsg("اكتب الاسم والإيميل وكلمة مرور 6 حروف على الأقل");
+        var faculty = document.getElementById("signupFaculty").value;
+        if (name.length < 3) return showSignup("اكتب الاسم الكامل");
+        if (!email) return showSignup("اكتب الإيميل");
+        if (!faculty) return showSignup("اختار الكلية");
+        if (pass.length < 6) return showSignup("كلمة المرور 6 حروف على الأقل");
+        busy = true;
+        var btn = document.getElementById("signupBtn");
+        btn.disabled = true; btn.textContent = "جاري إرسال الطلب…";
         try {
           var c = await auth.createUserWithEmailAndPassword(email, pass);
           await db.collection("doctorRequests").doc(c.user.uid).set({
-            email: email, name: name.slice(0, 60),
+            email: email, name: name.slice(0, 60), faculty: faculty,
             at: firebase.firestore.FieldValue.serverTimestamp(),
           });
           await auth.signOut();
-          showMsg("اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
+          showSignup("اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
         } catch (e) {
           // لو الحساب اتعمل قبل كده والطلب ما اتبعتش، ندخل ونبعت الطلب دلوقتي
           if (e && e.code === "auth/email-already-in-use") {
@@ -115,12 +147,16 @@
                 db.collection("admins").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
               ]);
               var approved = roleChecks[0].exists || roleChecks[1].exists;
-              if (!rq.exists && !approved) await db.collection("doctorRequests").doc(c2.user.uid).set({email:email,name:name.slice(0,60),at:firebase.firestore.FieldValue.serverTimestamp()});
+              if (!rq.exists && !approved) await db.collection("doctorRequests").doc(c2.user.uid).set({email:email,name:name.slice(0,60),faculty:faculty,at:firebase.firestore.FieldValue.serverTimestamp()});
               await auth.signOut();
-              return showMsg(approved ? "الحساب معتمد أصلًا، اضغط دخول." : "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
-            } catch (e2) { return showMsg("الإيميل ده مسجّل قبل كده. اتأكد من كلمة المرور واضغط إرسال الطلب تاني."); }
+              showSignup(approved ? "الحساب معتمد أصلًا، اضغط دخول." : "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
+            } catch (e2) { showSignup("الإيميل ده مسجّل قبل كده. اتأكد من كلمة المرور واضغط إرسال الطلب تاني."); }
+          } else {
+            showSignup(e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)"
+              : e && e.code === "auth/invalid-email" ? "الإيميل مش مكتوب صح" : "حصل خطأ، جرب تاني");
           }
-          showMsg(e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)" : "حصل خطأ، جرب تاني");
+        } finally {
+          busy = false; btn.disabled = false; btn.textContent = "إرسال طلب حساب دكتور";
         }
       }
       async function forgotPass() {

@@ -199,12 +199,12 @@
             const r = d.data(), div = document.createElement("div");
             div.className = "item in";
             const sp = document.createElement("span");
-            sp.innerText = `${r.name} - ${r.email}`;
+            sp.innerText = `${r.name} - ${r.email}${r.faculty ? " - " + r.faculty : ""}`;
             const ok = document.createElement("button"); ok.className = "btn btn-green"; ok.style.cssText = "width:auto;margin:0 6px;padding:6px 12px"; ok.innerText = "موافقة";
             const no = document.createElement("button"); no.className = "btn btn-red"; no.style.cssText = "width:auto;margin:0;padding:6px 12px"; no.innerText = "رفض";
             ok.onclick = async () => {
               const b = db.batch();
-              b.set(db.collection("doctors").doc(d.id), { email: r.email, name: r.name, approvedAt: FV.serverTimestamp() });
+              b.set(db.collection("doctors").doc(d.id), { email: r.email, name: r.name, faculty: r.faculty || "", approvedAt: FV.serverTimestamp() });
               b.delete(db.collection("doctorRequests").doc(d.id));
               await b.commit(); loadRequests(u);
             };
