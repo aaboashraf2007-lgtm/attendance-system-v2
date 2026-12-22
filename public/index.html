@@ -70,9 +70,12 @@
         busy = true;
         try {
           var cred = await auth.signInWithEmailAndPassword(email, pass);
-          // لازم الحساب يكون دكتور معتمد، زي ما كانت لوحة الدكتور بتتأكد
-          var d = await db.collection("doctors").doc(cred.user.uid).get().catch(function () { return { exists: false }; });
-          if (!d.exists) {
+          // الدخول للدكتور المعتمد أو الأدمن، زي ما لوحة الدكتور بتتأكد
+          var checks = await Promise.all([
+            db.collection("doctors").doc(cred.user.uid).get().catch(function () { return { exists: false }; }),
+            db.collection("admins").doc(cred.user.uid).get().catch(function () { return { exists: false }; }),
+          ]);
+          if (!checks[0].exists && !checks[1].exists) {
             var pending = false;
             try { pending = (await db.collection("doctorRequests").doc(cred.user.uid).get()).exists; } catch (e) {}
             await auth.signOut();
@@ -107,10 +110,14 @@
             try {
               var c2 = await auth.signInWithEmailAndPassword(email, pass);
               var rq = await db.collection("doctorRequests").doc(c2.user.uid).get();
-              var dr = await db.collection("doctors").doc(c2.user.uid).get().catch(function(){return{exists:false}});
-              if (!rq.exists && !dr.exists) await db.collection("doctorRequests").doc(c2.user.uid).set({email:email,name:name.slice(0,60),at:firebase.firestore.FieldValue.serverTimestamp()});
+              var roleChecks = await Promise.all([
+                db.collection("doctors").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
+                db.collection("admins").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
+              ]);
+              var approved = roleChecks[0].exists || roleChecks[1].exists;
+              if (!rq.exists && !approved) await db.collection("doctorRequests").doc(c2.user.uid).set({email:email,name:name.slice(0,60),at:firebase.firestore.FieldValue.serverTimestamp()});
               await auth.signOut();
-              return showMsg(dr.exists ? "الحساب معتمد أصلًا، اضغط دخول." : "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
+              return showMsg(approved ? "الحساب معتمد أصلًا، اضغط دخول." : "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
             } catch (e2) { return showMsg("الإيميل ده مسجّل قبل كده. اتأكد من كلمة المرور واضغط إرسال الطلب تاني."); }
           }
           showMsg(e && e.code === "auth/weak-password" ? "كلمة المرور ضعيفة (6 حروف على الأقل)" : "حصل خطأ، جرب تاني");
