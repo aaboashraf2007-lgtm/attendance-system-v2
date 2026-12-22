@@ -167,3 +167,14 @@ input[type="file"]::file-selector-button { background: #0B5FA5; color: #fff; bor
   #printArea .total { margin-top: 12px; font-size: 13px; font-weight: bold; }
   @page { size: A4; margin: 14mm; }
 }
+
+/* زرار تبديل اللغة */
+.lang-toggle{display:inline-flex;gap:4px;background:#E8F2FB;border-radius:99px;padding:3px;vertical-align:middle}
+.lang-toggle button{border:0;background:transparent;color:#0B5FA5;font-weight:700;font-size:.85rem;border-radius:99px;padding:5px 14px;cursor:pointer;font-family:inherit}
+.lang-toggle button.on{background:#0B5FA5;color:#fff}
+[dir="ltr"] h3,[dir="ltr"] label,[dir="ltr"] .list,[dir="ltr"] .past,[dir="ltr"] .dlg-card{text-align:left}
+[dir="ltr"] .uni-bar .uni-name{text-align:left}
+[dir="ltr"] .login-field input{text-align:left}
+[dir="ltr"] .login-forgot{text-align:right}
+[dir="ltr"] input[type="file"]{text-align:left}
+@media(max-width:560px){.uni-bar nav{display:flex}.uni-bar nav a{display:none}}

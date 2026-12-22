@@ -1,0 +1,282 @@
+// تبديل اللغة عربي / English — بيترجم الواجهة كلها وبيفتكر اختيارك
+(function () {
+  var DICT = {
+    "نظام الحضور — جامعة دمنهور الأهلية": "Attendance System — Damanhour National University",
+    "تسجيل الحضور - الطالب": "Attendance Check-in - Student",
+    "لوحة الدكتور - إدارة الحضور": "Doctor Dashboard - Attendance",
+    "جامعة دمنهور الأهلية": "Damanhour National University",
+    "نظام حضور المحاضرات": "Lecture Attendance System",
+    "الدخول إلى نظام الحضور": "Sign in to the Attendance System",
+    "كود المستخدم": "User code", "كلمة المرور": "Password",
+    "إظهار كلمة المرور": "Show password",
+    "نسيت كلمة المرور؟": "Forgot password?", "نسيت كلمة المرور": "Forgot password",
+    "تسجيل الدخول": "Sign in", "دخول": "Sign in", "خروج": "Log out",
+    "تسجيل خروج": "Log out", "الرئيسية": "Home", "رجوع للرئيسية": "Back to home",
+    "🎓 تسجيل حضور (طالب)": "🎓 Student check-in",
+    "تسجيل طالب": "Student check-in", "🎓 تسجيل الحضور": "🎓 Attendance Check-in",
+    "كود QR بيتغيّر كل 20 ثانية": "The QR code changes every 20 seconds",
+    "كود المستخدم أو كلمة المرور غلط، جرّب تاني": "Wrong user code or password, try again",
+    "دي نسخة تجريبية، كلّم الأدمن يرجّعلك كلمة المرور": "This is a demo version; ask the admin to reset your password",
+    "👨‍🏫 لوحة الدكتور": "👨‍🏫 Doctor Dashboard", "لوحة الدكتور": "Doctor Dashboard",
+    "سجّل دخولك بإيميلك وكلمة المرور": "Sign in with your email and password",
+    "الإيميل": "Email", "دكتور جديد؟ إنشاء حساب": "New doctor? Create an account",
+    "اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.": "Enter your name, email and a password above, then press the button. The account stays inactive until the admin approves it.",
+    "الاسم الكامل": "Full name", "إرسال طلب حساب دكتور": "Send doctor account request",
+    "طلبات حسابات الدكاترة": "Doctor account requests",
+    "موافقة": "Approve", "رفض": "Reject",
+    "حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع (GPS) شغال إجباري جوا القاعة: حدد مكان القاعة من موقعك الحالي وانت واقف فيها، والطالب لازم يكون جوه النطاق عشان يسجل.": "Enter the lecture details, then start the session. GPS location check inside the hall is mandatory: set the hall location from where you are standing, and students must be within range to check in.",
+    "المادة": "Subject", "اكتب اسم المادة": "Enter the subject name",
+    "السنة الدراسية (اختياري)": "Academic year (optional)",
+    "مثال: الفرقة الثانية - 2026/2027": "e.g. Second year - 2026/2027",
+    "الجروب / القسم": "Group / Department", "الجروب": "Group",
+    "اكتب الجروب زي ما هو في الكشف": "Enter the group as in the roster",
+    "اكتب الجروب (اختياري)": "Enter the group (optional)", "اكتب الجروب": "Enter the group",
+    "رقم المحاضرة": "Lecture number", "نطاق القاعة (متر)": "Hall range (meters)",
+    "التحقق من الموقع (GPS) جوا القاعة - شغال إجباري": "GPS location check inside the hall — always on",
+    "إحداثيات القاعة": "Hall coordinates", "مثال: 30.04440, 31.23570": "e.g. 30.04440, 31.23570",
+    "📍 استخدم موقعي الحالي كمكان القاعة": "📍 Use my current location as the hall",
+    "اقف جوا القاعة ودوس الزر، أو سيب الإحداثيات فاضية وهناخد موقعك الحالي عند بدء الجلسة. الطالب لازم يسجل من جوه النطاق ده (الافتراضي 50 متر). لو موبايله مش لاقي موقع، سجّله انت يدوي من الجلسة.": "Stand inside the hall and press the button, or leave the coordinates empty and we will use your location when the session starts. Students must check in from within this range (default 50 m). If a phone cannot find its location, mark the student manually in the session.",
+    "ابدأ الجلسة": "Start session", "الطلاب": "Students",
+    "اسم الطالب (مطلوب)": "Student name (required)", "اسم الطالب": "Student name",
+    "مثال: أحمد محمود سيد": "e.g. Ahmed Mahmoud Sayed",
+    "الرقم الجامعي (اختياري)": "University ID (optional)", "الرقم الجامعي": "University ID",
+    "لو مش عارف الرقم الجامعي، سيبه فاضي وهيتحط رقم داخلي مؤقت، وتقدر تحطه بعدين من (تعديل بيانات طالب).": "If you do not know the university ID, leave it empty and a temporary internal number will be used; you can add the real one later from (Edit student).",
+    "إضافة الطالب للكشف": "Add student to roster",
+    "استيراد كشف كامل من ملف": "Import a full roster from a file",
+    "اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.": "Choose the roster file (JSON, CSV or TXT: university ID, name and group). Only new students are added; existing ones stay unchanged.",
+    "استيراد الطلاب من الملف": "Import students from file",
+    "تعديل أو حذف طالب": "Edit or delete a student",
+    "غيّر الاسم أو الرقم الجامعي أو الجروب. لو غيّرت الرقم، حضور الطالب بينتقل مع الرقم الجديد، وموبايله بيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.": "Change the name, university ID or group. If you change the ID, the student's attendance moves to the new ID and their phone is unlinked so they enter the new ID once.",
+    "حفظ التعديل": "Save changes", "حذف الطالب من الكشف": "Delete student from roster",
+    "نسب الحضور (المحاضرات المنتهية)": "Attendance rates (finished lectures)",
+    "تحديث": "Refresh",
+    "النسبة = (حاضر + متأخر + بعذر) ÷ عدد المحاضرات المنتهية. اللي تحت 75% بيتعلّم بالأحمر.": "Rate = (present + late + excused) ÷ finished lectures. Below 75% is marked red.",
+    "فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)": "Unlink a student account (lost / changed phone)",
+    "فك ربط الموبايل": "Unlink phone", "المحاضرات السابقة": "Past lectures",
+    "مسح وبدء من جديد": "Delete and start over",
+    "الحذف نهائي ومفيش رجوع. كل زرار بيطلب منك تكتب كلمة التأكيد الأول.": "Deletion is permanent. Each button asks you to type a confirmation word first.",
+    "مسح كل المحاضرات وسجلات الحضور": "Delete all lectures and attendance records",
+    "مسح قائمة الطلاب بالكامل": "Delete the whole student roster",
+    "مسح كل حاجة والبدء من جديد": "Delete everything and start over",
+    "الكود بيتغير كل": "The code changes every", "ثانية": "seconds",
+    "🖨️ طباعة PDF": "🖨️ Print PDF", "إنهاء الجلسة": "End session", "إلغاء": "Cancel",
+    "حاضر": "Present", "متأخر": "Late", "غائب": "Absent", "بعذر": "Excused",
+    "نسبة الحضور": "Attendance rate",
+    "ابحث بالاسم أو الرقم الجامعي أو الجروب…": "Search by name, university ID or group…",
+    "أول مرة: اكتب رقمك الجامعي. هيتربط بموبايلك ده، وبعد كده كل اللي عليك تمسح الكود بكاميرا الموبايل وتسجل.": "First time: enter your university ID. It will be linked to this phone; after that, just scan the code with your camera to check in.",
+    "تأكيد الرقم": "Confirm ID", "حضورك:": "Your attendance:", "بيتحسب…": "Calculating…",
+    "التفاصيل:": "Details:", "حالة الكود:": "Code status:",
+    "امسح الكود اللي على شاشة الدكتور بكاميرا الموبايل ⏳": "Scan the code on the doctor's screen with your phone camera ⏳",
+    "حالة الـ GPS:": "GPS status:", "لازم تكون جوا القاعة": "You must be inside the hall",
+    "تأكيد الحضور الآن": "Confirm attendance now",
+    "تم قراءة الكود ✅": "Code scanned ✅",
+    "مش قادر أتصل. اتأكد من النت وحدّث الصفحة.": "Cannot connect. Check your internet and refresh the page.",
+    "حصل خطأ، حدّث الصفحة": "Something went wrong, refresh the page",
+    "لسه مفيش محاضرات منتهية": "No finished lectures yet",
+    "اكتب الرقم الجامعي (أرقام بس)": "Enter your university ID (digits only)",
+    "استنى ثانية وحاول تاني": "Wait a second and try again",
+    "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.": "This ID is linked to another phone. Ask the doctor to unlink it.",
+    "الرقم ده مش موجود في كشف الطلاب، أو الموبايل ده مربوط برقم تاني. راجع الرقم أو كلّم الدكتور.": "This ID is not in the student roster, or this phone is linked to another ID. Check the ID or ask the doctor.",
+    "جاري التسجيل...": "Checking in...", "الجلسة غير موجودة": "Session not found",
+    "الجلسة انتهت": "The session has ended",
+    "جاري تحديد الموقع ⏳": "Locating you ⏳", "الموقع مش متاح ❌": "Location unavailable ❌",
+    "انت رافض إذن الموقع. اسمح بالموقع (GPS) للمتصفح من إعدادات الموبايل، وانت جوا القاعة، وبعدين امسح الكود تاني. لو مش راضي يشتغل، قول للدكتور يسجلك يدوي.": "You denied location permission. Allow GPS for the browser in your phone settings while inside the hall, then scan again. If it still fails, ask the doctor to mark you manually.",
+    "مش قادر أحدد موقعك. افتح الموقع (GPS) وانت جوا القاعة وحاول تاني، أو قول للدكتور يسجلك يدوي.": "Cannot determine your location. Turn on GPS inside the hall and try again, or ask the doctor to mark you manually.",
+    "🎉 تم تسجيل حضورك": "🎉 Your attendance is recorded",
+    "ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح دقيقة) — امسح الكود اللي على شاشة الدكتور دلوقتي. ولو حضورك متسجل قبل كده مش هينفع تاني.": "Not recorded. The code probably expired (it changes every 20 seconds and stays valid for a minute) — scan the code on the doctor's screen now. If you are already marked, it cannot be recorded again.",
+    "حصل خطأ، حاول تاني": "Something went wrong, try again",
+    "البريد أو كلمة المرور غلط": "Wrong email or password",
+    "طلبك لسه مستني موافقة الأدمن. جرب تدخل بعد ما يوافق.": "Your request is still waiting for admin approval. Try again after approval.",
+    "الحساب ده مش دكتور. لو انت دكتور جديد، اضغط (دكتور جديد؟ إنشاء حساب).": "This account is not a doctor account. If you are a new doctor, press (New doctor? Create an account).",
+    "اكتب الاسم والإيميل وكلمة مرور 6 حروف على الأقل": "Enter your name, email and a password of at least 6 characters",
+    "اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.": "Request sent ✅ Wait for admin approval, then sign in with the same email and password.",
+    "الإيميل ده مسجّل قبل كده. اضغط دخول.": "This email is already registered. Press Sign in.",
+    "كلمة المرور ضعيفة (6 حروف على الأقل)": "Weak password (at least 6 characters)",
+    "الحساب ماحصلش، جرب تاني": "Account creation failed, try again",
+    "اكتب الإيميل فوق الأول وبعدين اضغط نسيت كلمة المرور": "Enter your email above first, then press Forgot password",
+    "الإيميل مش مكتوب صح": "The email is not written correctly",
+    "لو الإيميل ده مسجّل، هيوصله لينك لتغيير كلمة المرور (شوف السبام كمان).": "If this email is registered, a password reset link will be sent (check spam too).",
+    "مفيش طلاب لسه. استورد القائمة.": "No students yet. Import the roster.",
+    "اكتب اسم الطالب كامل": "Enter the student's full name",
+    "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي": "The university ID must be digits only (4 to 12 digits) or left empty",
+    "جاري الإضافة…": "Adding…", "الإضافة ماحصلتش (النت؟). جرب تاني.": "Adding failed (internet?). Try again.",
+    "اختار طالب الأول": "Choose a student first",
+    "جاري الحفظ…": "Saving…", "الحفظ ماحصلش (النت؟). جرب تاني.": "Saving failed (internet?). Try again.",
+    "جاري الحذف…": "Deleting…", "الحذف ماحصلش (النت؟). جرب تاني.": "Deleting failed (internet?). Try again.",
+    "اختار ملف الأول": "Choose a file first",
+    "الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.": "The file has no students. It must contain university ID and name.",
+    "جاري الاستيراد…": "Importing…", "الاستيراد ماحصلش (النت؟). جرب تاني.": "Import failed (internet?). Try again.",
+    "مش قادر أقرا الملف. لو JSON اتأكد إنه مكتوب صح.": "Cannot read the file. If it is JSON, make sure it is valid.",
+    "مفيش طلاب": "No students", "الطالب ده مش مفعّل أصلًا": "This student is not activated yet",
+    "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.": "Unlinked. The student can open the page and enter their ID again.",
+    "اكتب اسم المادة الأول (زي ما هي في جدول المحاضرات)": "Enter the subject name first (as in the lecture schedule)",
+    "اكتب اسم الجروب/القسم زي ما هو في كشف الطلاب": "Enter the group/department name as in the student roster",
+    "الكشف مفيهوش طلاب بالجروب ده، فالجلسة هتفتح من غير أسماء. اتأكد إن اسم الجروب مكتوب زي ما هو في كشف الطلاب.": "The roster has no students in this group, so the session will open without names. Make sure the group name matches the roster.",
+    "الإحداثيات غلط. اكتبها كده: 30.04440, 31.23570 (انسخها من خرائط جوجل)": "Wrong coordinates. Write them like: 30.04440, 31.23570 (copy from Google Maps)",
+    "لازم تسمح بالموقع (GPS) عشان نحدد القاعة": "You must allow GPS so we can locate the hall",
+    "جاري تحديد موقع القاعة...": "Locating the hall...",
+    "جاري تحديد موقعك...": "Locating you...",
+    "مش قادر أحدد موقعك. اسمح بالموقع (GPS) للمتصفح وانت جوا القاعة وحاول تاني.": "Cannot determine your location. Allow GPS for the browser inside the hall and try again.",
+    "جاري بدء الجلسة...": "Starting the session...",
+    "الجلسة اتفتحت في تبويب تاني. الكود هناك هو الشغال، وهنا اتوقف.": "The session was opened in another tab. The code there is the active one; this one stopped.",
+    "مش قادر أحدّث الكود (النت؟). الطلاب مش هيقدروا يسجلوا لحد ما يرجع.": "Cannot refresh the code (internet?). Students cannot check in until it is back.",
+    "تأكيد إنهاء الجلسة؟ الطلاب مش هيقدروا يسجلوا بعد كده.": "End the session? Students will not be able to check in after that.",
+    "اضغط تحديث الأول": "Press Refresh first", "جاري الحساب…": "Calculating…",
+    "مفيش محاضرات منتهية": "No finished lectures",
+    "مش قادر أجيب المحاضرات (النت؟)": "Cannot load lectures (internet?)",
+    "مفيش محاضرات أصلًا": "No lectures yet",
+    "حذف المحاضرة؟": "Delete this lecture?", "امسح المحاضرة": "Delete lecture",
+    "حذف سجل الحضور؟": "Delete attendance record?", "حذف سجل الحضور": "Delete attendance record",
+    "امسح السجل": "Delete record", "حذف طالب من القائمة؟": "Delete student from roster?",
+    "احذف الطالب": "Delete student", "تغيير الرقم الجامعي؟": "Change university ID?",
+    "غيّر الرقم": "Change ID", "مسح كل المحاضرات؟": "Delete all lectures?",
+    "امسح المحاضرات": "Delete lectures", "مسح قائمة الطلاب بالكامل؟": "Delete the whole roster?",
+    "امسح القائمة": "Delete roster", "مسح كل حاجة والبدء من جديد؟": "Delete everything and start over?",
+    "امسح كل حاجة": "Delete everything", "امسح": "Delete", "حذف": "Delete",
+    "كمّل برضه": "Continue anyway",
+    "قائمة الطلاب فاضية أصلًا": "The roster is already empty",
+    "اتمسح كل حاجة. استورد الكشف وابدأ جلسة جديدة.": "Everything deleted. Import the roster and start a new session.",
+    "اتمسحت قائمة الطلاب. استورد الكشف الجديد من فوق.": "Roster deleted. Import the new roster above.",
+    "المسح وقف في النص (النت؟). جرب تاني.": "Deletion stopped midway (internet?). Try again.",
+    "المسح وقف في النص (النت؟). شوف المحاضرات اللي فضلت وجرب تاني.": "Deletion stopped midway (internet?). Check the remaining lectures and try again.",
+    "جاري مسح قائمة الطلاب…": "Deleting the roster…",
+    "الاسم": "Name", "التاريخ": "Date", "الحالة": "Status", "المحاضرة": "Lecture",
+    "المسافة (متر)": "Distance (m)", "وقت التسجيل": "Check-in time",
+    "النسبة %": "Rate %", "عدد المحاضرات": "Lectures",
+    "✍️ يدوي": "✍️ Manual", "📍 بعيد عن القاعة": "📍 Far from hall",
+    "📱 جهاز مختلف": "📱 Different device", "🔁 نفس الجهاز": "🔁 Same device",
+    "📍 بدون موقع": "📍 No location",
+    "مفيش طلبات جديدة": "No new requests", "مفيش محاضرات لسه": "No lectures yet",
+    "استكمال": "Resume", "سجلات الحضور": "Attendance records",
+    "الحساب ماحصلش، جرب تاني": "Calculation failed, try again",
+    "نسب الحضور": "Attendance rates",
+    "الأحد": "Sunday", "الاثنين": "Monday", "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday",
+    "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday"
+  };
+  // أنماط فيها أرقام وأسماء بتتغير
+  var PATTERNS = [
+    [/رقمك الجامعي (\S+) مربوط بالموبايل ده/g, "Your university ID $1 is linked to this phone"],
+    [/حضر (\d+) · متأخر (\d+) · بعذر (\d+) · غاب (\d+) من (\d+)/g, "Present $1 · Late $2 · Excused $3 · Absent $4 of $5"],
+    [/لازم تكون جوا القاعة \(نطاق (\d+) متر\)/g, "You must be inside the hall (range $1 m)"],
+    [/انت برا القاعة: بعدك (\d+) متر والنطاق (\d+) متر/g, "You are outside the hall: $1 m away, range is $2 m"],
+    [/مش هينفع تسجل وانت برا القاعة\. بعدك عن القاعة (\d+) متر، ولازم تكون جوه نطاق (\d+) متر\. ادخل القاعة وامسح الكود تاني\./g, "You cannot check in outside the hall. You are $1 m away and must be within $2 m. Enter the hall and scan again."],
+    [/انت جوا القاعة ✅ بعدك (\d+) متر من مركزها \(النطاق (\d+) متر\)/g, "You are inside the hall ✅ $1 m from its center (range $2 m)"],
+    [/عدد الطلاب المسجلين: (\d+)/g, "Registered students: $1"],
+    [/الرقم (\S+) موجود في الكشف أصلًا/g, "ID $1 is already in the roster"],
+    [/الرقم (\S+) مستخدم لطالب تاني/g, "ID $1 is used by another student"],
+    [/اتضاف (.+) - (\S+) في جروب (.+)\./g, "Added $1 - $2 to group $3."],
+    [/اتضاف (.+) في جروب (.+) برقم داخلي (\S+)\. مش هيعرف يسجل من موبايله غير لما تحط رقمه الجامعي من \(تعديل أو حذف طالب\)\./g, "Added $1 to group $2 with internal number $3. They cannot check in from their phone until you add their university ID from (Edit or delete a student)."],
+    [/اتحفظت بيانات (.+)\./g, "Saved $1."],
+    [/اتحفظ\. الرقم بقى (\S+)، والطالب يكتبه من موبايله مرة واحدة\./g, "Saved. The ID is now $1; the student enters it once from their phone."],
+    [/اتحذف (.+) من القائمة\./g, "Deleted $1 from the roster."],
+    [/الملف فيه (\d+) طالب\. اضغط \(استيراد الطلاب من الملف\) عشان يضافوا\./g, "The file has $1 students. Press (Import students from file) to add them."],
+    [/اتضاف (\d+) طالب/g, "Added $1 students"],
+    [/(\d+) موجودين قبل كده/g, "$1 already existed"],
+    [/(\d+) سطر ناقص أو غلط/g, "$1 incomplete or wrong rows"],
+    [/مفيش طلاب في جروب "(.+)"/g, 'No students in group "$1"'],
+    [/اتحدد مكان القاعة من موقعك الحالي ✅ \(الدقة ±(\d+) متر\)/g, "Hall location set from your current location ✅ (accuracy ±$1 m)"],
+    [/دقة الموقع ضعيفة \(±(\d+) متر\)\. الأفضل تبدأ الجلسة من الموبايل وانت جوه القاعة\. تكمل؟/g, "Location accuracy is low (±$1 m). Better to start the session from your phone inside the hall. Continue?"],
+    [/اتحسب من (\d+) محاضرة منتهية/g, "Calculated from $1 finished lectures"],
+    [/طالب رقم (\S+)/g, "Student $1"],
+    [/حاضر (\d+) · متأخر (\d+) · بعذر (\d+) · غائب (\d+) \(من (\d+)\)/g, "Present $1 · Late $2 · Excused $3 · Absent $4 (of $5)"],
+    [/اكتب كلمة "(.+)" عشان تأكد/g, 'Type "$1" to confirm'],
+    [/لازم تكتب "(.+)" بالظبط/g, 'You must type "$1" exactly'],
+    [/جاري مسح (\d+) محاضرة…/g, "Deleting $1 lectures…"],
+    [/اتمسحت (\d+) محاضرة\. ابدأ جلسة جديدة من فوق\./g, "Deleted $1 lectures. Start a new session above."],
+    [/هتتمسح (\d+) محاضرة وكل سجلات الحضور اللي جواها\. مش هيرجع تاني، وكشف الطلاب مش هيتأثر\./g, "$1 lectures and all their attendance records will be deleted. This cannot be undone; the roster is not affected."],
+    [/هتتمسح (\d+) محاضرة وكل سجلات الحضور، و(\d+) طالب من الكشف مع ربط الموبايل والنسب\. مفيش رجوع بعد كده\./g, "$1 lectures, all attendance records, and $2 roster students with phone links and rates will be deleted. No undo."],
+    [/هيتشال (\d+) طالب من الكشف، ومعاهم ربط موبايلهم ونسبهم\. سجلات الحضور القديمة بتفضل في المحاضرات\./g, "$1 students will be removed from the roster with their phone links and rates. Old attendance records stay in the lectures."],
+    [/هيتشال (\d+) طالب من الكشف، ومعاهم ربط الموبايل والنسب، عشان تستورد كشف جديد من الأول\. المحاضرات وسجلات الحضور مش هتتمسح\./g, "$1 students will be removed from the roster with phone links and rates so you can import a fresh roster. Lectures and attendance records stay."],
+    [/اتمسح سجل (.+) من محاضرة (\S+)\./g, "Deleted $1's record from the $2 lecture."],
+    [/هيتشال سجل (.+) من محاضرة (\S+)\. الطالب هيرجع غايب في المحاضرة دي\./g, "$1's record will be removed from the $2 lecture. The student becomes absent in it."],
+    [/هيتشال سجل (.+) من الجلسة الحالية\. الطالب هيرجع غايب في المحاضرة دي\./g, "$1's record will be removed from the current session. The student becomes absent in this lecture."],
+    [/هيتشال سجل (.+) من الجلسة الحالية\./g, "$1's record will be removed from the current session."],
+    [/هيتشال (\S+) - (.+) من كشف الطلاب، ومعاه ربط موبايله ونسبته\. سجلات الحضور القديمة بتفضل في المحاضرات\./g, "$1 - $2 will be removed from the roster with their phone link and rate. Old attendance records stay in the lectures."],
+    [/هيتغير رقم (.+) من (\S+) لـ (\S+)\. حضوره في المحاضرات هينتقل للرقم الجديد، وموبايله هيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة\./g, "$1's ID will change from $2 to $3. Their attendance moves to the new ID and their phone is unlinked to enter the new ID once."],
+    [/فك ربط (.+)؟ \(هيكتب رقمه من الموبايل الجديد\. خلّي بالك: أول موبايل يكتب الرقم هو اللي بيتربط\)/g, "Unlink $1? (They will enter their ID from the new phone. Note: the first phone to enter the ID gets linked)"],
+    [/، ومعاها (\d+) سجل حضور/g, ", with $1 attendance records"],
+    [/\. مش هترجع تاني، والنسب هتتحسب من غيرها\./g, ". It cannot come back, and rates will be calculated without it."],
+    [/ - جروب (.+?) - محاضرة (\d+)/g, " - Group $1 - Lecture $2"],
+    [/جروب (.+?) - محاضرة (\d+)/g, "Group $1 - Lecture $2"],
+    [/\(مفتوحة\)/g, "(open)"],
+    [/(\d+) متر/g, "$1 m"], [/(\d+) م(?![\u0600-\u06FF])/g, "$1 m"],
+    [/حضور_جروب/g, "attendance_group"], [/نسب_الحضور_جروب/g, "attendance_rates_group"],
+    [/_محاضرة/g, "_lecture"]
+  ];
+  var KEYS = Object.keys(DICT).sort(function (a, b) { return b.length - a.length; });
+  function tr(s) {
+    if (!s || !/[\u0600-\u06FF]/.test(s)) return s;
+    var t = s.trim();
+    if (DICT[t]) return s.replace(t, DICT[t]);
+    var out = s;
+    PATTERNS.forEach(function (p) { out = out.replace(p[0], p[1]); });
+    KEYS.forEach(function (k) { if (out.indexOf(k) > -1) out = out.split(k).join(DICT[k]); });
+    return out;
+  }
+  var lang = "ar";
+  try { lang = localStorage.getItem("att_lang") || "ar"; } catch (e) {}
+  var orig = new WeakMap(), shown = new WeakMap();
+  function walk(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(function (n) {
+      if (n.parentElement && n.parentElement.closest(".lang-toggle,script,style")) return;
+      if (shown.get(n) !== n.nodeValue) orig.set(n, n.nodeValue);
+      var v = lang === "en" ? tr(orig.get(n)) : orig.get(n);
+      shown.set(n, v);
+      if (n.nodeValue !== v) n.nodeValue = v;
+    });
+    root.querySelectorAll("[placeholder],[title],[alt]").forEach(function (el) {
+      ["placeholder", "title", "alt"].forEach(function (a) {
+        if (!el.hasAttribute(a)) return;
+        var k = "data-ar-" + a;
+        if (!el.hasAttribute(k)) el.setAttribute(k, el.getAttribute(a));
+        el.setAttribute(a, lang === "en" ? tr(el.getAttribute(k)) : el.getAttribute(k));
+      });
+    });
+  }
+  function apply() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+    if (!document.title.dataset) {}
+    if (!apply._t) apply._t = document.title;
+    document.title = lang === "en" ? tr(apply._t) : apply._t;
+    walk(document.body);
+    document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.lang === lang);
+    });
+  }
+  function setLang(l) {
+    lang = l;
+    try { localStorage.setItem("att_lang", l); } catch (e) {}
+    apply();
+  }
+  function makeToggle() {
+    var box = document.createElement("span");
+    box.className = "lang-toggle";
+    box.innerHTML = '<button type="button" data-lang="ar">العربية</button><button type="button" data-lang="en">English</button>';
+    box.querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () { setLang(b.dataset.lang); };
+    });
+    return box;
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var loginLang = document.querySelector(".login-lang");
+    if (loginLang) { loginLang.textContent = ""; loginLang.appendChild(makeToggle()); }
+    var nav = document.querySelector(".uni-bar nav");
+    if (nav) nav.appendChild(makeToggle());
+    if (!loginLang && !nav) document.body.prepend(makeToggle());
+    apply();
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === "characterData") walk(m.target.parentElement || document.body);
+        m.addedNodes && m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1 && !n.classList.contains("lang-toggle")) walk(n);
+          if (n.nodeType === 3 && n.parentElement) walk(n.parentElement);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  window.setAttendanceLang = setLang;
+})();
