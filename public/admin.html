@@ -12,29 +12,67 @@
     <link rel="stylesheet" href="style.css?v=20261224c" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
-      .admin-head{display:flex;align-items:center;gap:12px;text-align:right}
-      .admin-head .grow{flex:1}.admin-head h1{margin:0}.admin-head p{color:#52657A;margin-top:4px}
-      .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
-      .admin-actions .btn{width:auto;padding:10px 18px;margin:0}
-      .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-      @media(max-width:760px){.admin-grid{grid-template-columns:1fr}.admin-head{align-items:flex-start;flex-direction:column}.person{align-items:flex-start;flex-wrap:wrap}.person .acts{width:100%}.person .acts .mini-btn{flex:1;min-height:44px}}
-      .person{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #DCE6F1;text-align:right}
+      .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
+      .admin-top .grow{flex:1;min-width:0}
+      .admin-top h1{margin:0;font-size:1.35rem}
+      .admin-top p{color:#52657A;font-size:.85rem;overflow-wrap:anywhere}
+      .ghost{border:1px solid #DCE6F1;background:#fff;color:#0B5FA5;border-radius:10px;
+        padding:9px 16px;min-height:42px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem}
+      .ghost:hover{background:#E8F2FB}
+      .ghost.danger{color:#b42318}
+      .ghost.danger:hover{background:#fef3f2}
+      .ghost.small{padding:6px 12px;min-height:36px;font-size:.82rem;border-radius:9px}
+      .panel h2 .ghost.small{margin-inline-start:auto}
+      .panel{background:#fff;border:1px solid #DCE6F1;border-radius:16px;padding:20px 22px;
+        margin:12px 0;box-shadow:0 6px 18px rgba(11,95,165,.06);text-align:right}
+      .panel h2{font-size:1.02rem;color:#084A82;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+      .panel .hint{color:#52657A;font-size:.86rem;line-height:1.7;margin-bottom:12px}
+      .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      .admin-grid .panel{margin:0}
+      @media(max-width:760px){.admin-grid{grid-template-columns:1fr}
+        .person{align-items:flex-start;flex-wrap:wrap}.person .acts{width:100%}
+        .person .acts .mini-btn{flex:1;min-height:44px}
+        .admin-top{flex-wrap:wrap}}
+      .person{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #EEF3F9;text-align:right}
       .person:last-child{border-bottom:0}
-      .avatar{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E8F2FB;color:#0B5FA5;font-weight:800;font-size:18px}
+      .avatar{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E8F2FB;color:#0B5FA5;font-weight:800}
       .person .info{flex:1;min-width:0}.person b{display:block;color:#1D2B3A}
       .person small{display:block;color:#52657A;line-height:1.6;overflow-wrap:anywhere}
       .person .acts{display:flex;gap:6px;flex:none}
-      .mini-btn{border:0;border-radius:9px;padding:8px 13px;min-height:40px;cursor:pointer;font:inherit;font-weight:700;font-size:.85rem}
-      .mini-btn.ok{background:#067647;color:#fff}.mini-btn.no{background:#fef3f2;color:#b42318;border:1px solid #fecdca}
-      .mini-btn:disabled{opacity:.55;cursor:not-allowed}
-      .empty{color:#52657A;padding:22px 8px;text-align:center;line-height:1.8}
-      .badge{display:inline-block;background:#FFF6E0;color:#b54708;border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:800}
+      .mini-btn{border:0;border-radius:9px;padding:8px 14px;min-height:40px;cursor:pointer;font:inherit;font-weight:700;font-size:.85rem}
+      .mini-btn.ok{background:#067647;color:#fff}.mini-btn.no{background:#fff;color:#b42318;border:1px solid #fecdca}
+      .mini-btn:disabled{opacity:.45;cursor:not-allowed}
+      .empty{color:#52657A;padding:16px 4px;text-align:center}
+      .badge{display:inline-block;background:#FFF6E0;color:#b54708;border-radius:99px;padding:1px 10px;font-size:.78rem;font-weight:800}
       .badge.green{background:#e6f6ec;color:#067647}
-      .searchbox{margin:4px 0 8px;text-align:right}
-      .admin-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;text-align:right}
+      .searchbox{margin:0 0 12px;text-align:right;background:#fff}
+      .admin-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
       .admin-add .grow{flex:1;min-width:220px}
+      .admin-add input{margin:0;background:#fff}
       .admin-add .btn{width:auto;padding:12px 22px;margin:0}
-      .note{background:#FFF6E0;border:1px solid #F5D48B;color:#7A4A00;border-radius:12px;padding:12px 14px;text-align:right;line-height:1.8;font-size:.9rem}
+      .roster-import{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+      .roster-import input[type=file]{flex:1;min-width:220px;margin:0;background:#fff}
+      .roster-import .btn{width:auto;padding:12px 22px;margin:0}
+      .roster-import .btn:disabled{opacity:.45;cursor:not-allowed}
+      .student-tools{border-top:1px solid #EEF3F9;margin-top:16px;padding-top:14px}
+      .student-tools select{margin:0;background:#fff}
+      .student-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .student-acts .ghost{flex:1;min-width:180px}
+      .student-acts .ghost:disabled{opacity:.45;cursor:not-allowed}
+      details.panel summary{cursor:pointer;font-size:1.02rem;font-weight:800;color:#084A82;
+        display:flex;align-items:center;gap:8px;min-height:32px;list-style:none}
+      details.panel summary::-webkit-details-marker{display:none}
+      details.panel summary::after{content:"▾";margin-inline-start:auto;color:#52657A}
+      details.panel[open] summary::after{content:"▴"}
+      .sys-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #EEF3F9}
+      .sys-row:last-child{border-bottom:0}
+      .sys-row .grow{flex:1;min-width:200px}
+      .sys-row b{display:block;color:#1D2B3A;font-size:.95rem}
+      .sys-row small{display:block;color:#52657A;line-height:1.7}
+      .sys-row .btn{width:auto;padding:10px 18px;margin:0}
+      .health-ok{color:#067647;font-weight:700}
+      [dir="ltr"] .admin-top,[dir="ltr"] .panel,[dir="ltr"] .person{text-align:left}
+      [dir="ltr"] .searchbox{text-align:left}
     </style>
   </head>
   <body>
@@ -62,46 +100,27 @@
     <!-- لوحة الأدمن بعد الدخول -->
     <div id="dashView" class="admin-wrap hidden">
       <div class="uni-bar">
-        <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="52" height="52" />
-        <div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام الحضور — لوحة الأدمن</span></div>
-        <nav><a href="professor.html">لوحة الدكتور</a><a href="index.html">صفحة الدخول</a></nav>
+        <a class="uni-home" href="admin.html" title="لوحة الأدمن" aria-label="لوحة الأدمن">
+          <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="52" height="52" />
+          <div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام الحضور — لوحة الأدمن</span></div>
+        </a>
+        <nav><a href="professor.html">لوحة الدكتور</a></nav>
       </div>
 
-      <div class="card">
-        <div class="admin-head">
-          <div class="grow">
-            <h1>أهلًا يا أدمن 👋</h1>
-            <p id="adminEmail"></p>
-          </div>
-          <div class="admin-actions">
-            <button class="btn btn-gray" id="refreshBtn" type="button">تحديث</button>
-            <button class="btn btn-red" id="logoutBtn" type="button">تسجيل الخروج</button>
-          </div>
+      <div class="admin-top">
+        <div class="grow">
+          <h1>لوحة الأدمن</h1>
+          <p id="adminEmail"></p>
         </div>
-        <div class="stat-row">
-          <div class="stat-card late"><b id="stPending">—</b><span>طلبات مستنية موافقة</span></div>
-          <div class="stat-card present"><b id="stDoctors">—</b><span>دكاترة معتمدين</span></div>
-          <div class="stat-card"><b id="stTotal">—</b><span>إجمالي الحسابات</span></div>
-          <div class="stat-card"><b id="stFaculties">—</b><span>كليات ممثلة</span></div>
-        </div>
-        <div class="msg" id="dashMsg"></div>
-        <label for="searchBox">البحث</label><input class="searchbox" id="searchBox" placeholder="ابحث بالاسم أو الإيميل أو الكلية…" />
+        <button class="ghost small" id="toggleAdminBtn" type="button" aria-expanded="false" aria-controls="adminPanel">+ إضافة أدمن</button>
+        <button class="ghost" id="refreshBtn" type="button">تحديث</button>
+        <button class="ghost danger" id="logoutBtn" type="button">تسجيل الخروج</button>
       </div>
+      <div class="msg" id="dashMsg" style="text-align:right"></div>
 
-      <div class="admin-grid">
-        <div class="card" style="margin:0">
-          <h3>طلبات دكاترة جداد <span class="badge" id="reqBadge">0</span></h3>
-          <div id="reqList"><div class="empty">جاري التحميل…</div></div>
-        </div>
-        <div class="card" style="margin:0">
-          <h3>الدكاترة المعتمدين <span class="badge green" id="docBadge">0</span></h3>
-          <div id="docList"><div class="empty">جاري التحميل…</div></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>إدارة الأدمن 👑 <span class="badge green" id="adminBadge">0</span></h3>
-        <p class="empty" style="padding:4px 0;text-align:right">ضيف أدمن تاني بإيميله عشان تسلّم المشروع للكلية من غير ما ترجع لحد. الأدمن الجديد يعمل حساب بنفس الإيميل من صفحة الدخول (دكتور جديد)، وبعدين يدخل من صفحة الأدمن دي على طول. لو عنده حساب أصلًا، يدخل على طول.</p>
+      <section class="panel hidden" id="adminPanel">
+        <h2>الأدمن <span class="badge green" id="adminBadge">0</span><button class="ghost small" id="closeAdminBtn" type="button">إغلاق</button></h2>
+        <p class="hint">ضيف أدمن تاني بإيميله عشان تسلّم المشروع للكلية. يعمل حساب بنفس الإيميل من صفحة الدخول، وبعدين يدخل من هنا. الأدمن له صلاحيات كاملة، فمتضيفش غير حد موثوق.</p>
         <div class="admin-add">
           <div class="grow">
             <label for="newAdminEmail">إيميل الأدمن الجديد</label>
@@ -110,25 +129,64 @@
           <button class="btn" id="addAdminBtn" type="button">إضافة أدمن</button>
         </div>
         <div id="adminList"><div class="empty">جاري التحميل…</div></div>
-        <p class="note">الأدمن له صلاحيات كاملة: يوافق على الدكاترة ويشيلهم، وينزّل النسخ الاحتياطية، ويضيف أو يشيل أدمن تاني. متضيفش غير حد موثوق. مش هتقدر تشيل نفسك ولا آخر أدمن، عشان النظام ميفضلش من غير أدمن.</p>
+      </section>
+
+      <input class="searchbox" id="searchBox" placeholder="ابحث عن دكتور بالاسم أو الإيميل أو الكلية…" aria-label="البحث عن دكتور" />
+
+      <div class="admin-grid">
+        <section class="panel">
+          <h2>طلبات دكاترة جداد <span class="badge" id="reqBadge">0</span></h2>
+          <div id="reqList"><div class="empty">جاري التحميل…</div></div>
+        </section>
+        <section class="panel">
+          <h2>الدكاترة المعتمدين <span class="badge green" id="docBadge">0</span></h2>
+          <div id="docList"><div class="empty">جاري التحميل…</div></div>
+        </section>
       </div>
 
-      <div class="card">
-        <h3>النسخ الاحتياطي وصحة النظام 🛡️</h3>
-        <p class="empty" style="padding:4px 0;text-align:right" id="healthLine">جاري فحص النظام…</p>
-        <p class="note">النسخة الاحتياطية فيها بيانات حساسة (كشف الطلاب وربط الموبايلات وبيانات سِجِل). احفظها في مكان آمن ومتشاركهاش.</p>
-        <div class="admin-actions">
-          <button class="btn" id="backupJsonBtn" type="button">تنزيل نسخة احتياطية كاملة (JSON)</button>
-          <button class="btn btn-gray" id="backupCsvBtn" type="button">تنزيل الحضور (CSV)</button>
-          <button class="btn btn-gray" id="healthBtn" type="button">فحص الصحة</button>
+
+      <section class="panel">
+        <h2>كشف الطلاب <span class="badge green" id="rosterBadge">0</span></h2>
+        <p class="hint">اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
+        <div class="roster-import">
+          <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" aria-label="ملف كشف الطلاب" />
+          <button class="btn" id="importRosterBtn" type="button" disabled>استيراد الطلاب من الملف</button>
         </div>
-        <p class="empty" style="padding:8px 0 0;text-align:right" id="lastBackup"></p>
-        <h3 style="margin-top:18px">آخر أخطاء وصلت من المتصفحات <span class="badge" id="errBadge">0</span></h3>
-        <div id="errList"><div class="empty">جاري التحميل…</div></div>
-        <div class="admin-actions" style="margin-top:10px">
-          <button class="btn btn-gray" id="clearErrBtn" type="button">مسح سجل الأخطاء</button>
+        <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
+        <div class="student-tools">
+          <label for="studentSel">طالب من الكشف</label>
+          <select id="studentSel"><option value="">جاري تحميل الطلاب…</option></select>
+          <p class="hint" style="margin:8px 0 0">فك الربط لو الطالب غيّر موبايله. الحذف يشيله من الكشف ويفك ربط موبايله، وسجلات الحضور القديمة بتفضل في المحاضرات.</p>
+          <div class="student-acts">
+            <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
+            <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف الطالب من الكشف</button>
+          </div>
+          <div class="msg" id="studentMsg" aria-live="polite" style="text-align:right"></div>
         </div>
-      </div>
+      </section>
+
+      <details class="panel">
+        <summary>النظام والنسخ الاحتياطي</summary>
+        <div class="sys-row">
+          <div class="grow">
+            <b>حالة النظام</b>
+            <small id="healthLine">جاري الفحص…</small>
+          </div>
+          <button class="ghost" id="healthBtn" type="button">فحص تاني</button>
+        </div>
+        <div class="sys-row">
+          <div class="grow">
+            <b>نسخة احتياطية من كل البيانات</b>
+            <small>ملف واحد فيه الكشف والحضور والدكاترة. احفظه في مكان آمن ومتشاركهوش. <span id="lastBackup"></span></small>
+          </div>
+          <button class="btn" id="backupJsonBtn" type="button">تنزيل النسخة</button>
+        </div>
+        <div class="sys-row" style="display:block">
+          <b>أخطاء المتصفحات <span class="badge" id="errBadge">0</span></b>
+          <div id="errList"><div class="empty">جاري التحميل…</div></div>
+          <button class="ghost danger" id="clearErrBtn" type="button">مسح سجل الأخطاء</button>
+        </div>
+      </details>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -214,7 +272,7 @@
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
         $("adminEmail").textContent = user.email || "";
-        loadAll(); loadAdmins(); loadHealth();
+        loadAll(); loadAdmins(); loadHealth(); loadRosterExisting().catch(function () { studentMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       }
 
       async function loadAll() {
@@ -256,16 +314,10 @@
         var q = $("searchBox").value.trim().toLowerCase();
         var req = requests.filter(function (p) { return matches(p, q); });
         var doc = doctors.filter(function (p) { return matches(p, q); });
-        var faculties = {};
-        requests.concat(doctors).forEach(function (p) { if (p.faculty) faculties[p.faculty] = 1; });
-        $("stPending").textContent = requests.length;
-        $("stDoctors").textContent = doctors.length;
-        $("stTotal").textContent = requests.length + doctors.length;
-        $("stFaculties").textContent = Object.keys(faculties).length;
         $("reqBadge").textContent = requests.length;
         $("docBadge").textContent = doctors.length;
         $("reqList").innerHTML = req.length ? req.map(function (p) { return personHtml(p, "req"); }).join("")
-          : '<div class="empty">مفيش طلبات جديدة مستنية 🎉</div>';
+          : '<div class="empty">مفيش طلبات جديدة مستنية</div>';
         $("docList").innerHTML = doc.length ? doc.map(function (p) { return personHtml(p, "doc"); }).join("")
           : '<div class="empty">لسه مفيش دكاترة معتمدين</div>';
       }
@@ -375,6 +427,186 @@
         } finally { busy = false; if (btn) btn.disabled = false; }
       }
 
+      /* ===== استيراد كشف الطلاب (نفس منطق صفحة الدكتور) ===== */
+      var pendingImport = [], rosterExisting = null;
+      function rosterMsg(text, kind) {
+        var e = $("rosterMsg"); e.textContent = text;
+        e.className = "msg " + (kind || "");
+      }
+      function parseRosterFile(text) {
+        var out = [];
+        var t = String(text || "").replace(/^\uFEFF/, "").trim();
+        if (!t) return out;
+        if (t[0] === "[") {
+          JSON.parse(t).forEach(function (x) {
+            out.push({ name: x.name || "", uid: String(x.uid || x.id || ""),
+              group: /^[A-Ha-h]$/.test(String(x.group || "A").trim())
+                ? String(x.group || "A").trim().toUpperCase()
+                : String(x.group || "A").trim() });
+          });
+          return out;
+        }
+        t.split(/\r?\n/).forEach(function (line) {
+          if (!line.trim()) return;
+          var parts = line.split(/\s*[,\t;]\s*/)
+            .map(function (x) { return x.trim().replace(/^="(\d+)"$/, "$1").replace(/^'(\d+)$/, "$1"); })
+            .filter(function (x) { return x !== ""; });
+          var uid = parts.filter(function (x) { return /^\d{4,12}$/.test(x); })[0];
+          if (!uid) return;
+          var grp = (parts.filter(function (x) { return /^[A-Ha-h]$/.test(x); })[0] || "").toUpperCase();
+          var name = parts.filter(function (x) { return x !== uid && x.toUpperCase() !== grp; })
+            .sort(function (a, b) { return b.length - a.length; })[0] || "";
+          if (name) out.push({ name: name, uid: uid, group: grp });
+        });
+        return out;
+      }
+      async function loadRosterExisting() {
+        var snap = await db.collection("roster").get();
+        rosterExisting = snap.docs.map(function (d) {
+          return Object.assign({ uid: d.id }, d.data());
+        });
+        $("rosterBadge").textContent = rosterExisting.length;
+        renderStudentOptions();
+        return rosterExisting;
+      }
+      async function onRosterFile() {
+        pendingImport = [];
+        $("importRosterBtn").disabled = true;
+        var f = $("rosterFile").files[0];
+        if (!f) return;
+        var list;
+        try { list = parseRosterFile(await f.text()); }
+        catch (e) { return rosterMsg("مش قادر أقرا الملف. لو JSON اتأكد إنه مكتوب صح.", "err"); }
+        if (!list.length)
+          return rosterMsg("الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.", "err");
+        try { await loadRosterExisting(); }
+        catch (e) { return rosterMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); }
+        pendingImport = list;
+        $("importRosterBtn").disabled = false;
+        rosterMsg("الملف فيه " + list.length + " طالب. اضغط (استيراد الطلاب من الملف) عشان يضافوا.", "warn");
+      }
+      async function importRoster() {
+        if (busy || !pendingImport.length)
+          return rosterMsg("اختار ملف الأول", "warn");
+        busy = true; $("importRosterBtn").disabled = true;
+        rosterMsg("جاري الاستيراد…", "warn");
+        try {
+          var existing = rosterExisting || await loadRosterExisting();
+          var have = {};
+          var counts = {};
+          existing.forEach(function (x) {
+            have[x.uid] = true;
+            if (x.group) counts[x.group] = (counts[x.group] || 0) + 1;
+          });
+          var mainGroup = Object.keys(counts).sort(function (a, b) {
+            return counts[b] - counts[a];
+          })[0] || "A";
+          var add = [], dup = 0, bad = 0;
+          pendingImport.forEach(function (x) {
+            var name = String(x.name || "").trim();
+            var uid = String(x.uid || "").trim();
+            var group = String(x.group || "").trim() || mainGroup;
+            if (!name || !/^\d{4,12}$/.test(uid) || group.length > 20) { bad++; return; }
+            if (have[uid]) { dup++; return; }
+            have[uid] = true;
+            add.push({ uid: uid, name: name.slice(0, 80), group: group });
+          });
+          for (var i = 0; i < add.length; i += 400) {
+            var b = db.batch();
+            add.slice(i, i + 400).forEach(function (x) {
+              b.set(db.collection("roster").doc(x.uid), { name: x.name, group: x.group });
+            });
+            await b.commit();
+          }
+          var bits = ["اتضاف " + add.length + " طالب"];
+          if (dup) bits.push(dup + " موجودين قبل كده");
+          if (bad) bits.push(bad + " سطر ناقص أو غلط");
+          rosterMsg(bits.join(" · "), add.length ? "ok" : "warn");
+          pendingImport = [];
+          $("rosterFile").value = "";
+          await loadRosterExisting();
+          loadHealth();
+        } catch (e) {
+          $("importRosterBtn").disabled = false;
+          rosterMsg("الاستيراد ماحصلش (النت؟). جرب تاني.", "err");
+        } finally { busy = false; }
+      }
+
+      /* ===== حذف طالب وفك ربط موبايله (زي صفحة الدكتور) ===== */
+      function studentMsg(text, kind) {
+        var e = $("studentMsg"); e.textContent = text;
+        e.className = "msg " + (kind || "");
+      }
+      function renderStudentOptions() {
+        var sel = $("studentSel"), cur = sel.value;
+        var list = (rosterExisting || []).slice().sort(function (a, b) {
+          return String(a.name || "").localeCompare(String(b.name || ""), "ar");
+        });
+        sel.innerHTML = list.length ? list.map(function (x) {
+          return '<option data-no-i18n value="' + esc(x.uid) + '">' + esc(x.uid) + " - " +
+            esc(x.name || "من غير اسم") + (x.group ? " (جروب " + esc(x.group) + ")" : "") + "</option>";
+        }).join("") : '<option value="">مفيش طلاب في الكشف</option>';
+        if (list.some(function (x) { return x.uid === cur; })) sel.value = cur;
+        $("unbindStudentBtn").disabled = !list.length;
+        $("deleteStudentBtn").disabled = !list.length;
+      }
+      function selectedStudent() {
+        var id = $("studentSel").value;
+        return (rosterExisting || []).filter(function (x) { return x.uid === id; })[0] || null;
+      }
+      async function unbindStudent() {
+        if (busy) return;
+        var st = selectedStudent();
+        if (!st) return studentMsg("اختار طالب الأول", "warn");
+        busy = true; $("unbindStudentBtn").disabled = true; $("deleteStudentBtn").disabled = true;
+        try {
+          var e = await db.collection("enrollments").doc(st.uid).get();
+          if (!e.exists) return studentMsg("الطالب ده مش مفعّل أصلًا", "warn");
+          if (!confirm("هيتفك ربط " + st.name + ". الطالب هيكتب رقمه من الموبايل الجديد، وأول موبايل يكتب الرقم هو اللي بيتربط.")) return;
+          var b = db.batch();
+          b.delete(db.collection("enrollments").doc(st.uid));
+          if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
+          await b.commit();
+          studentMsg("تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+        } catch (e) {
+          studentMsg("فك الربط ماحصلش (النت؟). جرب تاني.", "err");
+        } finally {
+          busy = false;
+          $("unbindStudentBtn").disabled = !(rosterExisting || []).length;
+          $("deleteStudentBtn").disabled = !(rosterExisting || []).length;
+        }
+      }
+      async function deleteStudentAdmin() {
+        if (busy) return;
+        var st = selectedStudent();
+        if (!st) return studentMsg("اختار طالب الأول", "warn");
+        if (!confirm("هيتشال " + st.uid + " - " + st.name + " من كشف الطلاب، ومعاه ربط موبايله ونسبته. سجلات الحضور القديمة بتفضل في المحاضرات.")) return;
+        busy = true; $("unbindStudentBtn").disabled = true; $("deleteStudentBtn").disabled = true;
+        studentMsg("جاري الحذف…", "warn");
+        try {
+          var devUid = null;
+          try {
+            var e = await db.collection("enrollments").doc(st.uid).get();
+            if (e.exists) devUid = e.data().uid || null;
+          } catch (e) {}
+          var b = db.batch();
+          b.delete(db.collection("roster").doc(st.uid));
+          b.delete(db.collection("stats").doc(String(+st.uid)));
+          b.delete(db.collection("enrollments").doc(st.uid));
+          if (devUid) b.delete(db.collection("uids").doc(devUid));
+          await b.commit();
+          await loadRosterExisting();
+          loadHealth();
+          studentMsg("اتحذف " + st.name + " من القائمة.", "ok");
+        } catch (e) {
+          studentMsg("الحذف ماحصلش (النت؟). جرب تاني.", "err");
+        } finally {
+          busy = false;
+          $("unbindStudentBtn").disabled = !(rosterExisting || []).length;
+          $("deleteStudentBtn").disabled = !(rosterExisting || []).length;
+        }
+      }
+
       /* ===== النسخ الاحتياطي وصحة النظام ومراقبة الأخطاء ===== */
       var BACKUP_COLS = ["admins", "doctors", "doctorRequests", "roster", "enrollments", "uids", "stats", "sessions", "sijil"];
       function plain(v) {
@@ -430,58 +662,33 @@
           showDash("النسخ الاحتياطي ما تمش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد.");
         } finally { busy = false; $("backupJsonBtn").disabled = false; }
       }
-      async function backupCsv() {
-        if (busy) return; busy = true; $("backupCsvBtn").disabled = true;
-        try {
-          var data = await fetchAll();
-          var names = {}; data.roster.forEach(function (r) { names[r.id] = r.name || ""; });
-          var sess = {}; data.sessions.forEach(function (s) { sess[s.id] = s; });
-          var esc = function (v) {
-            var t = v == null ? "" : String(v);
-            // الرقم الجامعي كنص إجباري عشان إكسل ميعرضوش بصيغة علمية (2.51E+08)
-            if (typeof v === "string" && /^\d{4,}$/.test(t)) return '="' + t + '"';
-            var safe = /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
-            return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
-          };
-          var rows = [["الرقم الجامعي", "الاسم", "المادة", "الجروب", "رقم المحاضرة", "الحالة", "الوقت", "المسافة بالمتر"]];
-          data.attendance.forEach(function (a) {
-            var s = sess[a.sessionId] || {};
-            rows.push([a.id, names[a.id] || "", s.subject || "", s.group || "", s.lecture || "",
-              a.status || "", a.time || "", a.distance == null ? "" : Math.round(a.distance)]);
-          });
-          download("attendance-" + new Date().toISOString().slice(0, 10) + ".csv",
-            "\uFEFF" + rows.map(function (r) { return r.map(esc).join(","); }).join("\r\n"),
-            "text/csv;charset=utf-8;");
-          showDash("اتنزل ملف الحضور ✅", true);
-        } catch (e) {
-          showDash("تنزيل الحضور ما تمش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد.");
-        } finally { busy = false; $("backupCsvBtn").disabled = false; }
-      }
       function showLastBackup() {
         var v = null;
         try { v = localStorage.getItem("att_last_backup"); } catch (e) {}
         $("lastBackup").textContent = v
-          ? "آخر نسخة احتياطية من الجهاز ده: " + new Date(v).toLocaleString("ar-EG")
-          : "لسه ما اتعملتش نسخة احتياطية من الجهاز ده.";
+          ? "آخر نسخة من الجهاز ده: " + new Date(v).toLocaleDateString("ar-EG") + "."
+          : "لسه ما اتعملتش نسخة من الجهاز ده.";
       }
       async function loadHealth() {
         showLastBackup();
         try {
-          var t0 = Date.now();
-          var counts = await Promise.all(BACKUP_COLS.map(async function (c) {
+          var counts = {};
+          await Promise.all(BACKUP_COLS.map(async function (c) {
             try {
-            var col = db.collection(c);
-            if (col.count) { // عدّ تجميعي من السيرفر بدل قراءة كل المستندات
-              var agg = await col.count().get();
-              return c + ": " + agg.data().count;
-            }
-            var snap = await col.get();
-            return c + ": " + snap.size;
-            } catch (e) { return c + ": —"; }
+              var col = db.collection(c);
+              if (col.count) counts[c] = (await col.count().get()).data().count;
+              else counts[c] = (await col.get()).size;
+            } catch (e) { counts[c] = null; }
           }));
-          $("healthLine").textContent = "النظام شغال ✅ الرد في " + (Date.now() - t0) + " مللي ثانية — " + counts.join("، ");
+          if (counts.roster != null) $("rosterBadge").textContent = counts.roster;
+          var parts = [];
+          if (counts.roster != null) parts.push(counts.roster + " طالب في الكشف");
+          if (counts.doctors != null) parts.push(counts.doctors + " دكتور معتمد");
+          if (counts.sessions != null) parts.push(counts.sessions + " محاضرة");
+          $("healthLine").innerHTML = '<span class="health-ok">النظام شغال</span>' +
+            (parts.length ? " — " + esc(parts.join("، ")) : "");
         } catch (e) {
-          $("healthLine").textContent = "⚠️ " + errText(e);
+          $("healthLine").textContent = "مش قادر أفحص النظام دلوقتي. جرب «فحص تاني».";
         }
         try {
           var snap = await db.collection("clientErrors").orderBy("at", "desc").limit(20).get();
@@ -491,7 +698,7 @@
             var when = e.at && e.at.toDate ? e.at.toDate().toLocaleString("ar-EG") : "";
             return '<div class="person"><div class="info"><b>' + esc(e.message || "") + '</b>' +
               '<small>' + esc(e.page || "") + (when ? " — " + esc(when) : "") + '</small></div></div>';
-          }).join("") : '<div class="empty">مفيش أخطاء مسجلة 🎉</div>';
+          }).join("") : '<div class="empty">مفيش أخطاء مسجلة</div>';
         } catch (e) {
           $("errList").innerHTML = '<div class="empty">سجل الأخطاء لسه مش متاح (القواعد الجديدة ما اتنشرتش).</div>';
         }
@@ -516,6 +723,18 @@
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
         if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
       });
+      $("toggleAdminBtn").onclick = function () {
+        var panel = $("adminPanel");
+        panel.classList.toggle("hidden");
+        var open = !panel.classList.contains("hidden");
+        this.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) $("newAdminEmail").focus();
+      };
+      $("closeAdminBtn").onclick = function () {
+        $("adminPanel").classList.add("hidden");
+        $("toggleAdminBtn").setAttribute("aria-expanded", "false");
+        $("toggleAdminBtn").focus();
+      };
       $("addAdminBtn").onclick = addAdmin;
       $("newAdminEmail").addEventListener("keydown", function (e) { if (e.key === "Enter") addAdmin(); });
       $("loginBtn").onclick = doLogin;
@@ -531,9 +750,15 @@
         try { await auth.sendPasswordResetEmail(email); } catch (e) {}
         showLogin("لو الإيميل مسجّل، هيوصله لينك تغيير كلمة المرور.", true);
       };
-      $("refreshBtn").onclick = function () { loadAll(); loadAdmins(); loadHealth(); };
+      $("refreshBtn").onclick = function () {
+        loadAll(); loadAdmins(); loadHealth();
+        loadRosterExisting().catch(function () { studentMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
+      };
+      $("rosterFile").addEventListener("change", onRosterFile);
+      $("importRosterBtn").onclick = importRoster;
+      $("unbindStudentBtn").onclick = unbindStudent;
+      $("deleteStudentBtn").onclick = deleteStudentAdmin;
       $("backupJsonBtn").onclick = backupJson;
-      $("backupCsvBtn").onclick = backupCsv;
       $("healthBtn").onclick = loadHealth;
       $("clearErrBtn").onclick = clearErrors;
       $("searchBox").addEventListener("input", render);
@@ -549,6 +774,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261224c"></script>
+      <script src="lang.js?v=20261224g"></script>
   </body>
 </html>
