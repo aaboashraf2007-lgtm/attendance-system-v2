@@ -4,9 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>لوحة الدكتور - إدارة الحضور</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>" />
+    <meta name="description" content="لوحة الدكتور في نظام حضور محاضرات جامعة دمنهور الأهلية" />
+    <meta name="theme-color" content="#0B5FA5" />
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://dnu.edu.eg" />
+    <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20261224b" />
+    <link rel="stylesheet" href="style.css?v=20261224c" />
   </head>
   <body>
     <div class="card">
@@ -15,87 +19,94 @@
       <button id="bootReload" class="btn btn-gray hidden" type="button" onclick="location.reload()">إعادة تحميل الصفحة</button>
 
       <section id="setupBox" class="hidden">
+        <nav class="quick-nav" aria-label="أقسام لوحة الدكتور">
+          <a href="#sessionSection">جلسة جديدة</a><a href="#rosterSection">الكشف</a>
+          <a href="#pastSection">المحاضرات السابقة</a><a href="#dangerSection">الحذف</a>
+        </nav>
+        <div id="sessionSection"></div>
         <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع (GPS) اختياري: لو شغّلته، حدد مكان القاعة من موقعك الحالي وانت واقف فيها، والطالب لازم يكون جوه النطاق عشان يسجل. ولو سيبته مقفول، الطالب هيسجل بالكود بس.</p>
-        <label>المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
-        <label>السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
+        <label for="subject">المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
+        <label for="year">السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
         <div class="row">
           <div>
-            <label>الجروب / القسم</label>
+            <label for="group">الجروب / القسم</label>
             <select id="group"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
           </div>
           <div>
-            <label>رقم المحاضرة</label><input type="number" id="lecture" min="1" value="1" />
+            <label for="lecture">رقم المحاضرة</label><input type="number" id="lecture" min="1" value="1" />
           </div>
           <div id="radBox" class="hidden">
-            <label>نطاق القاعة (متر)</label><input type="number" id="radius" min="10" max="500" value="200" />
+            <label for="radius">نطاق القاعة (متر)</label><input type="number" id="radius" min="10" max="500" value="200" />
           </div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="useLoc" style="width:auto" onchange="$('locBox').classList.toggle('hidden', !this.checked);$('radBox').classList.toggle('hidden', !this.checked)" /> التحقق من الموقع (GPS) جوا القاعة (اختياري)</label>
         <div id="locBox" class="hidden">
-        <label>إحداثيات القاعة</label>
+        <label for="hallLL">إحداثيات القاعة</label>
         <input id="hallLL" placeholder="مثال: 30.04440, 31.23570" dir="ltr" />
         <button type="button" class="btn btn-gray" onclick="useMyLocation()">📍 استخدم موقعي الحالي كمكان القاعة</button><div class="msg" id="locMsg"></div><p class="sub" style="margin-top:-6px">اقف جوا القاعة ودوس الزر، أو سيب الإحداثيات فاضية وهناخد موقعك الحالي عند بدء الجلسة. الطالب لازم يسجل من جوه النطاق ده (الافتراضي 200 متر). لو موبايله مش لاقي موقع، سجّله انت يدوي من الجلسة.</p>
         </div>
         <button class="btn btn-green" id="startBtn" onclick="startSession()">ابدأ الجلسة</button>
-        <div class="msg" id="setupMsg"></div>
+        <div class="msg" id="setupMsg" aria-live="polite"></div>
 
-        <h3 style="margin-top: 22px">الطلاب</h3>
+        <h3 id="rosterSection" style="margin-top: 22px">الطلاب</h3>
         <p class="sub" id="rosterInfo"></p>
-        <label>اسم الطالب (مطلوب)</label><input id="addName" placeholder="مثال: أحمد محمود سيد" />
+        <label for="addName">اسم الطالب (مطلوب)</label><input id="addName" placeholder="مثال: أحمد محمود سيد" />
         <div class="row">
           <div>
-            <label>الرقم الجامعي (اختياري)</label><input id="addUid" placeholder="250600063" dir="ltr" inputmode="numeric" />
+            <label for="addUid">الرقم الجامعي (اختياري)</label><input id="addUid" placeholder="250600063" dir="ltr" inputmode="numeric" />
           </div>
           <div>
-            <label>الجروب / القسم</label>
+            <label for="addGroup">الجروب / القسم</label>
             <select id="addGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
           </div>
         </div>
         <p class="sub" style="margin-top:-6px">لو مش عارف الرقم الجامعي، سيبه فاضي وهيتحط رقم داخلي مؤقت، وتقدر تحطه بعدين من (تعديل بيانات طالب).</p>
-        <button class="btn btn-green" onclick="addStudent()">إضافة الطالب للكشف</button>
-        <div class="msg" id="addMsg"></div>
+        <button class="btn btn-green" id="addStudentBtn" onclick="addStudent()">إضافة الطالب للكشف</button>
+        <div class="msg" id="addMsg" aria-live="polite"></div>
 
         <h3 style="margin-top: 22px">استيراد كشف كامل من ملف</h3>
         <p class="sub" style="margin-bottom:10px">اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
         <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" />
         <button class="btn btn-gray" id="importFileBtn" disabled onclick="importRosterFile()">استيراد الطلاب من الملف</button>
-        <div class="msg" id="rosterMsg"></div>
+        <div class="msg" id="rosterMsg" aria-live="polite"></div>
 
         <h3 style="margin-top: 22px">تعديل أو حذف طالب</h3>
         <p class="sub" style="margin-bottom:10px">غيّر الاسم أو الرقم الجامعي أو الجروب. لو غيّرت الرقم، حضور الطالب بينتقل مع الرقم الجديد، وموبايله بيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.</p>
         <select id="editStudentSel" onchange="fillStudentForm()"></select>
-        <label>اسم الطالب</label><input id="editName" />
+        <label for="editName">اسم الطالب</label><input id="editName" />
         <div class="row">
           <div>
-            <label>الرقم الجامعي</label><input id="editUid" dir="ltr" inputmode="numeric" />
+            <label for="editUid">الرقم الجامعي</label><input id="editUid" dir="ltr" inputmode="numeric" />
           </div>
           <div>
-            <label>الجروب / القسم</label>
+            <label for="editGroup">الجروب / القسم</label>
             <select id="editGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
           </div>
         </div>
         <div class="btns">
-          <button class="btn btn-green" onclick="saveStudent()">حفظ التعديل</button>
-          <button class="btn btn-red" onclick="deleteStudent()">حذف الطالب من الكشف</button>
+          <button class="btn btn-green" id="saveStudentBtn" onclick="saveStudent()">حفظ التعديل</button>
+          <button class="btn btn-red" id="deleteStudentBtn" onclick="deleteStudent()">حذف الطالب من الكشف</button>
         </div>
-        <div class="msg" id="editMsg"></div>
+        <div class="msg" id="editMsg" aria-live="polite"></div>
 
 
         <h3 style="margin-top: 22px">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3>
         <select id="unbindSel"></select>
-        <button class="btn btn-gray" onclick="unbind()">فك ربط الموبايل</button>
-        <div class="msg" id="unbindMsg"></div>
+        <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
+        <div class="msg" id="unbindMsg" aria-live="polite"></div>
 
-        <h3 style="margin-top: 22px">المحاضرات السابقة</h3>
+        <h3 id="pastSection" style="margin-top: 22px">المحاضرات السابقة</h3>
         <div class="list" id="pastList"></div>
-        <div class="msg" id="pastMsg"></div>
+        <div class="msg" id="pastMsg" aria-live="polite"></div>
 
-        <h3 style="margin-top: 22px">مسح وبدء من جديد</h3>
-        <p class="sub" style="margin-bottom:10px">الحذف نهائي ومفيش رجوع. كل زرار بيطلب منك تكتب كلمة التأكيد الأول.</p>
+        <details class="danger" id="dangerSection">
+        <summary>مسح وبدء من جديد</summary>
+        <p class="sub" style="margin:10px 0">الحذف نهائي ومفيش رجوع. كل زرار بيطلب منك تكتب كلمة التأكيد الأول.</p>
         <button class="btn btn-red" onclick="clearAllSessions()">مسح كل المحاضرات وسجلات الحضور</button>
         <button class="btn btn-red" onclick="clearRoster()">مسح قائمة الطلاب بالكامل</button>
         <button class="btn btn-red" onclick="clearEverything()">مسح كل حاجة والبدء من جديد</button>
-        <div class="msg" id="dangerMsg"></div>
+        <div class="msg" id="dangerMsg" aria-live="polite"></div>
+        </details>
 
         <button class="btn btn-gray" style="margin-top: 18px" onclick="logout()">تسجيل خروج</button>
       </section>
@@ -113,17 +124,17 @@
             <datalist id="liveUnbindList"></datalist>
           </div>
           <div style="display:flex;align-items:flex-start;gap:10px">
-            <button class="btn btn-gray" style="margin:0" onclick="unbindLive()">فك ربط الموبايل</button>
+            <button class="btn btn-gray" id="unbindLiveBtn" style="margin:0" onclick="unbindLive()">فك ربط الموبايل</button>
             <button class="btn btn-red" id="unbindAllBtn" style="margin:0" onclick="unbindAllLive()">فك ربط الكل</button>
           </div>
         </div>
-        <div class="msg" id="liveUnbindMsg"></div>
-        <div class="counter" id="counter"></div>
+        <div class="msg" id="liveUnbindMsg" aria-live="polite"></div>
+        <div class="counter" id="counter" aria-live="polite"></div>
         <div class="list" id="studentsList"></div>
         <div class="btns">
           <button class="btn" onclick="printCurrent()">🖨️ طباعة PDF</button>
           <button class="btn btn-gray" onclick="csvCurrent()">CSV</button>
-          <button class="btn btn-red" onclick="endSession()">إنهاء الجلسة</button>
+          <button class="btn btn-red" id="endSessionBtn" onclick="endSession()">إنهاء الجلسة</button>
         </div>
       </section>
     </div>
@@ -161,9 +172,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20261224b"></script>
-    <script src="common.js?v=20261224b"></script>
-    <script src="monitor.js?v=20261224b"></script>
+    <script src="firebase-config.js?v=20261224c"></script>
+    <script src="common.js?v=20261224c"></script>
+    <script src="monitor.js?v=20261224c"></script>
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
@@ -181,6 +192,7 @@
       const show = (id) =>
         ["setupBox", "liveBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
       const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
+      const busyBtn = (id, on, label) => { const b = $(id); if (!b) return; if (on && !b.dataset.label) b.dataset.label = b.innerText; b.disabled = on; b.innerText = on ? (label || "جاري التنفيذ…") : (b.dataset.label || b.innerText); };
 
       // ---- الطباعة في تاب جديدة: صفحة الدكتور تفضل زي ما هي ----
       // التقرير بيتبني كملف Blob وبيتفتح بيه، بدل الكتابة بـ document.write
@@ -204,7 +216,7 @@
         }
         const page = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>${title}</title><style>
+          <title>${escHtml(title)}</title><style>
           body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000;direction:rtl;margin:24px;background:#fff}
           h2{text-align:center;font-size:20px;margin-bottom:4px}
           .meta{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:center;font-size:13px;margin:8px 0 14px}
@@ -231,11 +243,18 @@
       // ---- الدخول بقى من صفحة واحدة (index) بالإيميل الحقيقي؛ هنا بنتأكد بس ----
       auth.onAuthStateChanged(async (u) => {
         if (!u) return location.replace("index.html");
-        let d, adm = { exists: false };
-        try { d = await db.collection("doctors").doc(u.uid).get(); } catch (e) { d = { exists: false }; }
-        try { adm = await db.collection("admins").doc(u.uid).get(); } catch (e) {}
+        let d, adm = { exists: false }, roleErr = null;
+        try { d = await db.collection("doctors").doc(u.uid).get(); } catch (e) { d = { exists: false }; roleErr = e; }
+        try { adm = await db.collection("admins").doc(u.uid).get(); } catch (e) { roleErr = roleErr || e; }
         if (!adm.exists && u.email) {
-          try { adm = await db.collection("admins").doc(u.email).get(); } catch (e) {}
+          try { adm = await db.collection("admins").doc(u.email).get(); } catch (e) { roleErr = roleErr || e; }
+        }
+        // فشل شبكة مش معناه إن الحساب مش دكتور: ما نطردوش، نعرض إعادة تحميل
+        if (!d.exists && !adm.exists && roleErr && roleErr.code !== "permission-denied") {
+          document.getElementById("bootBox").textContent = "مش قادر أتحقق من الحساب دلوقتي (النت؟). دوس إعادة تحميل.";
+          document.getElementById("bootBox").className = "msg err";
+          document.getElementById("bootReload").classList.remove("hidden");
+          return;
         }
         if (!d.exists && !adm.exists) {
           let pending = false;
@@ -264,14 +283,14 @@
         const snap = await db.collection("roster").get();
         students = snap.docs.map((d) => ({ id: +d.id, uid: d.id, ...d.data() }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
-        $("unbindSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
-        $("liveUnbindList").innerHTML = students.map((x) => `<option value="${x.uid}" label="${x.name}"></option>`).join("");
-        $("editStudentSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
+        $("unbindSel").innerHTML = students.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}">${escHtml(x.uid)} - ${escHtml(x.name)}</option>`).join("");
+        $("liveUnbindList").innerHTML = students.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}" label="${escHtml(x.name)}"></option>`).join("");
+        $("editStudentSel").innerHTML = students.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}">${escHtml(x.uid)} - ${escHtml(x.name)}</option>`).join("");
         fillStudentForm();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((s) => s.group).filter(Boolean)])].sort();
         ["group","addGroup","editGroup"].forEach((id) => {
           const el = $(id), cur = el.value;
-          el.innerHTML = groups.map((g) => `<option value="${g}">${g}</option>`).join("");
+          el.innerHTML = groups.map((g) => `<option data-no-i18n value="${escHtml(g)}">${escHtml(g)}</option>`).join("");
           el.value = groups.includes(cur) ? cur : mainGroup();
         });
         fillStudentForm();
@@ -317,19 +336,22 @@
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
       }
       // إضافة طالب واحد من الفورم: الاسم مطلوب، الرقم الجامعي اختياري
+      let addingStudent = false;
       async function addStudent() {
+        if (addingStudent) return;
         const name = $("addName").value.trim(), uid = $("addUid").value.trim();
         const group = $("addGroup").value.trim() || mainGroup();
         if (name.length < 3) return msg("addMsg", "اكتب اسم الطالب كامل", "err");
         if (uid && !/^\d{4,12}$/.test(uid)) return msg("addMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
         if (uid && students.some((s) => s.uid === uid)) return msg("addMsg", `الرقم ${uid} موجود في الكشف أصلًا`, "err");
+        addingStudent = true; busyBtn("addStudentBtn", true, "جاري الإضافة…");
         msg("addMsg", "جاري الإضافة…", "warn");
         let r;
         try {
           r = await addStudents([{ name, uid, group }]);
         } catch (e) {
           return msg("addMsg", "الإضافة ماحصلتش (النت؟). جرب تاني.", "err");
-        }
+        } finally { addingStudent = false; busyBtn("addStudentBtn", false); }
         $("addName").value = ""; $("addUid").value = ""; $("addGroup").value = group;
         const autoId = r.autoIds[0];
         msg("addMsg", autoId
@@ -345,7 +367,9 @@
         $("editUid").value = st.uid;
         $("editGroup").value = st.group;
       }
+      let savingStudent = false;
       async function saveStudent() {
+        if (savingStudent) return;
         const oldUid = $("editStudentSel").value;
         const st = students.find((x) => x.uid === oldUid);
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
@@ -364,6 +388,7 @@
           });
           if (!ok) return;
         }
+        savingStudent = true; busyBtn("saveStudentBtn", true, "جاري الحفظ…");
         msg("editMsg", "جاري الحفظ…", "warn");
         try {
           if (changedId) {
@@ -392,8 +417,10 @@
             await db.collection("roster").doc(uid).set({ name, group });
           }
         } catch (e) {
+          savingStudent = false; busyBtn("saveStudentBtn", false);
           return msg("editMsg", "الحفظ ماحصلش (النت؟). جرب تاني.", "err");
         }
+        savingStudent = false; busyBtn("saveStudentBtn", false);
         await loadRoster();
         refreshStats();
         $("editStudentSel").value = uid;
@@ -458,23 +485,27 @@
         pendingImport = [];
         $("rosterFile").value = "";
       }
-      function printCodes() {
-        if (!students.length) return msg("rosterMsg", "مفيش طلاب", "err");
-        const rows = students.map((s, i) => `<tr><td>${i + 1}</td><td>${s.name}</td><td>${s.uid}</td><td>${s.group}</td><td style="font-family:monospace;letter-spacing:2px">${s.code}</td></tr>`).join("");
-        printInNewTab(`<h2>أكواد التفعيل (سري - للدكتور فقط)</h2><table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الجروب</th><th>الكود</th></tr></thead><tbody>${rows}</tbody></table>`, "أكواد_التفعيل");
-      }
       // فك الربط: نمسح الربطين، والطالب يربط رقمه بموبايله الجديد
+      let unbinding = false;
       async function unbind() {
+        if (unbinding) return;
         const id = $("unbindSel").value, st = students.find((x) => x.uid === id);
         if (!st) return;
-        const e = await db.collection("enrollments").doc(id).get();
-        if (!e.exists) return msg("unbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
-        if (!confirm(`فك ربط ${st.name}؟ (هيكتب رقمه من الموبايل الجديد. خلّي بالك: أول موبايل يكتب الرقم هو اللي بيتربط)`)) return;
-        const b = db.batch();
-        b.delete(db.collection("enrollments").doc(id));
-        b.delete(db.collection("uids").doc(e.data().uid));
-        await b.commit();
-        msg("unbindMsg", "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+        unbinding = true; busyBtn("unbindBtn", true, "جاري فك الربط…");
+        try {
+          const e = await db.collection("enrollments").doc(id).get();
+          if (!e.exists) return msg("unbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
+          const ok = await askConfirm({ title: "فك ربط الموبايل؟",
+            body: `هيتفك ربط ${st.name}. الطالب هيكتب رقمه من الموبايل الجديد، وأول موبايل يكتب الرقم هو اللي بيتربط.`, ok: "فك الربط" });
+          if (!ok) return;
+          const b = db.batch();
+          b.delete(db.collection("enrollments").doc(id));
+          if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
+          await b.commit();
+          msg("unbindMsg", "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+        } catch (e) {
+          msg("unbindMsg", "فك الربط ماحصلش (النت؟). جرب تاني.", "err");
+        } finally { unbinding = false; busyBtn("unbindBtn", false); }
       }
       // فك الربط من الجلسة الشغالة: من غير ما نخرج منها ولا الباركود يقف
       async function unbindLive() {
@@ -553,7 +584,9 @@
           lm.innerText = "مش قادر أحدد موقعك. اسمح بالموقع (GPS) للمتصفح وانت جوا القاعة وحاول تاني.";
         }
       }
+      let startingSession = false;
       async function startSession() {
+        if (startingSession) return;
         const m = $("setupMsg");
         m.className = "msg warn";
         const subject = $("subject").value.trim();
@@ -563,6 +596,11 @@
           return;
         }
         const group = $("group").value.trim();
+        if (!(+$("lecture").value >= 1)) {
+          m.className = "msg err";
+          m.innerText = "اكتب رقم المحاضرة (1 أو أكتر)";
+          return;
+        }
         if (!group) {
           m.className = "msg err";
           m.innerText = "اكتب اسم الجروب/القسم زي ما هو في كشف الطلاب";
@@ -576,6 +614,19 @@
           });
           if (!go) { m.innerText = ""; return; }
         }
+        // تحذير من جلسة مكررة النهاردة لنفس المادة والجروب ورقم المحاضرة
+        try {
+          const today = new Date();
+          const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+          const dupSnap = await db.collection("sessions").where("date", "==", dateStr).get();
+          const dup = dupSnap.docs.map((d) => d.data()).find((x) => x.subject === subject && x.group === group && +x.lecture === +$("lecture").value);
+          if (dup) {
+            const go = await askConfirm({ title: "في جلسة زي دي النهاردة",
+              body: `في محاضرة ${subject} جروب ${group} رقم ${$("lecture").value} النهاردة (${dup.status === "open" ? "لسه مفتوحة" : "انتهت"}). تفتح واحدة جديدة برضه؟`, ok: "افتح جديدة" });
+            if (!go) { m.innerText = ""; return; }
+          }
+        } catch (e) { /* التحذير اختياري: فشله ما يوقفش بدء الجلسة */ }
+        startingSession = true; busyBtn("startBtn", true, "جاري بدء الجلسة…");
         m.innerText = $("useLoc").checked ? "جاري تحديد موقع القاعة..." : "جاري بدء الجلسة...";
         const useLoc = $("useLoc").checked;
         let lat, lng, radius, box;
@@ -588,18 +639,18 @@
           if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) {
             m.className = "msg err";
             m.innerText = "الإحداثيات غلط. اكتبها كده: 30.04440, 31.23570 (انسخها من خرائط جوجل)";
-            return;
+            startingSession = false; busyBtn("startBtn", false); return;
           }
         } else {
           let pos;
           try { pos = await getPosition(15000); } catch (e) {
             m.className = "msg err";
             m.innerText = "لازم تسمح بالموقع (GPS) عشان نحدد القاعة";
-            return;
+            startingSession = false; busyBtn("startBtn", false); return;
           }
-          if (pos.coords.accuracy > 80 && !confirm(`دقة الموقع ضعيفة (±${Math.round(pos.coords.accuracy)} متر). الأفضل تبدأ الجلسة من الموبايل وانت جوه القاعة. تكمل؟`)) {
+          if (pos.coords.accuracy > Math.min(80, (+$("radius").value || 200) / 2) && !confirm(`دقة الموقع ضعيفة (±${Math.round(pos.coords.accuracy)} متر). الأفضل تبدأ الجلسة من الموبايل وانت جوه القاعة. تكمل؟`)) {
             m.innerText = "";
-            return;
+            startingSession = false; busyBtn("startBtn", false); return;
           }
           lat = pos.coords.latitude; lng = pos.coords.longitude;
         }
@@ -612,12 +663,18 @@
           lecture: +$("lecture").value, useLoc,
           date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
           day: DAYS[now.getDay()], status: "open", createdAt: FV.serverTimestamp(),
+          ownerUid: auth.currentUser ? auth.currentUser.uid : "",
         };
         if (useLoc) Object.assign(data, { radius, lat, lng, dLatMax: box.dLatMax, dLngMax: box.dLngMax });
-        const ref = await db.collection("sessions").add(data);
-        const fresh = await ref.get(); // وقت السيرفر الحقيقي (بيستخدم في حساب "متأخر")
-        m.innerText = "";
-        openLive(ref.id, fresh.data());
+        try {
+          const ref = await db.collection("sessions").add(data);
+          const fresh = await ref.get(); // وقت السيرفر الحقيقي (بيستخدم في حساب "متأخر")
+          m.innerText = "";
+          openLive(ref.id, fresh.data());
+        } catch (e) {
+          m.className = "msg err";
+          m.innerText = "الجلسة ما بدأتش (النت أو الصلاحيات). جرب تاني.";
+        } finally { startingSession = false; busyBtn("startBtn", false); }
       }
 
       // ---- الجلسة الشغالة: الدكتور بيكتب الكود الحالي كل 20 ثانية، والقواعد بتتحقق منه ----
@@ -685,6 +742,10 @@
         const url = new URL("student.html", location.href);
         url.search = `?s=${sessionId}&t=${curToken}`;
         $("qrcode").innerHTML = "";
+        if (typeof QRCode === "undefined") { // مكتبة QR ما اتحمّلتش: نعرض اللينك كنص
+          $("qrcode").innerHTML = `<div class="msg err">الباركود ما اترسمش (مكتبة QR ما اتحمّلتش). حدّث الصفحة، أو ابعت اللينك ده للطلاب:</div><div dir="ltr" style="word-break:break-all">${escHtml(url.href)}</div>`;
+          return;
+        }
         new QRCode($("qrcode"), { text: url.href, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.H });
       }
       function stopLive() {
@@ -708,10 +769,10 @@
             ok: "امسح السجل",
           });
           if (!ok) return renderList();
-          await ref.delete();
+          try { await ref.delete(); } catch (e) { msg("liveWarn", "حذف السجل ماحصلش (النت؟). جرب تاني.", "err"); renderList(); }
           return;
         }
-        await ref.set({ studentId: id, time: Date.now(), manual: true, status: val });
+        try { await ref.set({ studentId: id, time: FV.serverTimestamp(), manual: true, status: val }); } catch (e) { msg("liveWarn", "التسجيل اليدوي ماحصلش (النت؟). جرب تاني.", "err"); renderList(); }
       }
       // زرار الحذف في صف الطالب في الجلسة الشغالة
       async function delLiveRecord(id) {
@@ -722,7 +783,8 @@
           ok: "امسح السجل",
         });
         if (!ok) return;
-        await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(id)).delete();
+        try { await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(id)).delete(); }
+        catch (e) { msg("liveWarn", "حذف السجل ماحصلش (النت؟). جرب تاني.", "err"); }
       }
 
       function renderList() {
@@ -743,11 +805,11 @@
           const dist = a && typeof a.distance === "number" ? Math.round(a.distance) : null;
           if (dist !== null && session && session.useLoc !== false && dist > radius) flags.push("📍 بعيد عن القاعة");
           return `<div class="item ${a ? "in" : ""}">
-            <span>${s.uid}. ${s.name}</span>
+            <span data-no-i18n>${escHtml(s.uid)}. ${escHtml(s.name)}</span>
             <span class="t" style="display:flex;gap:6px;align-items:center">
               <small>${a ? fmtTime(tsMs(a.time)) : ""}</small>
               ${dist !== null && session && session.useLoc !== false ? `<small class="${dist > radius ? "err" : "ok"}">📍 ${dist} متر</small>` : a && !a.manual && session && session.useLoc !== false ? `<small class="warn">📍 بدون موقع</small>` : ""}
-              ${flags.length ? `<small class="warn">${flags.join(" · ")}</small>` : ""}
+              ${flags.length ? `<small class="warn">${escHtml(flags.join(" · "))}</small>` : ""}
               ${a ? `<button class="delmini" title="حذف سجل الحضور" onclick="delLiveRecord(${s.id})">حذف</button>` : ""}
               <select class="mini ${st}" onchange="setStatus(${s.id}, this.value)">
                 <option value="" ${!a ? "selected" : ""}>غائب</option>
@@ -772,53 +834,82 @@
         rows.forEach((r) => cnt[r.status]++);
         return { list, rows, cnt };
       }
+      const STATUS_EN = { present: "Present", late: "Late", excused: "Excused", absent: "Absent" };
       function printReport(sess, att, preopened) {
+        const en = attLang() === "en";
         const { rows, cnt, list } = reportRows(sess, att);
-        const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${r.name}</td><td>${r.uid}</td><td>${STATUS_AR[r.status]}</td><td>${r.time}</td><td>${r.dist === "-" ? "-" : r.dist + " متر"}</td></tr>`).join("");
+        const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td><td>${en ? STATUS_EN[r.status] : STATUS_AR[r.status]}</td><td>${escHtml(r.time)}</td><td>${r.dist === "-" ? "-" : Math.round(r.dist) + (en ? " m" : " متر")}</td></tr>`).join("");
         printInNewTab(`
-        <h2>كشف حضور - ${sess.subject}</h2>
-        <div class="meta"><span>الجروب: ${sess.group}</span><span>المحاضرة رقم: ${sess.lecture}</span>
-          <span>اليوم: ${sess.day}</span><span>التاريخ: ${sess.date}</span><span>السنة الدراسية: ${sess.year}</span></div>
-        <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الحالة</th><th>وقت التسجيل</th><th>البعد عن القاعة</th></tr></thead><tbody>${trs}</tbody></table>
-        <div class="total">حاضر: ${cnt.present} | متأخر: ${cnt.late} | بعذر: ${cnt.excused} | غائب: ${cnt.absent} | العدد الكلي: ${list.length}</div>`,
+        <h2>${en ? "Attendance sheet" : "كشف حضور"} - ${escHtml(sess.subject || "")}</h2>
+        <div class="meta"><span>${en ? "Group" : "الجروب"}: ${escHtml(sess.group || "")}</span><span>${en ? "Lecture" : "المحاضرة رقم"}: ${escHtml(sess.lecture ?? "")}</span>
+          <span>${en ? "Day" : "اليوم"}: ${escHtml(sess.day || "")}</span><span>${en ? "Date" : "التاريخ"}: ${escHtml(sess.date || "")}</span><span>${en ? "Academic year" : "السنة الدراسية"}: ${escHtml(sess.year || "")}</span></div>
+        <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th><th>${en ? "Status" : "الحالة"}</th><th>${en ? "Check-in time" : "وقت التسجيل"}</th><th>${en ? "Distance from hall" : "البعد عن القاعة"}</th></tr></thead><tbody>${trs}</tbody></table>
+        <div class="total">${en ? "Present" : "حاضر"}: ${cnt.present} | ${en ? "Late" : "متأخر"}: ${cnt.late} | ${en ? "Excused" : "بعذر"}: ${cnt.excused} | ${en ? "Absent" : "غائب"}: ${cnt.absent} | ${en ? "Total" : "العدد الكلي"}: ${list.length}</div>`,
           `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`, preopened);
+      }
+      function csvReport(sess, att) {
+        const en = attLang() === "en";
+        const { rows } = reportRows(sess, att);
+        const data = [en ? ["#", "University ID", "Name", "Group", "Status", "Check-in time", "Distance (m)"]
+                         : ["م", "الرقم الجامعي", "الاسم", "الجروب", "الحالة", "وقت التسجيل", "المسافة (متر)"]];
+        rows.forEach((r) => data.push([r.i, r.uid, r.name, sess.group, en ? STATUS_EN[r.status] : STATUS_AR[r.status], r.time, r.dist]));
+        data.push([]);
+        data.push(en ? ["Subject", sess.subject, "Lecture", sess.lecture, "Date", sess.date]
+                     : ["المادة", sess.subject, "المحاضرة", sess.lecture, "التاريخ", sess.date]);
+        csvDownload(`حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}.csv`, data);
       }
       const printCurrent = () => printReport(session, attendance);
 
-      function csvCurrent() {
-        if (!session) return;
-        const { rows } = reportRows(session, attendance);
-        const data = [["م", "الرقم الجامعي", "الاسم", "الجروب", "الحالة", "وقت التسجيل", "المسافة (متر)"]];
-        rows.forEach((r) => data.push([r.i, r.uid, r.name, session.group, STATUS_AR[r.status], r.time, r.dist]));
-        data.push([]);
-        data.push(["المادة", session.subject, "المحاضرة", session.lecture, "التاريخ", session.date]);
-        csvDownload(`حضور_جروب${session.group}_محاضرة${session.lecture}_${session.date}.csv`, data);
-      }
+      function csvCurrent() { if (session) csvReport(session, attendance); }
 
+      let endingSession = false;
       async function endSession() {
-        if (!confirm("تأكيد إنهاء الجلسة؟ الطلاب مش هيقدروا يسجلوا بعد كده.")) return;
+        if (endingSession || !session) return;
+        const ok = await askConfirm({ title: "إنهاء الجلسة؟",
+          body: "الطلاب مش هيقدروا يسجلوا بعد كده، وهيتفتح تقرير الحضور للطباعة.", ok: "إنهاء الجلسة" });
+        if (!ok) return;
+        endingSession = true; busyBtn("endSessionBtn", true, "جاري الإنهاء…");
         const printTab = openPrintTab(); // نفتح التاب دلوقتي عشان المتصفح ميحجبهاش بعد الانتظار
+        const sid = sessionId, sess = session, att = attendance;
+        try {
+          await db.collection("sessions").doc(sid).update({ status: "closed", endedAt: FV.serverTimestamp() });
+        } catch (e) {
+          if (printTab && !printTab.closed) printTab.close();
+          endingSession = false; busyBtn("endSessionBtn", false);
+          return msg("liveWarn", "إنهاء الجلسة ماحصلش (النت؟). الجلسة لسه شغالة، جرب تاني.", "err");
+        }
         stopLive();
-        await db.collection("sessions").doc(sessionId).update({ status: "closed", endedAt: Date.now() });
-        printReport(session, attendance, printTab);
+        printReport(sess, att, printTab);
         show("setupBox");
+        if (+$("lecture").value) $("lecture").value = +$("lecture").value + 1; // المحاضرة الجاية جاهزة
+        endingSession = false; busyBtn("endSessionBtn", false);
         loadPast();
         refreshStats();
       }
 
       async function loadPast() {
-        const snap = await db.collection("sessions").orderBy("createdAt", "desc").limit(40).get();
+        let snap;
+        try { snap = await db.collection("sessions").orderBy("createdAt", "desc").limit(40).get(); }
+        catch (e) { $("pastList").innerHTML = '<div class="past">المحاضرات السابقة ما اتحملتش (النت؟). دوس على اللوجو للتحديث.</div>'; return; }
         $("pastList").innerHTML = snap.empty ? '<div class="past">مفيش محاضرات لسه</div>' : "";
         snap.forEach((d) => {
           const s = d.data();
           const div = document.createElement("div");
           div.className = "past";
-          div.innerHTML = `<span>${s.subject ? s.subject + " - " : ""}جروب ${s.group} - محاضرة ${s.lecture} - ${s.date}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button class="pdf">PDF</button>${s.status === "open" ? ' <button class="resume">استكمال</button>' : ""} <button class="recs" title="سجلات الحضور">السجلات</button> <button class="del" title="حذف المحاضرة">حذف</button></span>`;
-          div.querySelector(".pdf").onclick = async () => {
-            const printTab = openPrintTab();
+          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}جروب ${escHtml(s.group || "")} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button class="pdf">PDF</button> <button class="csv">CSV</button>${s.status === "open" ? ' <button class="resume">استكمال</button>' : ""} <button class="recs" title="سجلات الحضور">السجلات</button> <button class="del" title="حذف المحاضرة">حذف</button></span>`;
+          const fetchAtt = async () => {
             const a = {};
             (await db.collection("sessions").doc(d.id).collection("attendance").get()).forEach((x) => (a[x.id] = x.data()));
-            printReport(s, a, printTab);
+            return a;
+          };
+          div.querySelector(".pdf").onclick = async () => {
+            const printTab = openPrintTab();
+            try { printReport(s, await fetchAtt(), printTab); }
+            catch (e) { if (printTab && !printTab.closed) printTab.close(); msg("pastMsg", "التقرير ما اتجهزش (النت؟). جرب تاني.", "err"); }
+          };
+          div.querySelector(".csv").onclick = async () => {
+            try { csvReport(s, await fetchAtt()); }
+            catch (e) { msg("pastMsg", "ملف CSV ما اتجهزش (النت؟). جرب تاني.", "err"); }
           };
           const r = div.querySelector(".resume");
           if (r) r.onclick = () => openLive(d.id, s);
@@ -910,7 +1001,7 @@
           const name = st ? st.name : `طالب رقم ${r.sid}`;
           const row = document.createElement("div");
           row.className = "past rec";
-          row.innerHTML = `<span>${r.sid}. ${name} - ${STATUS_AR[effStatus(r, tsMs(s.createdAt))]} <small>${r.time ? fmtTime(tsMs(r.time)) : ""}</small></span>`;
+          row.innerHTML = `<span data-no-i18n>${escHtml(r.sid)}. ${escHtml(name)}</span><span> - ${STATUS_AR[effStatus(r, tsMs(s.createdAt))]} <small>${r.time ? fmtTime(tsMs(r.time)) : ""}</small></span>`;
           const b = document.createElement("button");
           b.className = "del";
           b.title = "حذف سجل الحضور";
@@ -1083,21 +1174,27 @@
       }
 
       // ---- ملخص حضور كل طالب: بيتحسب في الخلفية عشان الطالب يشوفه من صفحته ----
+      let statsRunning = false, statsQueued = false;
       async function refreshStats() {
         if (!students.length) return;
+        if (statsRunning) { statsQueued = true; return; } // طلبات متكررة تتجمع في مرة واحدة
+        statsRunning = true;
         try {
           const snap = await db.collection("sessions").where("status", "==", "closed").get();
           const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           const per = {}, tot = {};
-          for (const s of all) {
-            const att = {};
-            (await db.collection("sessions").doc(s.id).collection("attendance").get()).forEach((x) => (att[x.id] = x.data()));
-            const sm = tsMs(s.createdAt);
-            tot[s.group] = (tot[s.group] || 0) + 1;
-            students.filter((x) => x.group === s.group).forEach((st) => {
-              const p = per[st.id] = per[st.id] || { present: 0, late: 0, excused: 0, absent: 0 };
-              p[effStatus(att[st.id], sm)]++;
-            });
+          // حضور الجلسات بالتوازي على دفعات صغيرة بدل جلسة ورا جلسة
+          for (let i = 0; i < all.length; i += 8) {
+            await Promise.all(all.slice(i, i + 8).map(async (s) => {
+              const att = {};
+              (await db.collection("sessions").doc(s.id).collection("attendance").get()).forEach((x) => (att[x.id] = x.data()));
+              const sm = tsMs(s.createdAt);
+              tot[s.group] = (tot[s.group] || 0) + 1;
+              students.filter((x) => x.group === s.group).forEach((st) => {
+                const p = per[st.id] = per[st.id] || { present: 0, late: 0, excused: 0, absent: 0 };
+                p[effStatus(att[st.id], sm)]++;
+              });
+            }));
           }
           const calc = (st) => {
             const p = per[st.id] || { present: 0, late: 0, excused: 0, absent: 0 };
@@ -1115,9 +1212,12 @@
           }
         } catch (e) {
           // تحديث خلفي لملخص الطالب؛ لو فشل هيتحدث في المرة الجاية من غير ما يعطل الدكتور.
+        } finally {
+          statsRunning = false;
+          if (statsQueued) { statsQueued = false; refreshStats(); }
         }
       }
     </script>
-      <script src="lang.js?v=20261224b"></script>
+      <script src="lang.js?v=20261224c"></script>
   </body>
 </html>

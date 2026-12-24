@@ -185,6 +185,23 @@
     "لسه مفيش دكاترة معتمدين": "No approved doctors yet",
     "مفيش أخطاء مسجلة 🎉": "No recorded errors 🎉",
     "كود QR بيتغيّر كل 20 ثانية — فاضل": "The QR code changes every 20 seconds —",
+    "جاري تسجيل الدخول…": "Signing in…",
+    "مفيش اتصال بالإنترنت. اتأكد من النت وجرب تاني.": "No internet connection. Check your connection and try again.",
+    "مفيش اتصال بالإنترنت دلوقتي. استنى النت يرجع قبل ما تسجل أو تحفظ.": "You are offline. Wait for the connection before checking in or saving.",
+    "جاري التأكيد…": "Confirming…", "إعادة المحاولة": "Try again",
+    "أقسام لوحة الدكتور": "Doctor dashboard sections",
+    "جلسة جديدة": "New session", "الكشف": "Roster", "الحذف": "Delete",
+    "في جلسة زي دي النهاردة": "A similar session exists today", "افتح جديدة": "Open a new one",
+    "الجلسة ما بدأتش (النت أو الصلاحيات). جرب تاني.": "The session did not start (internet or permissions). Try again.",
+    "إنهاء الجلسة؟": "End the session?",
+    "الطلاب مش هيقدروا يسجلوا بعد كده، وهيتفتح تقرير الحضور للطباعة.": "Students will not be able to check in after that, and the attendance report will open for printing.",
+    "إنهاء الجلسة ماحصلش (النت؟). الجلسة لسه شغالة، جرب تاني.": "Ending the session failed (internet?). It is still running; try again.",
+    "المحاضرات السابقة ما اتحملتش (النت؟). دوس على اللوجو للتحديث.": "Past lectures did not load (internet?). Press the logo to refresh.",
+    "التقرير ما اتجهزش (النت؟). جرب تاني.": "The report could not be prepared (internet?). Try again.",
+    "ملف CSV ما اتجهزش (النت؟). جرب تاني.": "The CSV file could not be prepared (internet?). Try again.",
+    "مش قادر أتحقق من الحساب دلوقتي (النت؟). دوس إعادة تحميل.": "Cannot verify the account right now (internet?). Press reload.",
+    "البحث": "Search",
+    "النسخة الاحتياطية فيها بيانات حساسة (كشف الطلاب وربط الموبايلات وبيانات سِجِل). احفظها في مكان آمن ومتشاركهاش.": "The backup contains sensitive data (student roster, phone links and Sijil data). Keep it somewhere safe and do not share it.",
     "الأحد": "Sunday", "الاثنين": "Monday", "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday",
     "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday"
   };
@@ -259,13 +276,13 @@
     var nodes = [];
     while (w.nextNode()) nodes.push(w.currentNode);
     nodes.forEach(function (n) {
-      if (n.parentElement && n.parentElement.closest(".lang-toggle,script,style")) return;
+      if (n.parentElement && n.parentElement.closest(".lang-toggle,script,style,[data-no-i18n]")) return;
       if (shown.get(n) !== n.nodeValue) orig.set(n, n.nodeValue);
       var v = lang === "en" ? tr(orig.get(n)) : orig.get(n);
       shown.set(n, v);
       if (n.nodeValue !== v) n.nodeValue = v;
     });
-    root.querySelectorAll("[placeholder],[title],[alt]").forEach(function (el) {
+    root.querySelectorAll("[placeholder],[title],[alt]:not([data-no-i18n])").forEach(function (el) {
       ["placeholder", "title", "alt"].forEach(function (a) {
         if (!el.hasAttribute(a)) return;
         var k = "data-ar-" + a;

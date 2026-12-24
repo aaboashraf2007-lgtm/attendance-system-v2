@@ -3,15 +3,6 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
-    function isDoctor() {
-      return signedIn() &&
-        exists(/databases/$(database)/documents/doctors/$(request.auth.uid));
-    }
-    function sess(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
-    function enr(id) { return get(/databases/$(database)/documents/enrollments/$(id)).data; }
-    function rost(id) { return get(/databases/$(database)/documents/roster/$(id)).data; }
-    function live(sid) { return get(/databases/$(database)/documents/sessions/$(sid)/live/current).data; }
-
     // قائمة الدكاترة: بتتعمل من الـ console بس (أو من صاحب المشروع)
     function isAdmin() {
       // الأدمن معروف بمستند admins/{uid}، أو admins/{email} لو اتعمل بالإيميل من الـ console
@@ -21,6 +12,18 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
       );
     }
+    function isDoctor() {
+      // الأدمن يقدر يعمل كل اللي الدكتور يعمله (هو اللي بيعرض ويدير النظام)
+      return signedIn() && (
+        exists(/databases/$(database)/documents/doctors/$(request.auth.uid))
+        || isAdmin()
+      );
+    }
+    function sess(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
+    function enr(id) { return get(/databases/$(database)/documents/enrollments/$(id)).data; }
+    function rost(id) { return get(/databases/$(database)/documents/roster/$(id)).data; }
+    function live(sid) { return get(/databases/$(database)/documents/sessions/$(sid)/live/current).data; }
+
     // الأدمن: بيتعمل من الـ console بس
     match /admins/{u} {
       allow get: if signedIn() && (request.auth.uid == u || request.auth.token.email == u);
@@ -60,7 +63,13 @@ service cloud.firestore {
       // الطالب يقرا سطره هو بس (عشان يعرف جروبه ويقارنه بجروب الجلسة)
       allow get: if isDoctor() || isAdmin() || (signedIn() && enr(id).uid == request.auth.uid);
       allow list: if isDoctor() || isAdmin();
-      allow write: if isDoctor();
+      allow create, update: if isDoctor()
+        && request.resource.data.keys().hasOnly(['name','group'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.group is string && request.resource.data.group.size() >= 1
+        && request.resource.data.group.size() <= 20;
+      allow delete: if isDoctor();
     }
 
     // جهاز واحد = رقم جامعي واحد
@@ -114,11 +123,18 @@ service cloud.firestore {
     }
 
     match /sessions/{sid} {
-      // الطالب محتاج lat/lng/radius/status/group، والـ doc مفيهوش أي سر
-      allow get: if true;
+      // الطالب (بحساب مجهول) محتاج lat/lng/radius/status/group؛ مش مفتوحة للعامة
+      allow get: if signedIn();
       allow list: if isDoctor() || isAdmin();
       // GPS اختياري: مقفول = جلسة من غير مكان قاعة، شغال = لازم إحداثيات ونطاق
-      allow create: if isDoctor() && (
+      allow create: if isDoctor()
+        && request.resource.data.subject is string && request.resource.data.subject.size() >= 2
+        && request.resource.data.subject.size() <= 120
+        && request.resource.data.group is string && request.resource.data.group.size() >= 1
+        && request.resource.data.group.size() <= 20
+        && request.resource.data.lecture is int && request.resource.data.lecture >= 1
+        && request.resource.data.status == 'open'
+        && (
         request.resource.data.get('useLoc', true) == false
         || (request.resource.data.get('useLoc', true) == true
           && request.resource.data.lat is number && request.resource.data.lng is number

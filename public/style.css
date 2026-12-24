@@ -23,7 +23,7 @@ input, select, textarea {
   font-size: .95rem; margin-bottom: 12px; outline: none; text-align: center;
 }
 input:focus, select:focus, textarea:focus { border-color: #1280CE; background: #fff; }
-input::placeholder, textarea::placeholder { color: #8AA0B5; }
+input::placeholder, textarea::placeholder { color: #52657A; opacity: 1; }
 label { display: block; text-align: right; color: #1D2B3A; font-size: .85rem; font-weight: 600; margin-bottom: 5px; }
 .row { display: flex; gap: 10px; } .row > div { flex: 1; }
 .btn {
@@ -100,7 +100,7 @@ label { display: block; text-align: right; color: #1D2B3A; font-size: .85rem; fo
 .login-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #084A82; }
 .login-lang { margin-top: 18px; color: #52657A; font-size: 14px; }
 .login-lang b { background: #F4F8FC; border-radius: 99px; padding: 5px 18px; color: #1D2B3A; }
-.login-hint { margin-top: 16px; font-size: 13px; color: #8AA0B5; line-height: 1.8; }
+.login-hint { margin-top: 16px; font-size: 13px; color: #52657A; line-height: 1.8; }
 .gate { position: fixed; inset: 0; z-index: 200; overflow-y: auto; }
 
 /* الدكتور */
@@ -111,7 +111,7 @@ label { display: block; text-align: right; color: #1D2B3A; font-size: .85rem; fo
 .list { background: #F4F8FC; border: 1px solid #DCE6F1; border-radius: 12px;
   padding: 8px 14px; text-align: right; max-height: 380px; overflow-y: auto; margin-bottom: 14px; }
 .list .item { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0;
-  border-bottom: 1px solid #DCE6F1; font-size: .9rem; color: #8AA0B5; }
+  border-bottom: 1px solid #DCE6F1; font-size: .9rem; color: #52657A; }
 .list .item.in { color: #1D2B3A; }
 .list .item .t { color: #067647; white-space: nowrap; }
 .past { display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -202,3 +202,34 @@ input[type="file"]::file-selector-button { background: #0B5FA5; color: #fff; bor
 }
 
 .login-field select { font: inherit; color: #1D2B3A; cursor: pointer; }
+
+/* ===== لمسات احترافية: إتاحة + موبايل + حالات واضحة ===== */
+:focus-visible { outline: 3px solid rgba(18,128,206,.45); outline-offset: 2px; }
+.offline-bar { position: sticky; top: 8px; z-index: 300; width: 100%; max-width: 980px;
+  background: #fef3f2; color: #b42318; border: 1px solid #fecdca; border-radius: 12px;
+  padding: 10px 14px; font-weight: 700; text-align: center; margin-bottom: 10px; }
+.quick-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 6px 0 18px; }
+.quick-nav a { color: #0B5FA5; background: #E8F2FB; border-radius: 99px; padding: 9px 15px;
+  text-decoration: none; font-weight: 700; font-size: .88rem; min-height: 40px; display: inline-flex; align-items: center; }
+details.danger { border: 1px solid #fecdca; background: #fffafa; border-radius: 14px; padding: 14px; margin-top: 22px; text-align: right; }
+details.danger summary { color: #b42318; font-weight: 800; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.past { flex-wrap: wrap; }
+.past > span:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.past button, .list .item .t button.delmini { min-height: 40px; padding: 8px 13px; }
+select.mini { min-height: 40px; min-width: 92px; }
+.lang-toggle button { min-height: 38px; }
+.login-field .eye { min-width: 44px; min-height: 44px; }
+#qrcode { max-width: 100%; }
+#qrcode img, #qrcode canvas, #qrcode table { max-width: 100%; height: auto; }
+@media (max-width: 560px) {
+  .row, .btns { flex-direction: column; }
+  .row > div { width: 100%; }
+  .uni-bar nav a { display: none; }
+  .uni-bar nav a.uni-out { display: inline-flex; align-items: center; min-height: 38px; padding: 6px 11px; }
+  .list .item { flex-direction: column; align-items: stretch; }
+  .list .item .t { flex-wrap: wrap; justify-content: flex-start; }
+  .past { align-items: stretch; }
+  .past > span:last-child { display: flex; flex-wrap: wrap; gap: 6px; }
+  .past button { flex: 1 1 auto; }
+  .login-card { padding-inline: 20px; }
+}

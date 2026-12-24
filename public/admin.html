@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>لوحة الأدمن — نظام الحضور | جامعة دمنهور الأهلية</title>
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
-    <link rel="stylesheet" href="style.css?v=20261224" />
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <meta name="description" content="لوحة أدمن نظام حضور جامعة دمنهور الأهلية" />
+    <meta name="theme-color" content="#0B5FA5" />
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://dnu.edu.eg" />
+    <link rel="stylesheet" href="style.css?v=20261224c" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-head{display:flex;align-items:center;gap:12px;text-align:right}
@@ -16,14 +17,14 @@
       .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
       .admin-actions .btn{width:auto;padding:10px 18px;margin:0}
       .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-      @media(max-width:760px){.admin-grid{grid-template-columns:1fr}.admin-head{align-items:flex-start;flex-direction:column}}
+      @media(max-width:760px){.admin-grid{grid-template-columns:1fr}.admin-head{align-items:flex-start;flex-direction:column}.person{align-items:flex-start;flex-wrap:wrap}.person .acts{width:100%}.person .acts .mini-btn{flex:1;min-height:44px}}
       .person{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #DCE6F1;text-align:right}
       .person:last-child{border-bottom:0}
       .avatar{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E8F2FB;color:#0B5FA5;font-weight:800;font-size:18px}
       .person .info{flex:1;min-width:0}.person b{display:block;color:#1D2B3A}
       .person small{display:block;color:#52657A;line-height:1.6;overflow-wrap:anywhere}
       .person .acts{display:flex;gap:6px;flex:none}
-      .mini-btn{border:0;border-radius:9px;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:.85rem}
+      .mini-btn{border:0;border-radius:9px;padding:8px 13px;min-height:40px;cursor:pointer;font:inherit;font-weight:700;font-size:.85rem}
       .mini-btn.ok{background:#067647;color:#fff}.mini-btn.no{background:#fef3f2;color:#b42318;border:1px solid #fecdca}
       .mini-btn:disabled{opacity:.55;cursor:not-allowed}
       .empty{color:#52657A;padding:22px 8px;text-align:center;line-height:1.8}
@@ -38,18 +39,18 @@
     <div id="loginView" class="login-body" style="display:flex;flex-direction:column;align-items:center;width:100%">
       <div class="login-card">
         <div class="login-lang"></div>
-        <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" /></div>
+        <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="116" height="116" /></div>
         <h1>لوحة الأدمن<br />نظام الحضور — جامعة دمنهور الأهلية</h1>
         <div class="login-error" id="loginError"></div>
-        <label>إيميل الأدمن</label>
+        <label for="loginEmail">إيميل الأدمن</label>
         <div class="login-field"><span>✉️</span><input id="loginEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="username" /></div>
-        <label>كلمة المرور</label>
+        <label for="loginPass">كلمة المرور</label>
         <div class="login-field">
           <span>🔒</span>
           <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
-          <button class="eye" id="eyeBtn" type="button" title="إظهار كلمة المرور">👁️</button>
+          <button class="eye" id="eyeBtn" type="button" title="إظهار كلمة المرور" aria-label="إظهار كلمة المرور" aria-pressed="false">👁️</button>
         </div>
-        <a class="login-forgot" id="forgotLink">نسيت كلمة المرور؟</a>
+        <a class="login-forgot" id="forgotLink" href="#">نسيت كلمة المرور؟</a>
         <button class="login-btn" id="loginBtn">دخول الأدمن</button>
         <p class="login-hint">الصفحة دي للأدمن بس: موافقة على الدكاترة الجداد وإدارة حساباتهم.<br /><a href="index.html">رجوع لصفحة الدخول</a></p>
       </div>
@@ -58,7 +59,7 @@
     <!-- لوحة الأدمن بعد الدخول -->
     <div id="dashView" class="admin-wrap hidden">
       <div class="uni-bar">
-        <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" />
+        <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="52" height="52" />
         <div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام الحضور — لوحة الأدمن</span></div>
         <nav><a href="professor.html">لوحة الدكتور</a><a href="index.html">صفحة الدخول</a></nav>
       </div>
@@ -81,7 +82,7 @@
           <div class="stat-card"><b id="stFaculties">—</b><span>كليات ممثلة</span></div>
         </div>
         <div class="msg" id="dashMsg"></div>
-        <input class="searchbox" id="searchBox" placeholder="ابحث بالاسم أو الإيميل أو الكلية…" />
+        <label for="searchBox">البحث</label><input class="searchbox" id="searchBox" placeholder="ابحث بالاسم أو الإيميل أو الكلية…" />
       </div>
 
       <div class="admin-grid">
@@ -98,6 +99,7 @@
       <div class="card">
         <h3>النسخ الاحتياطي وصحة النظام 🛡️</h3>
         <p class="empty" style="padding:4px 0;text-align:right" id="healthLine">جاري فحص النظام…</p>
+        <p class="note">النسخة الاحتياطية فيها بيانات حساسة (كشف الطلاب وربط الموبايلات وبيانات سِجِل). احفظها في مكان آمن ومتشاركهاش.</p>
         <div class="admin-actions">
           <button class="btn" id="backupJsonBtn" type="button">تنزيل نسخة احتياطية كاملة (JSON)</button>
           <button class="btn btn-gray" id="backupCsvBtn" type="button">تنزيل الحضور (CSV)</button>
@@ -112,8 +114,11 @@
       </div>
     </div>
 
-    <script src="firebase-config.js"></script>
-    <script src="monitor.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js?v=20261224c"></script>
+    <script src="monitor.js?v=20261224c"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -179,7 +184,11 @@
           }
           openDash(cred.user);
         } catch (e) {
-          showLogin("الإيميل أو كلمة المرور غلط");
+          showLogin(e && e.code === "auth/network-request-failed"
+            ? "مفيش اتصال بالإنترنت. اتأكد من النت وجرب تاني."
+            : e && String(e.code || "").indexOf("permission-denied") !== -1
+              ? "السيرفر رفض التحقق من الأدمن. اتأكد إن قواعد Firestore الأخيرة منشورة."
+              : "الإيميل أو كلمة المرور غلط");
         } finally { busy = false; $("loginBtn").disabled = false; }
       }
 
@@ -299,12 +308,14 @@
         }
         // حضور كل جلسة (من غير أكواد QR الحية)
         out.attendance = [];
-        for (var j = 0; j < out.sessions.length; j++) {
-          var s = out.sessions[j];
-          var att = await db.collection("sessions").doc(s.id).collection("attendance").get();
-          att.docs.forEach(function (d) {
-            out.attendance.push(Object.assign({ sessionId: s.id, id: d.id }, plain(d.data())));
-          });
+        for (var j = 0; j < out.sessions.length; j += 8) {
+          showDash("جاري تجهيز النسخة الاحتياطية… " + Math.min(j + 8, out.sessions.length) + " من " + out.sessions.length + " محاضرة", true);
+          await Promise.all(out.sessions.slice(j, j + 8).map(async function (s) {
+            var att = await db.collection("sessions").doc(s.id).collection("attendance").get();
+            att.docs.forEach(function (d) {
+              out.attendance.push(Object.assign({ sessionId: s.id, id: d.id }, plain(d.data())));
+            });
+          }));
         }
         return out;
       }
@@ -333,7 +344,8 @@
             var t = v == null ? "" : String(v);
             // الرقم الجامعي كنص إجباري عشان إكسل ميعرضوش بصيغة علمية (2.51E+08)
             if (typeof v === "string" && /^\d{4,}$/.test(t)) return '="' + t + '"';
-            return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+            var safe = /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
+            return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
           };
           var rows = [["الرقم الجامعي", "الاسم", "المادة", "الجروب", "رقم المحاضرة", "الحالة", "الوقت", "المسافة بالمتر"]];
           data.attendance.forEach(function (a) {
@@ -360,8 +372,14 @@
         showLastBackup();
         try {
           var t0 = Date.now();
-          var counts = await Promise.all(BACKUP_COLS.map(function (c) {
-            return db.collection(c).get().then(function (s) { return c + ": " + s.size; });
+          var counts = await Promise.all(BACKUP_COLS.map(async function (c) {
+            var col = db.collection(c);
+            if (col.count) { // عدّ تجميعي من السيرفر بدل قراءة كل المستندات
+              var agg = await col.count().get();
+              return c + ": " + agg.data().count;
+            }
+            var snap = await col.get();
+            return c + ": " + snap.size;
           }));
           $("healthLine").textContent = "النظام شغال ✅ الرد في " + (Date.now() - t0) + " مللي ثانية — " + counts.join("، ");
         } catch (e) {
@@ -402,8 +420,10 @@
       $("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
       $("eyeBtn").onclick = function () {
         var p = $("loginPass"); p.type = p.type === "password" ? "text" : "password";
+        this.setAttribute("aria-pressed", p.type === "text" ? "true" : "false");
       };
-      $("forgotLink").onclick = async function () {
+      $("loginEmail").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+      $("forgotLink").onclick = async function (e) { e.preventDefault();
         var email = $("loginEmail").value.trim();
         if (!email) return showLogin("اكتب إيميل الأدمن فوق الأول");
         try { await auth.sendPasswordResetEmail(email); } catch (e) {}
@@ -427,6 +447,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js"></script>
+      <script src="lang.js?v=20261224c"></script>
   </body>
 </html>

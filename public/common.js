@@ -18,7 +18,10 @@ const LATE_MIN = 15;
 // أقل نسبة حضور مقبولة (قاعدة الـ 75%)
 const MIN_PCT = 75;
 
-const fmtTime = (ms) => new Date(ms).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+const attLang = () => { try { return localStorage.getItem("att_lang") === "en" ? "en" : "ar"; } catch (e) { return "ar"; } };
+const fmtTime = (ms) => new Date(ms).toLocaleTimeString(attLang() === "en" ? "en-GB" : "ar-EG", { hour: "2-digit", minute: "2-digit" });
+// أي بيانات جاية من المستخدم/الملفات تتعرض كنص، مش HTML
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const tsMs = (v) => (v && v.toMillis ? v.toMillis() : v);
 
 function distanceM(lat1, lon1, lat2, lon2) {
@@ -85,7 +88,9 @@ function csvDownload(filename, rows) {
     // الرقم الجامعي الطويل بيظهر في إكسل بصيغة علمية (2.51E+08) لو اتكتب كرقم،
     // فبنكتبه كنص إجباري ="..." عشان يظهر كامل ويحافظ على أي صفر في الأول.
     if (typeof v === "string" && /^\d{4,}$/.test(s)) return '="' + s + '"';
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    // منع CSV Formula Injection: اسم/مادة تبدأ بـ = أو + أو - أو @ ما تتنفذش كصيغة في Excel
+    const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+    return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
   };
   const body = rows.map((r) => r.map(esc).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF" + body], { type: "text/csv;charset=utf-8;" });
@@ -104,7 +109,7 @@ function uniHeader() {
   const bar = document.createElement("header");
   bar.className = "uni-bar";
   const brand =
-    '<img src="' + UNI_LOGO + '" alt="جامعة دمنهور الأهلية">' +
+    '<img src="' + UNI_LOGO + '" alt="جامعة دمنهور الأهلية" width="52" height="52">' +
     '<div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام حضور المحاضرات</span></div>';
   // زي سِجِل: الضغط على اللوجو/اسم الجامعة في لوحة الدكتور يعمل تحديث ويرجع لبداية اللوحة من غير خروج.
   // في صفحة الطالب يفضل ثابت عشان ضغطة غلط ما تطلعوش من تسجيل الحضور.
@@ -114,7 +119,7 @@ function uniHeader() {
       ? '<a class="uni-home" href="professor.html" title="لوحة الدكتور" aria-label="لوحة الدكتور">' + brand + "</a>"
       : brand) +
     '<nav><a href="index.html">الرئيسية</a><a href="professor.html">لوحة الدكتور</a>' +
-    '<a href="student.html">تسجيل طالب</a><a href="#" id="uniOut">خروج</a></nav>';
+    '<a href="student.html">تسجيل طالب</a><a href="#" id="uniOut" class="uni-out">خروج</a></nav>';
   document.body.prepend(bar);
   const fav = document.querySelector("link[rel=icon]");
   if (fav) fav.href = UNI_LOGO;
@@ -138,19 +143,20 @@ function uniStats() {
   list.before(row);
   function update() {
     const items = list.querySelectorAll(".item");
-    let present = 0, late = 0;
+    let present = 0, late = 0, excused = 0;
     items.forEach(function (it) {
       const sel = it.querySelector("select.mini");
       const st = sel ? sel.value : (it.classList.contains("in") ? "present" : "absent");
       if (st === "present") present++;
       if (st === "late") late++;
+      if (st === "excused") excused++;
     });
-    const total = items.length, absent = Math.max(0, total - present - late);
+    const total = items.length, absent = Math.max(0, total - present - late - excused);
     const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; };
     set("stPresent", present);
     set("stLate", late);
     set("stAbsent", absent);
-    set("stPct", (total ? Math.round(((present + late) / total) * 100) : 0) + "%");
+    set("stPct", (total ? Math.round(((present + late + excused) / total) * 100) : 0) + "%");
   }
   // تجميع: رسم القائمة بيولّد mutations كتير؛ بنحدّث الكروت مرة واحدة
   let queued = false;
@@ -161,8 +167,18 @@ function uniStats() {
   }).observe(list, { childList: true, subtree: true });
   update();
 }
+// لافتة انقطاع النت: تظهر وتختفي لوحدها في كل الصفحات
+function offlineBanner() {
+  if (document.getElementById("offlineBar")) return;
+  const bar = document.createElement("div");
+  bar.id = "offlineBar"; bar.className = "offline-bar hidden"; bar.setAttribute("role", "alert");
+  bar.textContent = "مفيش اتصال بالإنترنت دلوقتي. استنى النت يرجع قبل ما تسجل أو تحفظ.";
+  document.body.prepend(bar);
+  const sync = () => bar.classList.toggle("hidden", navigator.onLine);
+  addEventListener("offline", sync); addEventListener("online", sync); sync();
+}
 document.addEventListener("DOMContentLoaded", function () {
-  uniHeader(); uniStats();
+  uniHeader(); uniStats(); offlineBanner();
 });
 
 window.__attCommonReady = true;
