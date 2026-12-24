@@ -82,6 +82,12 @@
       // ---- حساب مجهول بيتعمل لوحده (الطالب مش بيشوف حاجة) ----
       auth.onAuthStateChanged((u) => {
         if (!u) return auth.signInAnonymously().catch(() => msg("bootMsg", "مش قادر أتصل. اتأكد من النت وحدّث الصفحة.", "err"));
+        // نفس المتصفح مفتوح بحساب دكتور/أدمن: ده مش حساب الطالب المجهول،
+        // وربط الرقم بيه هيبوّظ الربط. الطالب يفتح من متصفحه هو.
+        if (!u.isAnonymous) {
+          show("actBox");
+          return msg("actMsg", "انت فاتح هنا بحساب دكتور/أدمن على نفس المتصفح. افتح صفحة الطالب من موبايل الطالب أو متصفح تاني.", "warn");
+        }
         route(u);
       });
 
@@ -91,7 +97,7 @@
           if (!m.exists) return show("actBox");
           const id = m.data().studentId;
           const e = await db.collection("enrollments").doc(id).get();
-          if (!e.exists) return show("actBox"); // الدكتور فك الربط
+          if (!e.exists || e.data().uid !== u.uid) return show("actBox"); // الدكتور فك الربط أو الحساب اتغيّر
           me = { id: +id, device: e.data().device || null };
           show("mainBox");
           $("who").innerText = `✅ رقمك الجامعي ${id} مربوط بالموبايل ده`;
@@ -121,11 +127,27 @@
         if (!/^\d{4,12}$/.test(id)) return msg("actMsg", "اكتب الرقم الجامعي (أرقام بس)", "err");
         const u = auth.currentUser;
         if (!u) return msg("actMsg", "استنى ثانية وحاول تاني", "warn");
+        // الربط مربوط بالحساب المجهول، وده بيتغيّر لو الدكتور سجّل خروج على
+        // نفس المتصفح أو اللينك اتغيّر. لو معرّف الجهاز نفسه، ده نفس المتصفح:
+        // ننقل الربط للحساب الجديد بدل ما نقول "موبايل تاني".
+        const reclaim = async () => {
+          const b = db.batch();
+          b.set(db.collection("uids").doc(u.uid), { studentId: id });
+          b.update(db.collection("enrollments").doc(id), {
+            uid: u.uid, device: deviceId(), at: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          await b.commit();
+        };
         try {
           const ex = await db.collection("enrollments").doc(id).get();
-          if (ex.exists) return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err");
+          if (ex.exists && ex.data().uid !== u.uid) {
+            try { await reclaim(); msg("actMsg", ""); return route(u); }
+            catch (e) { return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err"); }
+          }
         } catch (e) {
-          return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err");
+          // القواعد بتمنع قراءة ربط جهاز تاني، فالقراءة نفسها بتترفض
+          try { await reclaim(); msg("actMsg", ""); return route(u); }
+          catch (e2) { return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err"); }
         }
         try {
           const b = db.batch();

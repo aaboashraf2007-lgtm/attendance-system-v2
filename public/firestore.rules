@@ -82,7 +82,14 @@ service cloud.firestore {
         && request.resource.data.device.size() >= 8
         && request.resource.data.device.size() <= 64
         && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
-      allow update: if false;
+      // استرجاع نفس المتصفح: الحساب المجهول اتغيّر (خروج دكتور/مسح جلسة)
+      // بس معرّف الجهاز المحفوظ هو نفسه، فيتنقل الربط للحساب الجديد
+      allow update: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','at','device'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.device == resource.data.device
+        && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
       allow delete: if isDoctor();
     }
 

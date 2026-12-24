@@ -121,6 +121,18 @@
         <div class="msg err" id="liveWarn"></div>
         <div id="qrcode"></div>
         <div class="timer-box">الكود بيتغير كل <span id="timer">10</span> ثانية</div>
+        <h3 style="margin-top: 18px">فك ربط موبايل طالب</h3>
+        <p class="sub" style="margin-bottom:10px">لو طالب واقف معاه مشكلة الربط، اكتب أو اختار رقمه الجامعي وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p>
+        <div class="row">
+          <div style="flex:2">
+            <input id="liveUnbindUid" list="liveUnbindList" placeholder="الرقم الجامعي" dir="ltr" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" />
+            <datalist id="liveUnbindList"></datalist>
+          </div>
+          <div style="display:flex;align-items:flex-start">
+            <button class="btn btn-gray" style="margin:0" onclick="unbindLive()">فك ربط الموبايل</button>
+          </div>
+        </div>
+        <div class="msg" id="liveUnbindMsg"></div>
         <div class="counter" id="counter"></div>
         <div class="list" id="studentsList"></div>
         <div class="btns">
@@ -189,6 +201,7 @@
         students = snap.docs.map((d) => ({ id: +d.id, uid: d.id, ...d.data() }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         $("unbindSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
+        $("liveUnbindList").innerHTML = students.map((x) => `<option value="${x.uid}" label="${x.name}"></option>`).join("");
         $("editStudentSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
         fillStudentForm();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((s) => s.group).filter(Boolean)])].sort();
@@ -399,6 +412,35 @@
         b.delete(db.collection("uids").doc(e.data().uid));
         await b.commit();
         msg("unbindMsg", "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+      }
+      // فك الربط من الجلسة الشغالة: من غير ما نخرج منها ولا الباركود يقف
+      async function unbindLive() {
+        const id = ($("liveUnbindUid").value.match(/\d{4,12}/) || [""])[0];
+        if (!id) return msg("liveUnbindMsg", "اكتب الرقم الجامعي الأول", "warn");
+        const st = students.find((x) => x.uid === id);
+        let e;
+        try {
+          e = await db.collection("enrollments").doc(id).get();
+        } catch (err) {
+          return msg("liveUnbindMsg", "فك الربط ماحصلش (النت؟). جرب تاني.", "err");
+        }
+        if (!e.exists) return msg("liveUnbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
+        const ok = await askConfirm({
+          title: "فك ربط الموبايل؟",
+          body: `هيتفك ربط ${st ? st.name + " - " : ""}${id}. الطالب يمسح الباركود ويكتب رقمه من موبايله، وأول موبايل يكتب الرقم هو اللي بيتربط.`,
+          ok: "فك الربط",
+        });
+        if (!ok) return;
+        try {
+          const b = db.batch();
+          b.delete(db.collection("enrollments").doc(id));
+          if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
+          await b.commit();
+        } catch (err) {
+          return msg("liveUnbindMsg", "فك الربط ماحصلش (النت؟). جرب تاني.", "err");
+        }
+        $("liveUnbindUid").value = "";
+        msg("liveUnbindMsg", "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
       }
 
       // ---- بدء الجلسة ----
