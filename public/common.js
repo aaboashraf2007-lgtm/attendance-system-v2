@@ -103,9 +103,16 @@ function uniHeader() {
   if (document.querySelector(".uni-bar")) return;
   const bar = document.createElement("header");
   bar.className = "uni-bar";
-  bar.innerHTML =
+  const brand =
     '<img src="' + UNI_LOGO + '" alt="جامعة دمنهور الأهلية">' +
-    '<div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام حضور المحاضرات</span></div>' +
+    '<div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام حضور المحاضرات</span></div>';
+  // زي سِجِل: الضغط على اللوجو/اسم الجامعة في لوحة الدكتور يعمل تحديث ويرجع لبداية اللوحة من غير خروج.
+  // في صفحة الطالب يفضل ثابت عشان ضغطة غلط ما تطلعوش من تسجيل الحضور.
+  const onProfessor = /(^|\/)professor\.html$/.test(location.pathname);
+  bar.innerHTML =
+    (onProfessor
+      ? '<a class="uni-home" href="professor.html" title="لوحة الدكتور" aria-label="لوحة الدكتور">' + brand + "</a>"
+      : brand) +
     '<nav><a href="index.html">الرئيسية</a><a href="professor.html">لوحة الدكتور</a>' +
     '<a href="student.html">تسجيل طالب</a><a href="#" id="uniOut">خروج</a></nav>';
   document.body.prepend(bar);
