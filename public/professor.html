@@ -209,6 +209,9 @@
         let d, adm = { exists: false };
         try { d = await db.collection("doctors").doc(u.uid).get(); } catch (e) { d = { exists: false }; }
         try { adm = await db.collection("admins").doc(u.uid).get(); } catch (e) {}
+        if (!adm.exists && u.email) {
+          try { adm = await db.collection("admins").doc(u.email).get(); } catch (e) {}
+        }
         if (!d.exists && !adm.exists) {
           let pending = false;
           try { pending = (await db.collection("doctorRequests").doc(u.uid).get()).exists; } catch (e) {}
@@ -219,7 +222,9 @@
           return location.replace("index.html");
         }
         show("setupBox");
-        if (d.exists) { await loadRoster(); loadPast(); refreshStats(); }
+        // الأدمن كمان يشوف الكشف (القواعد بتسمح له بالقراءة) عشان الأسماء ما تبانش فاضية
+        if (d.exists || adm.exists) { await loadRoster(); }
+        if (d.exists) { loadPast(); refreshStats(); }
       });
       function logout() { auth.signOut().then(() => location.replace("index.html")); }
 

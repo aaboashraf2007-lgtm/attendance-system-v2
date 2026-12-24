@@ -145,7 +145,23 @@
 
       async function checkAdmin(user) {
         var snap = await db.collection("admins").doc(user.uid).get();
-        return snap.exists;
+        if (snap.exists) return true;
+        // لو مستند الأدمن اتعمل بالإيميل بدل الـ uid
+        if (user.email) {
+          var byEmail = await db.collection("admins").doc(user.email).get();
+          return byEmail.exists;
+        }
+        return false;
+      }
+      function errText(e) {
+        var code = (e && e.code) || "";
+        if (code.indexOf("permission-denied") !== -1)
+          return "السيرفر رفض القراءة (permission-denied): اتأكد إن قواعد Firestore الأخيرة منشورة وإن مستند الأدمن موجود.";
+        if (code.indexOf("resource-exhausted") !== -1)
+          return "حصّة Firestore اليومية خلصت (resource-exhausted): استنى لبكرة أو رقّي الخطة.";
+        if (code.indexOf("unavailable") !== -1)
+          return "قاعدة البيانات مش بترد دلوقتي (unavailable): اتأكد من النت وجرب تاني.";
+        return "مش قادر أقرأ البيانات" + (code ? " (" + code + ")" : "") + ". جرب تحديث الصفحة.";
       }
 
       async function doLogin() {
@@ -185,7 +201,9 @@
           doctors = results[1].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
           render();
         } catch (e) {
-          showDash("مش قادر أقرأ البيانات. اتأكد إن حسابك أدمن وإن قواعد Firestore منشورة.");
+          showDash(errText(e));
+          $("reqList").innerHTML = '<div class="empty">البيانات ما اتحملتش، اضغط «تحديث».</div>';
+          $("docList").innerHTML = '<div class="empty">البيانات ما اتحملتش، اضغط «تحديث».</div>';
         }
       }
 
@@ -347,7 +365,7 @@
           }));
           $("healthLine").textContent = "النظام شغال ✅ الرد في " + (Date.now() - t0) + " مللي ثانية — " + counts.join("، ");
         } catch (e) {
-          $("healthLine").textContent = "⚠️ مش قادر أوصل لقاعدة البيانات. اتأكد من النت وإن قواعد Firestore منشورة.";
+          $("healthLine").textContent = "⚠️ " + errText(e);
         }
         try {
           var snap = await db.collection("clientErrors").orderBy("at", "desc").limit(20).get();

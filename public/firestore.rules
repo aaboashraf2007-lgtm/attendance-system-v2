@@ -14,11 +14,16 @@ service cloud.firestore {
 
     // قائمة الدكاترة: بتتعمل من الـ console بس (أو من صاحب المشروع)
     function isAdmin() {
-      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      // الأدمن معروف بمستند admins/{uid}، أو admins/{email} لو اتعمل بالإيميل من الـ console
+      return signedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || (request.auth.token.email is string
+          && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
+      );
     }
     // الأدمن: بيتعمل من الـ console بس
     match /admins/{u} {
-      allow get: if signedIn() && request.auth.uid == u;
+      allow get: if signedIn() && (request.auth.uid == u || request.auth.token.email == u);
       allow list, write: if false;
     }
     // الدكتور الجديد بيطلب حساب، والأدمن بس بيوافق (بيعمل doctors/{uid})
