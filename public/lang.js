@@ -314,6 +314,8 @@
     function flush() {
       scheduled = false;
       var roots = Array.from(pending); pending.clear();
+      // قائمة كبيرة: نمشي مرة واحدة على الجسم بدل مئات العناصر المتداخلة
+      if (roots.length > 20) { walk(document.body); return; }
       roots.forEach(function (r) { if (r && r.isConnected) walk(r); });
     }
     new MutationObserver(function (ms) {

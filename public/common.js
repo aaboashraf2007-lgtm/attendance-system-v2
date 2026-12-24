@@ -164,3 +164,5 @@ function uniStats() {
 document.addEventListener("DOMContentLoaded", function () {
   uniHeader(); uniStats();
 });
+
+window.__attCommonReady = true;

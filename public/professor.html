@@ -5,15 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>لوحة الدكتور - إدارة الحضور</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <link rel="stylesheet" href="style.css" />
+    <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
+    <link rel="stylesheet" href="style.css?v=20261224b" />
   </head>
   <body>
     <div class="card">
       <h1>👨‍🏫 لوحة الدكتور</h1>
+      <div id="bootBox" class="msg" role="status">جاري تحميل لوحة الدكتور…</div>
+      <button id="bootReload" class="btn btn-gray hidden" type="button" onclick="location.reload()">إعادة تحميل الصفحة</button>
 
       <section id="setupBox" class="hidden">
         <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع (GPS) اختياري: لو شغّلته، حدد مكان القاعة من موقعك الحالي وانت واقف فيها، والطالب لازم يكون جوه النطاق عشان يسجل. ولو سيبته مقفول، الطالب هيسجل بالكود بس.</p>
@@ -147,14 +146,35 @@
       </div>
     </div>
 
-    <script src="firebase-config.js"></script>
-    <script src="common.js"></script>
-    <script src="monitor.js"></script>
+    <script>
+      // لو أي ملف خارجي علّق، الصفحة تفضل باينة وبيظهر سبب التأخير بدل شاشة بيضاء.
+      window.__profBootTimer = setTimeout(function () {
+        var b = document.getElementById("bootBox"), r = document.getElementById("bootReload");
+        if (b && !b.classList.contains("hidden")) {
+          b.textContent = "التحميل أخد وقت طويل. اتأكد من النت ودوس إعادة تحميل.";
+          b.className = "msg err";
+          if (r) r.classList.remove("hidden");
+        }
+      }, 12000);
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js?v=20261224b"></script>
+    <script src="common.js?v=20261224b"></script>
+    <script src="monitor.js?v=20261224b"></script>
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
       let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false, liveGen = 0;
       let rotatingAt = 0, renderQueued = false;
+      if (!window.__attCommonReady) {
+        document.getElementById("bootBox").textContent = "ملفات النظام ما اتحمّلتش. دوس إعادة تحميل.";
+        document.getElementById("bootBox").className = "msg err";
+        document.getElementById("bootReload").classList.remove("hidden");
+        throw new Error("attendance common.js not ready");
+      }
       const tabId = randToken(8);
       const FV = firebase.firestore.FieldValue;
 
@@ -227,8 +247,14 @@
           return location.replace("index.html");
         }
         show("setupBox");
+        clearTimeout(window.__profBootTimer);
+        document.getElementById("bootBox").classList.add("hidden");
+        document.getElementById("bootReload").classList.add("hidden");
         // الأدمن كمان يشوف الكشف (القواعد بتسمح له بالقراءة) عشان الأسماء ما تبانش فاضية
-        if (d.exists || adm.exists) { await loadRoster(); }
+        if (d.exists || adm.exists) {
+          try { await loadRoster(); }
+          catch (e) { msg("rosterMsg", "الكشف ما اتحمّلش (النت أو الصلاحيات). دوس على اللوجو للتحديث.", "err"); }
+        }
         if (d.exists) { loadPast(); refreshStats(); }
       });
       function logout() { auth.signOut().then(() => location.replace("index.html")); }
@@ -1092,6 +1118,6 @@
         }
       }
     </script>
-      <script src="lang.js"></script>
+      <script src="lang.js?v=20261224b"></script>
   </body>
 </html>
