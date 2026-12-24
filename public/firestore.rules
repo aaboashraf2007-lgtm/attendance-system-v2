@@ -96,11 +96,14 @@ service cloud.firestore {
       // الطالب محتاج lat/lng/radius/status/group، والـ doc مفيهوش أي سر
       allow get: if true;
       allow list: if isDoctor();
-      allow create: if isDoctor()
-        && request.resource.data.get('useLoc', true) == true
-        && request.resource.data.lat is number && request.resource.data.lng is number
-        && request.resource.data.radius is number
-        && request.resource.data.dLatMax is number && request.resource.data.dLngMax is number;
+      // GPS اختياري: مقفول = جلسة من غير مكان قاعة، شغال = لازم إحداثيات ونطاق
+      allow create: if isDoctor() && (
+        request.resource.data.get('useLoc', true) == false
+        || (request.resource.data.get('useLoc', true) == true
+          && request.resource.data.lat is number && request.resource.data.lng is number
+          && request.resource.data.radius is number
+          && request.resource.data.dLatMax is number && request.resource.data.dLngMax is number)
+      );
       allow update, delete: if isDoctor();
 
       // الكود المتغيّر: للدكتور بس (القواعد بتقراه من السيرفر)
@@ -125,8 +128,8 @@ service cloud.firestore {
           && request.resource.data.device is string
           && request.resource.data.devSame is bool
           && request.resource.data.devSame == (request.resource.data.device == enr(id).device)
-          // الموقع إجباري جوا القاعة: الإحداثيات لازم تكون جوه صندوق القاعة
-          && (
+          // الموقع شرط بس لو الدكتور شغّل GPS: الإحداثيات لازم تكون جوه صندوق القاعة
+          && (sess(sid).get('useLoc', true) == false || (
             request.resource.data.distance is number
             && request.resource.data.distance >= 0
             && request.resource.data.lat is number
@@ -134,7 +137,7 @@ service cloud.firestore {
             && request.resource.data.lat - sess(sid).lat <= sess(sid).dLatMax
             && sess(sid).lat - request.resource.data.lat <= sess(sid).dLatMax
             && request.resource.data.lng - sess(sid).lng <= sess(sid).dLngMax
-            && sess(sid).lng - request.resource.data.lng <= sess(sid).dLngMax)
+            && sess(sid).lng - request.resource.data.lng <= sess(sid).dLngMax))
           && enr(id).uid == request.auth.uid
           && sess(sid).status == 'open'
           && rost(id).group == sess(sid).group
