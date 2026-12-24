@@ -81,21 +81,6 @@
         </div>
         <div class="msg" id="editMsg"></div>
 
-        <h3 style="margin-top: 22px">نسب الحضور (المحاضرات المنتهية)</h3>
-        <div class="row">
-          <div>
-            <label>الجروب / القسم</label>
-            <select id="statGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
-          </div>
-          <div style="flex:2;display:flex;gap:8px;align-items:flex-end">
-            <button class="btn btn-gray" style="margin:0" onclick="refreshStats()">تحديث</button>
-            <button class="btn btn-gray" style="margin:0" onclick="csvStats()">CSV</button>
-            <button class="btn btn-gray" style="margin:0" onclick="printStats()">🖨️</button>
-          </div>
-        </div>
-        <p class="sub" style="margin-bottom:10px">النسبة = (حاضر + متأخر + بعذر) ÷ عدد المحاضرات المنتهية. اللي تحت 75% بيتعلّم بالأحمر.</p>
-        <div class="msg" id="statMsg"></div>
-        <div class="list" id="statList"></div>
 
         <h3 style="margin-top: 22px">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3>
         <select id="unbindSel"></select>
@@ -168,7 +153,6 @@
       let students = [], session = null, sessionId = null, attendance = {};
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
       let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false, liveGen = 0;
-      let lastStats = [];
       const tabId = randToken(8);
       const FV = firebase.firestore.FieldValue;
 
@@ -248,7 +232,7 @@
         $("editStudentSel").innerHTML = students.map((x) => `<option value="${x.uid}">${x.uid} - ${x.name}</option>`).join("");
         fillStudentForm();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((s) => s.group).filter(Boolean)])].sort();
-        ["group","addGroup","editGroup","statGroup"].forEach((id) => {
+        ["group","addGroup","editGroup"].forEach((id) => {
           const el = $(id), cur = el.value;
           el.innerHTML = groups.map((g) => `<option value="${g}">${g}</option>`).join("");
           el.value = groups.includes(cur) ? cur : mainGroup();
@@ -1010,15 +994,13 @@
         msg("dangerMsg", "اتمسح كل حاجة. استورد الكشف وابدأ جلسة جديدة.", "ok");
       }
 
-      // ---- نسب الحضور: بتتحسب من المحاضرات المنتهية، وبتتكتب في stats لكل طالب ----
+      // ---- ملخص حضور كل طالب: بيتحسب في الخلفية عشان الطالب يشوفه من صفحته ----
       async function refreshStats() {
         if (!students.length) return;
-        const g = $("statGroup").value;
-        msg("statMsg", "جاري الحساب…", "warn");
         try {
           const snap = await db.collection("sessions").where("status", "==", "closed").get();
           const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          const per = {}, tot = { A: 0, B: 0 };
+          const per = {}, tot = {};
           for (const s of all) {
             const att = {};
             (await db.collection("sessions").doc(s.id).collection("attendance").get()).forEach((x) => (att[x.id] = x.data()));
@@ -1029,19 +1011,11 @@
               p[effStatus(att[st.id], sm)]++;
             });
           }
-          const total = tot[g] || 0;
           const calc = (st) => {
             const p = per[st.id] || { present: 0, late: 0, excused: 0, absent: 0 };
             const t = tot[st.group] || 0;
             return { ...st, ...p, total: t, pct: t ? Math.round((100 * (p.present + p.late + p.excused)) / t) : 0 };
           };
-          lastStats = students.filter((x) => x.group === g).map(calc).sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name, "ar"));
-
-          $("statList").innerHTML = total === 0
-            ? '<div class="past">مفيش محاضرات منتهية للجروب ده لسه</div>'
-            : lastStats.map((r) => `<div class="item in"><span>${r.uid}. ${r.name}</span><span class="t ${r.pct < MIN_PCT ? "err" : "ok"}">${r.pct}% <small>(${r.present + r.late + r.excused}/${r.total})</small></span></div>`).join("");
-
-          // بنكتب ملخص لكل طالب (بحسب جروبه) عشان يشوفه من صفحته
           const rows = students.map(calc);
           for (let i = 0; i < rows.length; i += 400) {
             const b = db.batch();
@@ -1051,26 +1025,10 @@
             }));
             await b.commit();
           }
-          msg("statMsg", total ? `اتحسب من ${total} محاضرة منتهية` : "مفيش محاضرات منتهية", total ? "ok" : "warn");
         } catch (e) {
-          msg("statMsg", "الحساب ماحصلش، جرب تاني", "err");
+          // تحديث خلفي لملخص الطالب؛ لو فشل هيتحدث في المرة الجاية من غير ما يعطل الدكتور.
         }
       }
-      function csvStats() {
-        if (!lastStats.length) return msg("statMsg", "اضغط تحديث الأول", "warn");
-        const data = [["الرقم الجامعي", "الاسم", "الجروب", "حاضر", "متأخر", "بعذر", "غائب", "عدد المحاضرات", "النسبة %"]];
-        lastStats.forEach((r) => data.push([r.uid, r.name, r.group, r.present, r.late, r.excused, r.absent, r.total, r.pct]));
-        csvDownload(`نسب_الحضور_جروب${$("statGroup").value}.csv`, data);
-      }
-      function printStats() {
-        if (!lastStats.length) return msg("statMsg", "اضغط تحديث الأول", "warn");
-        const trs = lastStats.map((r, i) => `<tr class="${r.pct < MIN_PCT ? "absent" : ""}"><td>${i + 1}</td><td>${r.name}</td><td>${r.uid}</td><td>${r.present}</td><td>${r.late}</td><td>${r.excused}</td><td>${r.absent}</td><td>${r.total}</td><td>${r.pct}%</td></tr>`).join("");
-        printInNewTab(`<h2>نسب الحضور - جروب ${$("statGroup").value}</h2>
-          <div class="meta"><span>عدد المحاضرات المنتهية: ${lastStats[0].total}</span><span>حد الإنذار: ${MIN_PCT}%</span></div>
-          <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>حاضر</th><th>متأخر</th><th>بعذر</th><th>غائب</th><th>المحاضرات</th><th>النسبة</th></tr></thead><tbody>${trs}</tbody></table>`,
-          `نسب_الحضور_جروب${$("statGroup").value}`);
-      }
-      $("statGroup").addEventListener("change", refreshStats);
     </script>
       <script src="lang.js"></script>
   </body>
