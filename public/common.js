@@ -114,7 +114,7 @@ function uniHeader() {
     location.href = "index.html";
   };
 }
-/* كروت حاضر/متأخر/غائب/النسبة + بحث في القوائم */
+/* كروت حاضر/متأخر/غائب/النسبة */
 function uniStats() {
   const list = document.getElementById("studentsList");
   if (!list || document.getElementById("uniStats")) return;
@@ -125,15 +125,7 @@ function uniStats() {
     '<div class="stat-card late"><b id="stLate">0</b><span>متأخر</span></div>' +
     '<div class="stat-card absent"><b id="stAbsent">0</b><span>غائب</span></div>' +
     '<div class="stat-card"><b id="stPct">0%</b><span>نسبة الحضور</span></div>';
-  const search = document.createElement("input");
-  search.placeholder = "ابحث بالاسم أو الرقم الجامعي أو الجروب…";
-  search.oninput = function () {
-    const q = search.value.trim();
-    document.querySelectorAll(".list .item").forEach(function (it) {
-      it.style.display = !q || it.textContent.includes(q) ? "" : "none";
-    });
-  };
-  list.before(row); list.before(search);
+  list.before(row);
   function update() {
     const items = list.querySelectorAll(".item");
     let present = 0, late = 0;

@@ -75,7 +75,6 @@
     "🖨️ طباعة PDF": "🖨️ Print PDF", "إنهاء الجلسة": "End session", "إلغاء": "Cancel",
     "حاضر": "Present", "متأخر": "Late", "غائب": "Absent", "بعذر": "Excused",
     "نسبة الحضور": "Attendance rate",
-    "ابحث بالاسم أو الرقم الجامعي أو الجروب…": "Search by name, university ID or group…",
     "أول مرة: اكتب رقمك الجامعي. هيتربط بموبايلك ده، وبعد كده كل اللي عليك تمسح الكود بكاميرا الموبايل وتسجل.": "First time: enter your university ID. It will be linked to this phone; after that, just scan the code with your camera to check in.",
     "تأكيد الرقم": "Confirm ID", "حضورك:": "Your attendance:", "بيتحسب…": "Calculating…",
     "التفاصيل:": "Details:", "حالة الكود:": "Code status:",
