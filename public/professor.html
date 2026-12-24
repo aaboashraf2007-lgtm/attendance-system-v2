@@ -113,8 +113,9 @@
             <input id="liveUnbindUid" list="liveUnbindList" placeholder="الرقم الجامعي" dir="ltr" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" />
             <datalist id="liveUnbindList"></datalist>
           </div>
-          <div style="display:flex;align-items:flex-start">
+          <div style="display:flex;align-items:flex-start;gap:10px">
             <button class="btn btn-gray" style="margin:0" onclick="unbindLive()">فك ربط الموبايل</button>
+            <button class="btn btn-red" id="unbindAllBtn" style="margin:0" onclick="unbindAllLive()">فك ربط الكل</button>
           </div>
         </div>
         <div class="msg" id="liveUnbindMsg"></div>
@@ -467,6 +468,39 @@
         }
         $("liveUnbindUid").value = "";
         msg("liveUnbindMsg", "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+      }
+      // فك ربط كل الطلاب من الجلسة الشغالة، من غير ما الجلسة تقفل
+      async function unbindAllLive() {
+        const btn = $("unbindAllBtn");
+        btn.disabled = true;
+        let n = 0;
+        try {
+          n = (await db.collection("enrollments").get()).size;
+        } catch (err) {
+          btn.disabled = false;
+          return msg("liveUnbindMsg", "فك ربط الكل ماحصلش (النت؟). جرب تاني.", "err");
+        }
+        if (!n) {
+          btn.disabled = false;
+          return msg("liveUnbindMsg", "مفيش طلاب مربوطين أصلًا", "warn");
+        }
+        const ok = await askConfirm({
+          title: "فك ربط الكل؟",
+          body: `هيتفك ربط ${n} طالب، وكل طالب هيكتب رقمه الجامعي من موبايله تاني أول مرة. الجلسة والباركود هيفضلوا شغالين.`,
+          ok: "فك ربط الكل",
+        });
+        if (!ok) { btn.disabled = false; return; }
+        msg("liveUnbindMsg", "جاري فك ربط الكل…", "warn");
+        try {
+          await emptyCollection(db.collection("enrollments"));
+          await emptyCollection(db.collection("uids"));
+        } catch (err) {
+          btn.disabled = false;
+          return msg("liveUnbindMsg", "فك ربط الكل وقف في النص (النت؟). جرب تاني.", "err");
+        }
+        btn.disabled = false;
+        $("liveUnbindUid").value = "";
+        msg("liveUnbindMsg", `تم فك ربط الكل (${n} طالب). كل طالب يمسح الباركود ويكتب رقمه تاني.`, "ok");
       }
 
       // ---- بدء الجلسة ----
