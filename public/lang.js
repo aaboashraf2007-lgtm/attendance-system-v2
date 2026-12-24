@@ -270,7 +270,8 @@
         if (!el.hasAttribute(a)) return;
         var k = "data-ar-" + a;
         if (!el.hasAttribute(k)) el.setAttribute(k, el.getAttribute(a));
-        el.setAttribute(a, lang === "en" ? tr(el.getAttribute(k)) : el.getAttribute(k));
+        var v = lang === "en" ? tr(el.getAttribute(k)) : el.getAttribute(k);
+        if (el.getAttribute(a) !== v) el.setAttribute(a, v);
       });
     });
   }
@@ -306,14 +307,24 @@
     if (nav) nav.appendChild(makeToggle());
     if (!loginLang && !nav) document.body.prepend(makeToggle());
     apply();
+    // تجميع التحديثات: رسم قائمة الطلاب أو الرجوع من تاب الطباعة بيولّد
+    // mutations كتير ورا بعض؛ بنعالجها مرة واحدة بدل ما نمشي على الصفحة
+    // كلها مع كل mutation ونعلّق الواجهة
+    var pending = new Set(), scheduled = false;
+    function flush() {
+      scheduled = false;
+      var roots = Array.from(pending); pending.clear();
+      roots.forEach(function (r) { if (r && r.isConnected) walk(r); });
+    }
     new MutationObserver(function (ms) {
       ms.forEach(function (m) {
-        if (m.type === "characterData") walk(m.target.parentElement || document.body);
+        if (m.type === "characterData") pending.add(m.target.parentElement || document.body);
         m.addedNodes && m.addedNodes.forEach(function (n) {
-          if (n.nodeType === 1 && !n.classList.contains("lang-toggle")) walk(n);
-          if (n.nodeType === 3 && n.parentElement) walk(n.parentElement);
+          if (n.nodeType === 1 && !n.classList.contains("lang-toggle")) pending.add(n);
+          if (n.nodeType === 3 && n.parentElement) pending.add(n.parentElement);
         });
       });
+      if (!scheduled) { scheduled = true; setTimeout(flush, 50); }
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   window.setAttendanceLang = setLang;

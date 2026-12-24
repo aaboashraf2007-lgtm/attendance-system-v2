@@ -154,6 +154,7 @@
       let students = [], session = null, sessionId = null, attendance = {};
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
       let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false, liveGen = 0;
+      let rotatingAt = 0, renderQueued = false;
       const tabId = randToken(8);
       const FV = firebase.firestore.FieldValue;
 
@@ -162,12 +163,14 @@
       const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
 
       // ---- الطباعة في تاب جديدة: صفحة الدكتور تفضل زي ما هي ----
+      // التقرير بيتبني كملف Blob وبيتفتح بيه، بدل الكتابة بـ document.write
+      // جوه تاب about:blank (اللي كانت بتربط التابين ببعض وبتعلّق صفحة
+      // الدكتور بعد الرجوع من الطباعة)، وبنفصل الـ opener بعد الفتح.
       function openPrintTab() {
-        const w = window.open("", "_blank");
-        if (w) {
-          w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>جاري تجهيز التقرير…</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التقرير…</body></html>');
-          w.document.close();
-        }
+        const loading = new Blob(['<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>جاري تجهيز التقرير…</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التقرير…</body></html>'], { type: "text/html" });
+        const url = URL.createObjectURL(loading);
+        const w = window.open(url, "_blank");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
         return w;
       }
       function printInNewTab(html, title, preopened) {
@@ -179,8 +182,7 @@
           $("printArea").innerHTML = "";
           return false;
         }
-        w.document.open();
-        w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+        const page = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>${title}</title><style>
           body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000;direction:rtl;margin:24px;background:#fff}
@@ -197,9 +199,12 @@
           <div class="toolbar"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>
           ${html}
           <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},300)});<\/script>
-          </body></html>`);
-        w.document.close();
-        w.focus();
+          </body></html>`;
+        const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+        w.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        try { w.focus(); } catch (e) {}
+        try { w.opener = null; } catch (e) {} // فصل التابين: الطباعة ما تعلّقش صفحة الدكتور
         return true;
       }
 
@@ -603,7 +608,12 @@
           if (gen !== liveGen) return;
           attendance = {};
           snap.forEach((d) => { const v = d.data(); attendance[d.id] = { ...v, time: tsMs(v.time) }; });
-          renderList();
+          // تجميع الرسم: لو وصلت تحديثات كتير ورا بعض (رجوع من تاب الطباعة
+          // مثلًا) نرسم مرة واحدة في الفريم الجاي بدل ما نرسم القائمة كلها كل مرة
+          if (!renderQueued) {
+            renderQueued = true;
+            requestAnimationFrame(() => { renderQueued = false; if (gen === liveGen) renderList(); });
+          }
         });
         // لو تبويب تاني استلم الجلسة، نوقف التدوير هنا
         unsubLive = liveRef.onSnapshot((s) => {
@@ -617,22 +627,34 @@
         rotate(true, gen);
         rotId = setInterval(() => rotate(false, gen), SLOT_MS);
         timerId = setInterval(() => {
-          $("timer").innerText = Math.max(0, Math.ceil((lastRot + SLOT_MS - Date.now()) / 1000));
+          if (document.hidden) return; // التاب في الخلفية (طباعة مثلًا): مفيش داعي نحدّث الشاشة
+          const left = String(Math.max(0, Math.ceil((lastRot + SLOT_MS - Date.now()) / 1000)));
+          if ($("timer").innerText !== left) $("timer").innerText = left;
         }, 500);
       }
       async function rotate(first, gen) {
-        if (!owner || gen !== liveGen) return;
+        if (!owner || gen !== liveGen || Date.now() - rotatingAt < 15000) return; // مفيش تدويرين فوق بعض
+        if (document.hidden && first !== true) return; // الباركود مش باين أصلًا والتاب مخفية
+        rotatingAt = Date.now();
         const ref = liveRef, sid = sessionId;
         const prev = first === true ? null : curToken, prev2 = first === true ? null : prevToken;
         const nxt = randToken();
         try {
           await ref.set({ cur: nxt, prev: prev || nxt, prev2: prev2 || nxt, at: FV.serverTimestamp(), by: tabId });
-        } catch (e) { if (gen === liveGen) msg("liveWarn", "مش قادر أحدّث الكود (النت؟). الطلاب مش هيقدروا يسجلوا لحد ما يرجع.", "err"); return; }
+        } catch (e) { rotatingAt = 0; if (gen === liveGen) msg("liveWarn", "مش قادر أحدّث الكود (النت؟). الطلاب مش هيقدروا يسجلوا لحد ما يرجع.", "err"); return; }
+        rotatingAt = 0;
         if (!owner || gen !== liveGen || sid !== sessionId) return; // رد متأخر من جلسة قديمة: متبوّظش كود المادة الجديدة
         msg("liveWarn", "");
         prevToken = prev || nxt; curToken = nxt; lastRot = Date.now();
         drawQR();
       }
+      // الرجوع للتاب (بعد الطباعة مثلًا): المتصفح بيبطّأ الـ timers والتاب
+      // مخفية، فبنحدّث الكود والباركود والقائمة فورًا بدل ما الصفحة تبان مهنجة
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !owner || !sessionId) return;
+        rotate(false, liveGen);
+        renderList();
+      });
       function drawQR() {
         const url = new URL("student.html", location.href);
         url.search = `?s=${sessionId}&t=${curToken}`;

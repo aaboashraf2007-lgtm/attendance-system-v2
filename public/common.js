@@ -146,13 +146,19 @@ function uniStats() {
       if (st === "late") late++;
     });
     const total = items.length, absent = Math.max(0, total - present - late);
-    document.getElementById("stPresent").textContent = present;
-    document.getElementById("stLate").textContent = late;
-    document.getElementById("stAbsent").textContent = absent;
-    document.getElementById("stPct").textContent =
-      (total ? Math.round(((present + late) / total) * 100) : 0) + "%";
+    const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; };
+    set("stPresent", present);
+    set("stLate", late);
+    set("stAbsent", absent);
+    set("stPct", (total ? Math.round(((present + late) / total) * 100) : 0) + "%");
   }
-  new MutationObserver(update).observe(list, { childList: true, subtree: true });
+  // تجميع: رسم القائمة بيولّد mutations كتير؛ بنحدّث الكروت مرة واحدة
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  }).observe(list, { childList: true, subtree: true });
   update();
 }
 document.addEventListener("DOMContentLoaded", function () {
