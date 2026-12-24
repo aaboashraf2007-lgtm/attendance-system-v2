@@ -66,8 +66,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['studentId'])
         && request.resource.data.studentId is string
         && getAfter(/databases/$(database)/documents/enrollments/$(request.resource.data.studentId)).data.uid == u;
-      allow update: if false;
-      allow delete: if isDoctor();
+      // إعادة ربط نفس الموبايل برقم جديد بعد فك الربط، بنفس شرط الإنشاء
+      allow update: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['studentId'])
+        && request.resource.data.studentId is string
+        && getAfter(/databases/$(database)/documents/enrollments/$(request.resource.data.studentId)).data.uid == u;
+      // الطالب ينضّف ربطه القديم بنفسه (بعد ما الدكتور يفك الربط)
+      allow delete: if isDoctor() || (signedIn() && request.auth.uid == u);
     }
 
     // رقم جامعي -> جهاز واحد (حساب مجهول بيتعمل تلقائي). بيتعمل مرة واحدة

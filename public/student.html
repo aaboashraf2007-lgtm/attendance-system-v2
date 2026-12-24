@@ -102,8 +102,13 @@
           const m = await db.collection("uids").doc(u.uid).get();
           if (!m.exists) return show("actBox");
           const id = m.data().studentId;
-          const e = await db.collection("enrollments").doc(id).get();
-          if (!e.exists || e.data().uid !== u.uid) return show("actBox"); // الدكتور فك الربط أو الحساب اتغيّر
+          const e = await db.collection("enrollments").doc(id).get().catch(() => null);
+          if (!e || !e.exists || e.data().uid !== u.uid) {
+            // ربط قديم على المتصفح ده (الدكتور فك الربط أو الحساب اتغيّر):
+            // ننضّفه، وإلا هيفضل مانع ربط أي رقم جديد على نفس الموبايل
+            await db.collection("uids").doc(u.uid).delete().catch(() => {});
+            return show("actBox");
+          }
           me = { id: +id, device: e.data().device || null };
           show("mainBox");
           $("who").innerText = `✅ رقمك الجامعي ${id} مربوط بالموبايل ده`;
@@ -147,8 +152,18 @@
           });
           await b.commit();
         };
+        // الموبايل ده مربوط برقم تاني فعلًا؟ ولا ربط قديم باقي بعد فك الربط؟
+        // الربط القديم كان بيمنع أي رقم جديد ويطلّع رسالة مضللة
+        const mine = await db.collection("uids").doc(u.uid).get().catch(() => null);
+        if (mine && mine.exists && mine.data().studentId !== id) {
+          const old = await db.collection("enrollments").doc(mine.data().studentId).get().catch(() => null);
+          if (old && old.exists && old.data().uid === u.uid)
+            return msg("actMsg", `الموبايل ده مربوط برقم تاني (${mine.data().studentId}). كلّم الدكتور يفك ربطه الأول.`, "err");
+          await db.collection("uids").doc(u.uid).delete().catch(() => {}); // ربط قديم: يتنضّف
+        }
         try {
           const ex = await db.collection("enrollments").doc(id).get();
+          if (ex.exists && ex.data().uid === u.uid) return route(u); // مربوط بالموبايل ده خلاص
           if (ex.exists && ex.data().uid !== u.uid) {
             try { await reclaim(); msg("actMsg", ""); return route(u); }
             catch (e) { return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err"); }
@@ -168,7 +183,9 @@
           msg("actMsg", "");
           route(u);
         } catch (e) {
-          msg("actMsg", "الرقم ده مش موجود في كشف الطلاب، أو الموبايل ده مربوط برقم تاني. راجع الرقم أو كلّم الدكتور.", "err");
+          // وصلنا هنا والرقم مش مربوط بحد والموبايل مش مربوط برقم تاني،
+          // فالسبب الوحيد الباقي إن الرقم مش في كشف الدكتور
+          msg("actMsg", "الرقم ده مش موجود في كشف الطلاب. راجع الرقم، أو كلّم الدكتور يضيفك في الكشف.", "err");
         }
       }
 

@@ -89,7 +89,7 @@
     "استنى ثانية وحاول تاني": "Wait a second and try again",
     "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.": "This ID is linked to another phone. Ask the doctor to unlink it.",
     "انت فاتح هنا بحساب دكتور/أدمن على نفس المتصفح. افتح صفحة الطالب من موبايل الطالب أو متصفح تاني.": "You are signed in here with a doctor/admin account in this browser. Open the student page on the student's phone or another browser.",
-    "الرقم ده مش موجود في كشف الطلاب، أو الموبايل ده مربوط برقم تاني. راجع الرقم أو كلّم الدكتور.": "This ID is not in the student roster, or this phone is linked to another ID. Check the ID or ask the doctor.",
+    "الرقم ده مش موجود في كشف الطلاب. راجع الرقم، أو كلّم الدكتور يضيفك في الكشف.": "This ID is not in the student roster. Check the ID, or ask the doctor to add you to the roster.",
     "جاري التسجيل...": "Checking in...", "الجلسة غير موجودة": "Session not found",
     "الجلسة انتهت": "The session has ended",
     "جاري تحديد الموقع ⏳": "Locating you ⏳", "الموقع مش متاح ❌": "Location unavailable ❌",
@@ -186,6 +186,7 @@
   // أنماط فيها أرقام وأسماء بتتغير
   var PATTERNS = [
     [/رقمك الجامعي (\S+) مربوط بالموبايل ده/g, "Your university ID $1 is linked to this phone"],
+    [/الموبايل ده مربوط برقم تاني \((\S+)\)\. كلّم الدكتور يفك ربطه الأول\./g, "This phone is linked to another ID ($1). Ask the doctor to unlink it first."],
     [/حضر (\d+) · متأخر (\d+) · بعذر (\d+) · غاب (\d+) من (\d+)/g, "Present $1 · Late $2 · Excused $3 · Absent $4 of $5"],
     [/لازم تكون جوا القاعة \(نطاق (\d+) متر\)/g, "You must be inside the hall (range $1 m)"],
     [/انت برا القاعة: بعدك (\d+) متر والنطاق (\d+) متر/g, "You are outside the hall: $1 m away, range is $2 m"],
