@@ -16,10 +16,6 @@
       <h1>👨‍🏫 لوحة الدكتور</h1>
 
       <section id="setupBox" class="hidden">
-        <div id="adminBox" class="hidden" style="margin-bottom: 18px">
-          <h3>طلبات حسابات الدكاترة</h3>
-          <div class="list" id="reqList"></div>
-        </div>
         <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع (GPS) شغال إجباري جوا القاعة: حدد مكان القاعة من موقعك الحالي وانت واقف فيها، والطالب لازم يكون جوه النطاق عشان يسجل.</p>
         <label>المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
         <label>السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
@@ -184,35 +180,8 @@
           return location.replace("index.html");
         }
         show("setupBox");
-        loadRequests(u);
         if (d.exists) { await loadRoster(); loadPast(); refreshStats(); }
       });
-      // ---- الأدمن: موافقة على طلبات الدكاترة ----
-      async function loadRequests(u) {
-        try {
-          const a = await db.collection("admins").doc(u.uid).get();
-          if (!a.exists) return $("adminBox").classList.add("hidden");
-          const q = await db.collection("doctorRequests").get();
-          $("adminBox").classList.remove("hidden");
-          $("reqList").innerHTML = q.empty ? '<div class="past">مفيش طلبات جديدة</div>' : "";
-          q.forEach((d) => {
-            const r = d.data(), div = document.createElement("div");
-            div.className = "item in";
-            const sp = document.createElement("span");
-            sp.innerText = `${r.name} - ${r.email}${r.faculty ? " - " + r.faculty : ""}`;
-            const ok = document.createElement("button"); ok.className = "btn btn-green"; ok.style.cssText = "width:auto;margin:0 6px;padding:6px 12px"; ok.innerText = "موافقة";
-            const no = document.createElement("button"); no.className = "btn btn-red"; no.style.cssText = "width:auto;margin:0;padding:6px 12px"; no.innerText = "رفض";
-            ok.onclick = async () => {
-              const b = db.batch();
-              b.set(db.collection("doctors").doc(d.id), { email: r.email, name: r.name, faculty: r.faculty || "", approvedAt: FV.serverTimestamp() });
-              b.delete(db.collection("doctorRequests").doc(d.id));
-              await b.commit(); loadRequests(u);
-            };
-            no.onclick = async () => { await db.collection("doctorRequests").doc(d.id).delete(); loadRequests(u); };
-            div.append(sp, ok, no); $("reqList").appendChild(div);
-          });
-        } catch (e) { $("adminBox").classList.remove("hidden"); $("reqList").innerHTML = '<div class="past">مش قادر أقرأ الطلبات. اتأكد إن حسابك أدمن وإن قواعد Firestore اتنشرت (firebase deploy).</div>'; }
-      }
       function logout() { auth.signOut().then(() => location.replace("index.html")); }
 
       // ---- قائمة الطلاب (خاصة: من قاعدة البيانات للدكتور بس) ----
