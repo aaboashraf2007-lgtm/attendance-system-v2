@@ -47,7 +47,7 @@
     <script src="common.js"></script>
     <script src="monitor.js"></script>
     <script>
-      let me = null, sessionId = null, token = null, sent = false;
+      let me = null, sessionId = null, token = null, sent = false, doneSession = null;
       let posCache = null, posAt = 0, posErr = null;
       const show = (id) => ["actBox", "mainBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
       const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
@@ -69,8 +69,13 @@
         } catch (e) { return null; }
       }
       function gotScan(p) {
+        if (doneSession === p.s) { // نفس المحاضرة اتسجلت خلاص: متعيدش المحاولة وتطلع خطأ
+          sessionId = p.s; token = p.t; sent = true;
+          setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
+          return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok");
+        }
         sessionId = p.s; token = p.t; sent = false;
-        sessionStorage.setItem("scan", JSON.stringify(p));
+        sessionStorage.setItem("scan", JSON.stringify({ ...p, at: Date.now() }));
         setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
         db.collection("sessions").doc(p.s).get().then((d) => {
           if (d.exists && d.data().useLoc === false) setStatus("gpsStatus", "التحقق من الموقع مقفول في الجلسة دي", "ok");
@@ -103,8 +108,11 @@
           show("mainBox");
           $("who").innerText = `✅ رقمك الجامعي ${id} مربوط بالموبايل ده`;
           loadStats();
-          const saved = sessionStorage.getItem("scan");
-          const p = parseScan(location.href) || (saved && JSON.parse(saved));
+          let saved = null;
+          try { saved = JSON.parse(sessionStorage.getItem("scan") || "null"); } catch (e) {}
+          // مسح محفوظ قديم (مادة/محاضرة فاتت) ميتلعبش تاني: الكود صالح دقيقة بس
+          if (saved && (!saved.at || Date.now() - saved.at > 50000)) { sessionStorage.removeItem("scan"); saved = null; }
+          const p = parseScan(location.href) || saved;
           if (p) gotScan(p);
         } catch (e) { msg("bootMsg", "حصل خطأ، حدّث الصفحة", "err"); }
       }
@@ -174,7 +182,17 @@
           const sDoc = await db.collection("sessions").doc(sessionId).get();
           if (!sDoc.exists) throw "الجلسة غير موجودة";
           const s = sDoc.data();
-          if (s.status !== "open") throw "الجلسة انتهت";
+          if (s.status !== "open") { sessionStorage.removeItem("scan"); throw "الجلسة انتهت"; }
+          // متسجل في الجلسة دي قبل كده؟ دي مش غلطة، ومتحاولش تكتب فوقه (القواعد هترفض)
+          const mine = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
+          if (mine && mine.exists) {
+            doneSession = sessionId; sessionStorage.removeItem("scan");
+            return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok");
+          }
+          // جروب الجلسة لازم يكون جروب الطالب في الكشف، وإلا القواعد هترفض برسالة الكود المضللة
+          const rost = await db.collection("roster").doc(String(me.id)).get().catch(() => null);
+          if (rost && rost.exists && rost.data().group && s.group && rost.data().group !== s.group)
+            throw `الجلسة دي لجروب ${s.group} وانت في الكشف جروب ${rost.data().group}. قول للدكتور يفتح الجلسة على جروبك أو يعدّل جروبك في الكشف.`;
 
           const rec = {
             studentId: me.id,
@@ -208,14 +226,18 @@
             Object.assign(rec, { distance: dist, lat, lng });
           }
           await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).set(rec);
+          doneSession = sessionId;
           sessionStorage.removeItem("scan");
           say("🎉 تم تسجيل حضورك", "ok");
         } catch (e) {
           sent = false;
           $("submitBtn").disabled = false;
           if (typeof e === "string") return say(e, "err");
-          if (e && e.code === "permission-denied")
-            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح دقيقة) — امسح الكود اللي على شاشة الدكتور دلوقتي. ولو حضورك متسجل قبل كده مش هينفع تاني.", "err");
+          if (e && e.code === "permission-denied") {
+            const again = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
+            if (again && again.exists) { sent = true; doneSession = sessionId; return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok"); }
+            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح دقيقة) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
+          }
           say("حصل خطأ، حاول تاني", "err");
         }
       }

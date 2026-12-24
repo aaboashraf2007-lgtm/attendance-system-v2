@@ -167,7 +167,7 @@
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
-      let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false;
+      let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false, liveGen = 0;
       let lastStats = [];
       const tabId = randToken(8);
       const FV = firebase.firestore.FieldValue;
@@ -175,6 +175,48 @@
       const show = (id) =>
         ["setupBox", "liveBox"].forEach((b) => $(b).classList.toggle("hidden", b !== id));
       const msg = (id, t, cls) => { $(id).innerText = t; $(id).className = "msg " + (cls || ""); };
+
+      // ---- الطباعة في تاب جديدة: صفحة الدكتور تفضل زي ما هي ----
+      function openPrintTab() {
+        const w = window.open("", "_blank");
+        if (w) {
+          w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>جاري تجهيز التقرير…</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التقرير…</body></html>');
+          w.document.close();
+        }
+        return w;
+      }
+      function printInNewTab(html, title, preopened) {
+        const w = preopened && !preopened.closed ? preopened : openPrintTab();
+        if (!w) { // المتصفح حجب التاب: نطبع هنا كحل أخير
+          $("printArea").innerHTML = html;
+          const old = document.title; document.title = title;
+          window.print(); document.title = old;
+          $("printArea").innerHTML = "";
+          return false;
+        }
+        w.document.open();
+        w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>${title}</title><style>
+          body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000;direction:rtl;margin:24px;background:#fff}
+          h2{text-align:center;font-size:20px;margin-bottom:4px}
+          .meta{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:center;font-size:13px;margin:8px 0 14px}
+          table{width:100%;border-collapse:collapse;font-size:12px}
+          th,td{border:1px solid #333;padding:4px 6px;text-align:right}
+          th{background:#e5e7eb} tr{page-break-inside:avoid}
+          .absent td{color:#b91c1c} .total{margin-top:12px;font-size:13px;font-weight:bold}
+          .toolbar{text-align:center;margin-bottom:16px}
+          .toolbar button{background:#0B5FA5;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:15px;cursor:pointer}
+          @media print{.toolbar{display:none} body{margin:0}}
+          </style></head><body>
+          <div class="toolbar"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>
+          ${html}
+          <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},300)});<\/script>
+          </body></html>`);
+        w.document.close();
+        w.focus();
+        return true;
+      }
 
       // ---- الدخول بقى من صفحة واحدة (index) بالإيميل الحقيقي؛ هنا بنتأكد بس ----
       auth.onAuthStateChanged(async (u) => {
@@ -397,9 +439,7 @@
       function printCodes() {
         if (!students.length) return msg("rosterMsg", "مفيش طلاب", "err");
         const rows = students.map((s, i) => `<tr><td>${i + 1}</td><td>${s.name}</td><td>${s.uid}</td><td>${s.group}</td><td style="font-family:monospace;letter-spacing:2px">${s.code}</td></tr>`).join("");
-        $("printArea").innerHTML = `<h2>أكواد التفعيل (سري - للدكتور فقط)</h2><table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الجروب</th><th>الكود</th></tr></thead><tbody>${rows}</tbody></table>`;
-        window.print();
-        $("printArea").innerHTML = "";
+        printInNewTab(`<h2>أكواد التفعيل (سري - للدكتور فقط)</h2><table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الجروب</th><th>الكود</th></tr></thead><tbody>${rows}</tbody></table>`, "أكواد_التفعيل");
       }
       // فك الربط: نمسح الربطين، والطالب يربط رقمه بموبايله الجديد
       async function unbind() {
@@ -527,38 +567,46 @@
 
       // ---- الجلسة الشغالة: الدكتور بيكتب الكود الحالي كل 20 ثانية، والقواعد بتتحقق منه ----
       function openLive(id, data) {
+        stopLive(); // جلسة/مادة جديدة: اقفل تدوير ومتابعة الجلسة اللي قبلها الأول
+        const gen = ++liveGen;
+        curToken = null; prevToken = null; lastRot = 0;
         sessionId = id; session = data; attendance = {}; owner = true;
         show("liveBox");
         msg("liveWarn", "");
         $("liveTitle").innerText = `${data.subject} - جروب ${data.group} - محاضرة ${data.lecture}`;
         liveRef = db.collection("sessions").doc(id).collection("live").doc("current");
         unsub = db.collection("sessions").doc(id).collection("attendance").onSnapshot((snap) => {
+          if (gen !== liveGen) return;
           attendance = {};
           snap.forEach((d) => { const v = d.data(); attendance[d.id] = { ...v, time: tsMs(v.time) }; });
           renderList();
         });
         // لو تبويب تاني استلم الجلسة، نوقف التدوير هنا
         unsubLive = liveRef.onSnapshot((s) => {
+          if (gen !== liveGen) return;
           const v = s.data();
           if (owner && v && v.by && v.by !== tabId) {
             owner = false; clearInterval(rotId); $("qrcode").innerHTML = "";
             msg("liveWarn", "الجلسة اتفتحت في تبويب تاني. الكود هناك هو الشغال، وهنا اتوقف.", "err");
           }
         });
-        rotate(true);
-        rotId = setInterval(rotate, SLOT_MS);
+        rotate(true, gen);
+        rotId = setInterval(() => rotate(false, gen), SLOT_MS);
         timerId = setInterval(() => {
           $("timer").innerText = Math.max(0, Math.ceil((lastRot + SLOT_MS - Date.now()) / 1000));
         }, 500);
       }
-      async function rotate(first) {
-        if (!owner) return;
+      async function rotate(first, gen) {
+        if (!owner || gen !== liveGen) return;
+        const ref = liveRef, sid = sessionId;
+        const prev = first === true ? null : curToken, prev2 = first === true ? null : prevToken;
         const nxt = randToken();
         try {
-          await liveRef.set({ cur: nxt, prev: first === true ? nxt : curToken, prev2: first === true ? nxt : prevToken, at: FV.serverTimestamp(), by: tabId });
-        } catch (e) { return msg("liveWarn", "مش قادر أحدّث الكود (النت؟). الطلاب مش هيقدروا يسجلوا لحد ما يرجع.", "err"); }
+          await ref.set({ cur: nxt, prev: prev || nxt, prev2: prev2 || nxt, at: FV.serverTimestamp(), by: tabId });
+        } catch (e) { if (gen === liveGen) msg("liveWarn", "مش قادر أحدّث الكود (النت؟). الطلاب مش هيقدروا يسجلوا لحد ما يرجع.", "err"); return; }
+        if (!owner || gen !== liveGen || sid !== sessionId) return; // رد متأخر من جلسة قديمة: متبوّظش كود المادة الجديدة
         msg("liveWarn", "");
-        prevToken = first === true ? nxt : curToken; curToken = nxt; lastRot = Date.now();
+        prevToken = prev || nxt; curToken = nxt; lastRot = Date.now();
         drawQR();
       }
       function drawQR() {
@@ -568,8 +616,9 @@
         new QRCode($("qrcode"), { text: url.href, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.H });
       }
       function stopLive() {
-        owner = false; clearInterval(rotId); clearInterval(timerId);
+        liveGen++; owner = false; clearInterval(rotId); clearInterval(timerId);
         if (unsub) unsub(); if (unsubLive) unsubLive();
+        unsub = null; unsubLive = null;
       }
 
       const groupStudents = () => students.filter((s) => s.group === session.group);
@@ -651,19 +700,16 @@
         rows.forEach((r) => cnt[r.status]++);
         return { list, rows, cnt };
       }
-      function printReport(sess, att) {
+      function printReport(sess, att, preopened) {
         const { rows, cnt, list } = reportRows(sess, att);
         const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${r.name}</td><td>${r.uid}</td><td>${STATUS_AR[r.status]}</td><td>${r.time}</td><td>${r.dist === "-" ? "-" : r.dist + " متر"}</td></tr>`).join("");
-        $("printArea").innerHTML = `
+        printInNewTab(`
         <h2>كشف حضور - ${sess.subject}</h2>
         <div class="meta"><span>الجروب: ${sess.group}</span><span>المحاضرة رقم: ${sess.lecture}</span>
           <span>اليوم: ${sess.day}</span><span>التاريخ: ${sess.date}</span><span>السنة الدراسية: ${sess.year}</span></div>
         <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الحالة</th><th>وقت التسجيل</th><th>البعد عن القاعة</th></tr></thead><tbody>${trs}</tbody></table>
-        <div class="total">حاضر: ${cnt.present} | متأخر: ${cnt.late} | بعذر: ${cnt.excused} | غائب: ${cnt.absent} | العدد الكلي: ${list.length}</div>`;
-        const old = document.title;
-        document.title = `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`;
-        window.print();
-        document.title = old;
+        <div class="total">حاضر: ${cnt.present} | متأخر: ${cnt.late} | بعذر: ${cnt.excused} | غائب: ${cnt.absent} | العدد الكلي: ${list.length}</div>`,
+          `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`, preopened);
       }
       const printCurrent = () => printReport(session, attendance);
 
@@ -679,9 +725,10 @@
 
       async function endSession() {
         if (!confirm("تأكيد إنهاء الجلسة؟ الطلاب مش هيقدروا يسجلوا بعد كده.")) return;
+        const printTab = openPrintTab(); // نفتح التاب دلوقتي عشان المتصفح ميحجبهاش بعد الانتظار
         stopLive();
         await db.collection("sessions").doc(sessionId).update({ status: "closed", endedAt: Date.now() });
-        printReport(session, attendance);
+        printReport(session, attendance, printTab);
         show("setupBox");
         loadPast();
         refreshStats();
@@ -696,9 +743,10 @@
           div.className = "past";
           div.innerHTML = `<span>${s.subject ? s.subject + " - " : ""}جروب ${s.group} - محاضرة ${s.lecture} - ${s.date}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button class="pdf">PDF</button>${s.status === "open" ? ' <button class="resume">استكمال</button>' : ""} <button class="recs" title="سجلات الحضور">السجلات</button> <button class="del" title="حذف المحاضرة">حذف</button></span>`;
           div.querySelector(".pdf").onclick = async () => {
+            const printTab = openPrintTab();
             const a = {};
             (await db.collection("sessions").doc(d.id).collection("attendance").get()).forEach((x) => (a[x.id] = x.data()));
-            printReport(s, a);
+            printReport(s, a, printTab);
           };
           const r = div.querySelector(".resume");
           if (r) r.onclick = () => openLive(d.id, s);
@@ -1017,11 +1065,10 @@
       function printStats() {
         if (!lastStats.length) return msg("statMsg", "اضغط تحديث الأول", "warn");
         const trs = lastStats.map((r, i) => `<tr class="${r.pct < MIN_PCT ? "absent" : ""}"><td>${i + 1}</td><td>${r.name}</td><td>${r.uid}</td><td>${r.present}</td><td>${r.late}</td><td>${r.excused}</td><td>${r.absent}</td><td>${r.total}</td><td>${r.pct}%</td></tr>`).join("");
-        $("printArea").innerHTML = `<h2>نسب الحضور - جروب ${$("statGroup").value}</h2>
+        printInNewTab(`<h2>نسب الحضور - جروب ${$("statGroup").value}</h2>
           <div class="meta"><span>عدد المحاضرات المنتهية: ${lastStats[0].total}</span><span>حد الإنذار: ${MIN_PCT}%</span></div>
-          <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>حاضر</th><th>متأخر</th><th>بعذر</th><th>غائب</th><th>المحاضرات</th><th>النسبة</th></tr></thead><tbody>${trs}</tbody></table>`;
-        window.print();
-        $("printArea").innerHTML = "";
+          <table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>حاضر</th><th>متأخر</th><th>بعذر</th><th>غائب</th><th>المحاضرات</th><th>النسبة</th></tr></thead><tbody>${trs}</tbody></table>`,
+          `نسب_الحضور_جروب${$("statGroup").value}`);
       }
       $("statGroup").addEventListener("change", refreshStats);
     </script>

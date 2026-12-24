@@ -52,7 +52,9 @@ service cloud.firestore {
 
     // قائمة الطلاب + كود التفعيل: للدكتور بس
     match /roster/{id} {
-      allow read: if isDoctor() || isAdmin();
+      // الطالب يقرا سطره هو بس (عشان يعرف جروبه ويقارنه بجروب الجلسة)
+      allow get: if isDoctor() || isAdmin() || (signedIn() && enr(id).uid == request.auth.uid);
+      allow list: if isDoctor() || isAdmin();
       allow write: if isDoctor();
     }
 
