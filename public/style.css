@@ -49,11 +49,11 @@ label { display: block; text-align: right; color: #1D2B3A; font-size: .85rem; fo
   border-radius: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 12px;
   box-shadow: 0 6px 18px rgba(11, 95, 165, .08);
 }
-.uni-bar img { width: 52px; height: 52px; object-fit: contain; border-radius: 50%; }
-.uni-bar .uni-name { text-align: right; flex: 1; }
-.uni-bar .uni-name b { color: #084A82; font-size: 1.05rem; display: block; }
-.uni-bar .uni-name span { color: #52657A; font-size: .82rem; }
-.uni-bar nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.uni-bar img { width: 52px; height: 52px; flex: none; object-fit: contain; border-radius: 50%; }
+.uni-bar .uni-name { text-align: right; flex: 1 1 auto; min-width: 0; }
+.uni-bar .uni-name b { color: #084A82; font-size: 1.05rem; display: block; line-height: 1.3; }
+.uni-bar .uni-name span { color: #52657A; font-size: .82rem; line-height: 1.3; }
+.uni-bar nav { display: flex; gap: 8px; flex-wrap: wrap; flex: none; align-items: center; }
 .uni-bar nav a {
   color: #0B5FA5; text-decoration: none; font-weight: 700; font-size: .88rem;
   background: #E8F2FB; border-radius: 99px; padding: 7px 14px;
@@ -67,7 +67,7 @@ label { display: block; text-align: right; color: #1D2B3A; font-size: .85rem; fo
 .stat-card span { color: #52657A; font-size: .85rem; font-weight: 600; }
 .stat-card.present b { color: #067647; } .stat-card.late b { color: #b54708; }
 .stat-card.absent b { color: #b42318; }
-@media (max-width: 560px) { .stat-row { grid-template-columns: repeat(2, 1fr); } .uni-bar nav { display: none; } }
+@media (max-width: 560px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
 
 /* صفحة الدخول زي سِجِل ومنصة الجامعة */
 .login-body { justify-content: center; padding: 80px 16px 30px;
@@ -177,6 +177,24 @@ input[type="file"]::file-selector-button { background: #0B5FA5; color: #fff; bor
 [dir="ltr"] .login-field input{text-align:left}
 [dir="ltr"] .login-forgot{text-align:right}
 [dir="ltr"] input[type="file"]{text-align:left}
-@media(max-width:560px){.uni-bar nav{display:flex}.uni-bar nav a{display:none}}
+/* الهيدر على الموبايل: لوجو ثابت ما يتزنقش، واسم الجامعة سطر أو اتنين بالكتير */
+@media (max-width: 560px) {
+  body { padding: 12px; }
+  .uni-bar { padding: 8px 10px; gap: 8px; border-radius: 14px; }
+  .uni-bar img { width: 40px; height: 40px; }
+  .uni-bar .uni-name b { font-size: .92rem; line-height: 1.25; }
+  .uni-bar .uni-name span { font-size: .74rem; }
+  .uni-bar nav { gap: 0; }
+  .uni-bar nav a { display: none; }
+  .uni-bar .lang-toggle { padding: 2px; }
+  .uni-bar .lang-toggle button { padding: 4px 8px; font-size: .76rem; }
+  .card { padding: 20px 16px; }
+}
+@media (max-width: 380px) {
+  .uni-bar img { width: 34px; height: 34px; }
+  .uni-bar .uni-name b { font-size: .84rem; }
+  .uni-bar .uni-name span { display: none; }
+  .uni-bar .lang-toggle button { padding: 4px 6px; font-size: .72rem; }
+}
 
 .login-field select { font: inherit; color: #1D2B3A; cursor: pointer; }

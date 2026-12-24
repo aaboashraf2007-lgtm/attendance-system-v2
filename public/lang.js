@@ -16,6 +16,8 @@
     "تسجيل طالب": "Student check-in", "🎓 تسجيل الحضور": "🎓 Attendance Check-in",
     "كود QR بيتغيّر كل 20 ثانية": "The QR code changes every 20 seconds",
     "👨‍🏫 لوحة الدكتور": "👨‍🏫 Doctor Dashboard", "لوحة الدكتور": "Doctor Dashboard",
+    "لوحة الأدمن": "Admin Dashboard", "نظام الحضور — لوحة الأدمن": "Attendance System — Admin Dashboard",
+    "صفحة الدخول": "Sign-in page",
     "سجّل دخولك بإيميلك وكلمة المرور": "Sign in with your email and password",
     "الإيميل": "Email", "دكتور جديد؟ إنشاء حساب": "New doctor? Create an account",
     "اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.": "Enter your name, email and a password above, then press the button. The account stays inactive until the admin approves it.",
