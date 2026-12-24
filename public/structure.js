@@ -47,9 +47,12 @@ function initScopeSelects(fId, dId, cId, selected) {
   c.innerHTML = years.sort().map((y) => `<option value="${y}">دفعة ${y}</option>`).join("");
   c.value = sel.cohort;
 }
-const readScope = (fId, dId, cId) => normScope({
-  faculty: document.getElementById(fId).value,
-  department: document.getElementById(dId).value,
-  cohort: document.getElementById(cId).value,
-});
+const readScope = (fId, dId, cId) => {
+  const { faculty, department, cohort } = normScope({
+    faculty: document.getElementById(fId).value,
+    department: document.getElementById(dId).value,
+    cohort: document.getElementById(cId).value,
+  });
+  return { faculty, department, cohort };
+};
 const setScope = (fId, dId, cId, x) => initScopeSelects(fId, dId, cId, x);
