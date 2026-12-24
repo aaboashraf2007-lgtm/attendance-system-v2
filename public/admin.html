@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة الأدمن — نظام الحضور | جامعة دمنهور الأهلية</title>
+    <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
+    <link rel="stylesheet" href="style.css?v=20261224" />
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <style>
+      .admin-wrap{width:100%;max-width:980px}
+      .admin-head{display:flex;align-items:center;gap:12px;text-align:right}
+      .admin-head .grow{flex:1}.admin-head h1{margin:0}.admin-head p{color:#52657A;margin-top:4px}
+      .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+      .admin-actions .btn{width:auto;padding:10px 18px;margin:0}
+      .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media(max-width:760px){.admin-grid{grid-template-columns:1fr}.admin-head{align-items:flex-start;flex-direction:column}}
+      .person{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #DCE6F1;text-align:right}
+      .person:last-child{border-bottom:0}
+      .avatar{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E8F2FB;color:#0B5FA5;font-weight:800;font-size:18px}
+      .person .info{flex:1;min-width:0}.person b{display:block;color:#1D2B3A}
+      .person small{display:block;color:#52657A;line-height:1.6;overflow-wrap:anywhere}
+      .person .acts{display:flex;gap:6px;flex:none}
+      .mini-btn{border:0;border-radius:9px;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:.85rem}
+      .mini-btn.ok{background:#067647;color:#fff}.mini-btn.no{background:#fef3f2;color:#b42318;border:1px solid #fecdca}
+      .mini-btn:disabled{opacity:.55;cursor:not-allowed}
+      .empty{color:#52657A;padding:22px 8px;text-align:center;line-height:1.8}
+      .badge{display:inline-block;background:#FFF6E0;color:#b54708;border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:800}
+      .badge.green{background:#e6f6ec;color:#067647}
+      .searchbox{margin:4px 0 8px;text-align:right}
+      .note{background:#FFF6E0;border:1px solid #F5D48B;color:#7A4A00;border-radius:12px;padding:12px 14px;text-align:right;line-height:1.8;font-size:.9rem}
+    </style>
+  </head>
+  <body>
+    <!-- دخول الأدمن: صفحة خارجية لوحدها زي سِجِل -->
+    <div id="loginView" class="login-body" style="display:flex;flex-direction:column;align-items:center;width:100%">
+      <div class="login-card">
+        <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" /></div>
+        <h1>لوحة الأدمن<br />نظام الحضور — جامعة دمنهور الأهلية</h1>
+        <div class="login-error" id="loginError"></div>
+        <label>إيميل الأدمن</label>
+        <div class="login-field"><span>✉️</span><input id="loginEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="username" /></div>
+        <label>كلمة المرور</label>
+        <div class="login-field">
+          <span>🔒</span>
+          <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+          <button class="eye" id="eyeBtn" type="button" title="إظهار كلمة المرور">👁️</button>
+        </div>
+        <a class="login-forgot" id="forgotLink">نسيت كلمة المرور؟</a>
+        <button class="login-btn" id="loginBtn">دخول الأدمن</button>
+        <p class="login-hint">الصفحة دي للأدمن بس: موافقة على الدكاترة الجداد وإدارة حساباتهم.<br /><a href="index.html">رجوع لصفحة الدخول</a></p>
+      </div>
+    </div>
+
+    <!-- لوحة الأدمن بعد الدخول -->
+    <div id="dashView" class="admin-wrap hidden">
+      <div class="uni-bar">
+        <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" />
+        <div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام الحضور — لوحة الأدمن</span></div>
+        <nav><a href="professor.html">لوحة الدكتور</a><a href="index.html">صفحة الدخول</a></nav>
+      </div>
+
+      <div class="card">
+        <div class="admin-head">
+          <div class="grow">
+            <h1>أهلًا يا أدمن 👋</h1>
+            <p id="adminEmail"></p>
+          </div>
+          <div class="admin-actions">
+            <button class="btn btn-gray" id="refreshBtn" type="button">تحديث</button>
+            <button class="btn btn-red" id="logoutBtn" type="button">تسجيل الخروج</button>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card late"><b id="stPending">—</b><span>طلبات مستنية موافقة</span></div>
+          <div class="stat-card present"><b id="stDoctors">—</b><span>دكاترة معتمدين</span></div>
+          <div class="stat-card"><b id="stTotal">—</b><span>إجمالي الحسابات</span></div>
+          <div class="stat-card"><b id="stFaculties">—</b><span>كليات ممثلة</span></div>
+        </div>
+        <div class="msg" id="dashMsg"></div>
+        <input class="searchbox" id="searchBox" placeholder="ابحث بالاسم أو الإيميل أو الكلية…" />
+      </div>
+
+      <div class="admin-grid">
+        <div class="card" style="margin:0">
+          <h3>طلبات دكاترة جداد <span class="badge" id="reqBadge">0</span></h3>
+          <div id="reqList"><div class="empty">جاري التحميل…</div></div>
+        </div>
+        <div class="card" style="margin:0">
+          <h3>الدكاترة المعتمدين <span class="badge green" id="docBadge">0</span></h3>
+          <div id="docList"><div class="empty">جاري التحميل…</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="note">إزالة دكتور من هنا بتمنعه يدخل النظام تاني، لكن حسابه نفسه في Firebase Auth بيفضل موجود. لو عايز تمسح الحساب نهائيًا، امسحه من Firebase Console ← Authentication.</div>
+      </div>
+    </div>
+
+    <script src="firebase-config.js"></script>
+    <script>
+      var auth = null, db = null;
+      if (typeof firebase !== "undefined") {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        auth = firebase.auth(); db = firebase.firestore();
+      }
+      var $ = function (id) { return document.getElementById(id); };
+      var requests = [], doctors = [], busy = false;
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function showLogin(text, ok) {
+        var e = $("loginError"); e.textContent = text; e.classList.add("show");
+        e.style.background = ok ? "#e6f6ec" : ""; e.style.color = ok ? "#157347" : "";
+      }
+      function showDash(text, ok) {
+        var e = $("dashMsg"); e.textContent = text;
+        e.className = "msg " + (ok ? "ok" : "err");
+      }
+      function fmtDate(v) {
+        try {
+          var d = v && v.toDate ? v.toDate() : null;
+          return d ? d.toLocaleDateString("ar-EG") : "";
+        } catch (e) { return ""; }
+      }
+
+      async function checkAdmin(user) {
+        var snap = await db.collection("admins").doc(user.uid).get();
+        return snap.exists;
+      }
+
+      async function doLogin() {
+        if (busy) return;
+        if (!auth) return showLogin("حصل خطأ، جرب تاني");
+        var email = $("loginEmail").value.trim(), pass = $("loginPass").value;
+        if (!email || !pass) return showLogin("اكتب الإيميل وكلمة المرور");
+        busy = true; $("loginBtn").disabled = true;
+        try {
+          var cred = await auth.signInWithEmailAndPassword(email, pass);
+          if (!(await checkAdmin(cred.user))) {
+            await auth.signOut();
+            showLogin("الحساب ده مش أدمن. ادخل بحساب الأدمن.");
+            return;
+          }
+          openDash(cred.user);
+        } catch (e) {
+          showLogin("الإيميل أو كلمة المرور غلط");
+        } finally { busy = false; $("loginBtn").disabled = false; }
+      }
+
+      function openDash(user) {
+        $("loginView").classList.add("hidden");
+        $("dashView").classList.remove("hidden");
+        $("adminEmail").textContent = user.email || "";
+        loadAll();
+      }
+
+      async function loadAll() {
+        showDash("", true);
+        try {
+          var results = await Promise.all([
+            db.collection("doctorRequests").get(),
+            db.collection("doctors").get(),
+          ]);
+          requests = results[0].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          doctors = results[1].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          render();
+        } catch (e) {
+          showDash("مش قادر أقرأ البيانات. اتأكد إن حسابك أدمن وإن قواعد Firestore منشورة.");
+        }
+      }
+
+      function matches(p, q) {
+        if (!q) return true;
+        return ((p.name || "") + " " + (p.email || "") + " " + (p.faculty || "")).toLowerCase().indexOf(q) !== -1;
+      }
+      function personHtml(p, kind) {
+        var initial = esc((p.name || p.email || "؟").trim().charAt(0) || "؟");
+        var date = fmtDate(kind === "req" ? p.at : p.approvedAt);
+        var acts = kind === "req"
+          ? '<button class="mini-btn ok" data-act="approve" data-id="' + esc(p.id) + '">موافقة</button>' +
+            '<button class="mini-btn no" data-act="reject" data-id="' + esc(p.id) + '">رفض</button>'
+          : '<button class="mini-btn no" data-act="remove" data-id="' + esc(p.id) + '">إزالة</button>';
+        return '<div class="person"><div class="avatar">' + initial + '</div>' +
+          '<div class="info"><b>' + esc(p.name || "من غير اسم") + '</b>' +
+          '<small dir="ltr" style="text-align:right">' + esc(p.email || "") + '</small>' +
+          '<small>' + esc(p.faculty || "كلية غير مذكورة") + (date ? " — " + esc(date) : "") + '</small></div>' +
+          '<div class="acts">' + acts + '</div></div>';
+      }
+
+      function render() {
+        var q = $("searchBox").value.trim().toLowerCase();
+        var req = requests.filter(function (p) { return matches(p, q); });
+        var doc = doctors.filter(function (p) { return matches(p, q); });
+        var faculties = {};
+        requests.concat(doctors).forEach(function (p) { if (p.faculty) faculties[p.faculty] = 1; });
+        $("stPending").textContent = requests.length;
+        $("stDoctors").textContent = doctors.length;
+        $("stTotal").textContent = requests.length + doctors.length;
+        $("stFaculties").textContent = Object.keys(faculties).length;
+        $("reqBadge").textContent = requests.length;
+        $("docBadge").textContent = doctors.length;
+        $("reqList").innerHTML = req.length ? req.map(function (p) { return personHtml(p, "req"); }).join("")
+          : '<div class="empty">مفيش طلبات جديدة مستنية 🎉</div>';
+        $("docList").innerHTML = doc.length ? doc.map(function (p) { return personHtml(p, "doc"); }).join("")
+          : '<div class="empty">لسه مفيش دكاترة معتمدين</div>';
+      }
+
+      async function act(kind, id, btn) {
+        if (busy) return;
+        var p = (kind === "remove" ? doctors : requests).filter(function (x) { return x.id === id; })[0];
+        if (!p) return;
+        if (kind === "reject" && !confirm("ترفض طلب " + (p.name || p.email) + "؟")) return;
+        if (kind === "remove" && !confirm("تشيل " + (p.name || p.email) + " من الدكاترة؟ مش هيقدر يدخل النظام تاني.")) return;
+        busy = true; if (btn) btn.disabled = true;
+        try {
+          if (kind === "approve") {
+            var b = db.batch();
+            b.set(db.collection("doctors").doc(id), {
+              email: p.email || "", name: p.name || "", faculty: p.faculty || "",
+              approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+            b.delete(db.collection("doctorRequests").doc(id));
+            await b.commit();
+            showDash("اتوافق على " + (p.name || p.email) + " ✅", true);
+          } else if (kind === "reject") {
+            await db.collection("doctorRequests").doc(id).delete();
+            showDash("اترفض الطلب", true);
+          } else {
+            await db.collection("doctors").doc(id).delete();
+            showDash("اتشال الدكتور من النظام", true);
+          }
+          await loadAll();
+        } catch (e) {
+          showDash(kind === "remove"
+            ? "الإزالة ما تمتش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد."
+            : "حصل خطأ، جرب تاني");
+        } finally { busy = false; if (btn) btn.disabled = false; }
+      }
+
+      document.addEventListener("click", function (e) {
+        var btn = e.target.closest ? e.target.closest("[data-act]") : null;
+        if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
+      });
+      $("loginBtn").onclick = doLogin;
+      $("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+      $("eyeBtn").onclick = function () {
+        var p = $("loginPass"); p.type = p.type === "password" ? "text" : "password";
+      };
+      $("forgotLink").onclick = async function () {
+        var email = $("loginEmail").value.trim();
+        if (!email) return showLogin("اكتب إيميل الأدمن فوق الأول");
+        try { await auth.sendPasswordResetEmail(email); } catch (e) {}
+        showLogin("لو الإيميل مسجّل، هيوصله لينك تغيير كلمة المرور.", true);
+      };
+      $("refreshBtn").onclick = loadAll;
+      $("searchBox").addEventListener("input", render);
+      $("logoutBtn").onclick = async function () {
+        await auth.signOut();
+        $("dashView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+      };
+
+      // لو الأدمن مسجّل دخول أصلًا، افتح اللوحة على طول
+      if (auth) auth.onAuthStateChanged(async function (user) {
+        if (!user) return;
+        try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
+      });
+    </script>
+  </body>
+</html>

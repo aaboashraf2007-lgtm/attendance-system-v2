@@ -27,9 +27,10 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if signedIn() && request.auth.uid == u
         && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.resource.data.keys().hasOnly(['email','name','at'])
+        && request.resource.data.keys().hasOnly(['email','name','at','faculty'])
         && request.resource.data.email is string && request.resource.data.email.size() <= 100
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.get('faculty', '') is string && request.resource.data.get('faculty', '').size() <= 100
         && request.resource.data.at == request.time;
       allow update: if false;
       allow delete: if isAdmin();
@@ -39,7 +40,14 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin()
         && exists(/databases/$(database)/documents/doctorRequests/$(u));
-      allow update, delete: if false;
+      allow update: if false;
+      // الأدمن يقدر يشيل دكتور من النظام من صفحة admin.html
+      allow delete: if isAdmin();
+    }
+
+    // سِجِل: حفظ بيانات الأرشيف (تجريبي، يتقفل على حسابات الشؤون قبل الاستخدام الحقيقي)
+    match /sijil/{id} {
+      allow read, write: if signedIn();
     }
 
     // قائمة الطلاب + كود التفعيل: للدكتور بس
