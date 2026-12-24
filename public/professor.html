@@ -120,7 +120,7 @@
         <p class="sub" id="liveTitle"></p>
         <div class="msg err" id="liveWarn"></div>
         <div id="qrcode"></div>
-        <div class="timer-box">الكود بيتغير كل <span id="timer">10</span> ثانية</div>
+        <div class="timer-box">كود QR بيتغيّر كل 20 ثانية — فاضل <span id="timer">20</span> ثانية</div>
         <h3 style="margin-top: 18px">فك ربط موبايل طالب</h3>
         <p class="sub" style="margin-bottom:10px">لو طالب واقف معاه مشكلة الربط، اكتب أو اختار رقمه الجامعي وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p>
         <div class="row">
@@ -387,7 +387,7 @@
         const t = String(text || "").replace(/^\uFEFF/, "").trim();
         if (!t) return out;
         if (t[0] === "[") {
-          JSON.parse(t).forEach((x) => out.push({ name: x.name || "", uid: String(x.uid || x.id || ""), group: x.group || "A" }));
+          JSON.parse(t).forEach((x) => out.push({ name: x.name || "", uid: String(x.uid || x.id || ""), group: /^[A-Ha-h]$/.test(String(x.group || "A").trim()) ? String(x.group || "A").trim().toUpperCase() : String(x.group || "A").trim() }));
           return out;
         }
         t.split(/\r?\n/).forEach((line) => {
@@ -395,8 +395,8 @@
           const parts = line.split(/\s*[,\t;]\s*/).map((s) => s.trim()).filter((s) => s !== "");
           const uid = parts.find((p) => /^\d{4,12}$/.test(p));
           if (!uid) return; // سطر عناوين أو مش فيه رقم جامعي
-          const grp = parts.find((p) => /^[ABab]$/.test(p));
-          const name = parts.filter((p) => p !== uid && p !== grp).sort((a, b) => b.length - a.length)[0] || "";
+          const grp = (parts.find((p) => /^[A-Ha-h]$/.test(p)) || "").toUpperCase() || undefined;
+          const name = parts.filter((p) => p !== uid && p.toUpperCase() !== grp).sort((a, b) => b.length - a.length)[0] || "";
           if (name) out.push({ name, uid, group: grp || "" });
         });
         return out;
@@ -669,12 +669,12 @@
           if (a && a.device && devCount[a.device] > 1) flags.push("🔁 نفس الجهاز");
           const radius = (session && session.radius) || 200;
           const dist = a && typeof a.distance === "number" ? Math.round(a.distance) : null;
-          if (dist !== null && dist > radius) flags.push("📍 بعيد عن القاعة");
+          if (dist !== null && session && session.useLoc !== false && dist > radius) flags.push("📍 بعيد عن القاعة");
           return `<div class="item ${a ? "in" : ""}">
             <span>${s.uid}. ${s.name}</span>
             <span class="t" style="display:flex;gap:6px;align-items:center">
               <small>${a ? fmtTime(tsMs(a.time)) : ""}</small>
-              ${dist !== null ? `<small class="${dist > radius ? "err" : "ok"}">📍 ${dist} متر</small>` : a && !a.manual ? `<small class="warn">📍 بدون موقع</small>` : ""}
+              ${dist !== null && session && session.useLoc !== false ? `<small class="${dist > radius ? "err" : "ok"}">📍 ${dist} متر</small>` : a && !a.manual && session && session.useLoc !== false ? `<small class="warn">📍 بدون موقع</small>` : ""}
               ${flags.length ? `<small class="warn">${flags.join(" · ")}</small>` : ""}
               ${a ? `<button class="delmini" title="حذف سجل الحضور" onclick="delLiveRecord(${s.id})">حذف</button>` : ""}
               <select class="mini ${st}" onchange="setStatus(${s.id}, this.value)">

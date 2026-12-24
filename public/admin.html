@@ -37,6 +37,7 @@
     <!-- دخول الأدمن: صفحة خارجية لوحدها زي سِجِل -->
     <div id="loginView" class="login-body" style="display:flex;flex-direction:column;align-items:center;width:100%">
       <div class="login-card">
+        <div class="login-lang"></div>
         <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" /></div>
         <h1>لوحة الأدمن<br />نظام الحضور — جامعة دمنهور الأهلية</h1>
         <div class="login-error" id="loginError"></div>
@@ -406,5 +407,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
+      <script src="lang.js"></script>
   </body>
 </html>
