@@ -148,6 +148,11 @@
       <section class="panel">
         <h2>كشف الطلاب <span class="badge green" id="rosterBadge">0</span></h2>
         <p class="hint">اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <div style="flex:1;min-width:160px"><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
+          <div style="flex:1;min-width:160px"><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
+          <div style="flex:1;min-width:120px"><label for="importCohort">الدفعة</label><select id="importCohort"></select></div>
+        </div>
         <div class="roster-import">
           <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" aria-label="ملف كشف الطلاب" />
           <button class="btn" id="importRosterBtn" type="button" disabled>استيراد الطلاب من الملف</button>
@@ -193,6 +198,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
+    <script src="structure.js?v=20261224h"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script>
       var auth = null, db = null;
@@ -201,6 +207,7 @@
         auth = firebase.auth(); db = firebase.firestore();
       }
       var $ = function (id) { return document.getElementById(id); };
+      initScopeSelects("importFaculty","importDepartment","importCohort");
       var requests = [], doctors = [], admins = [], busy = false, currentUser = null;
 
       function esc(s) {
@@ -439,7 +446,7 @@
         if (!t) return out;
         if (t[0] === "[") {
           JSON.parse(t).forEach(function (x) {
-            out.push({ name: x.name || "", uid: String(x.uid || x.id || ""),
+            out.push({ name: x.name || "", uid: String(x.uid || x.id || ""), faculty: x.faculty, department: x.department, cohort: x.cohort,
               group: /^[A-Ha-h]$/.test(String(x.group || "A").trim())
                 ? String(x.group || "A").trim().toUpperCase()
                 : String(x.group || "A").trim() });
@@ -509,12 +516,12 @@
             if (!name || !/^\d{4,12}$/.test(uid) || group.length > 20) { bad++; return; }
             if (have[uid]) { dup++; return; }
             have[uid] = true;
-            add.push({ uid: uid, name: name.slice(0, 80), group: group });
+            add.push(Object.assign({ uid: uid, name: name.slice(0, 80), group: group }, normScope(Object.assign({}, readScope("importFaculty","importDepartment","importCohort"), x, {group: group}))));
           });
           for (var i = 0; i < add.length; i += 400) {
             var b = db.batch();
             add.slice(i, i + 400).forEach(function (x) {
-              b.set(db.collection("roster").doc(x.uid), { name: x.name, group: x.group });
+              b.set(db.collection("roster").doc(x.uid), { name: x.name, group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort });
             });
             await b.commit();
           }
@@ -544,7 +551,7 @@
         });
         sel.innerHTML = list.length ? list.map(function (x) {
           return '<option data-no-i18n value="' + esc(x.uid) + '">' + esc(x.uid) + " - " +
-            esc(x.name || "من غير اسم") + (x.group ? " (جروب " + esc(x.group) + ")" : "") + "</option>";
+            esc(x.name || "من غير اسم") + " (" + esc(scopeLabel(x)) + ")" + "</option>";
         }).join("") : '<option value="">مفيش طلاب في الكشف</option>';
         if (list.some(function (x) { return x.uid === cur; })) sel.value = cur;
         $("unbindStudentBtn").disabled = !list.length;
@@ -774,6 +781,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261224g"></script>
+      <script src="lang.js?v=20261224h"></script>
   </body>
 </html>

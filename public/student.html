@@ -50,7 +50,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="common.js?v=20261224c"></script>
+    <script src="structure.js?v=20261224h"></script>
+    <script src="common.js?v=20261224h"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
@@ -221,8 +222,8 @@
           }
           // جروب الجلسة لازم يكون جروب الطالب في الكشف، وإلا القواعد هترفض برسالة الكود المضللة
           const rost = await db.collection("roster").doc(String(me.id)).get().catch(() => null);
-          if (rost && rost.exists && rost.data().group && s.group && rost.data().group !== s.group)
-            throw `الجلسة دي لجروب ${s.group} وانت في الكشف جروب ${rost.data().group}. قول للدكتور يفتح الجلسة على جروبك أو يعدّل جروبك في الكشف.`;
+          if (rost && rost.exists && !sameScope(rost.data(), s))
+            throw `الجلسة دي لـ ${scopeLabel(s)} وانت في الكشف ${scopeLabel(rost.data())}. قول للدكتور يفتح الجلسة على دفعتك وجروبك أو يعدّل بياناتك في الكشف.`;
 
           const rec = {
             studentId: me.id,
@@ -258,7 +259,7 @@
           await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).set(rec);
           doneSession = sessionId;
           sessionStorage.removeItem("scan");
-          say(`🎉 تم تسجيل حضورك في ${s.subject || "المحاضرة"} - جروب ${s.group || ""} الساعة ${fmtTime(Date.now())}`, "ok");
+          say(`🎉 تم تسجيل حضورك في ${s.subject || "المحاضرة"} - ${scopeLabel(s)} الساعة ${fmtTime(Date.now())}`, "ok");
         } catch (e) {
           sent = false;
           $("submitBtn").disabled = false;
@@ -276,6 +277,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20261224c"></script>
+      <script src="lang.js?v=20261224h"></script>
   </body>
 </html>

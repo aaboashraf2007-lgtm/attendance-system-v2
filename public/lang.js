@@ -23,7 +23,7 @@
     "اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.": "Enter your name, email and a password above, then press the button. The account stays inactive until the admin approves it.",
     "الاسم الكامل": "Full name", "إرسال طلب حساب دكتور": "Send doctor account request",
     "املأ بياناتك هنا واضغط إرسال الطلب. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.": "Fill in your details here and send the request. The account stays inactive until the admin approves it.",
-    "الكلية": "Faculty", "اختار الكلية": "Choose your faculty",
+    "الكلية": "Faculty", "القسم": "Department", "الدفعة": "Cohort", "حوسبة وصناعة البرمجيات": "Computing and Software Industry", "التحاليل البيولوجية والكيميائية التطبيقية": "Applied Biological and Chemical Analysis", "الذكاء الاصطناعي والروبوتات": "AI and Robotics", "الأمن السيبراني والأدلة الجنائية": "Cybersecurity and Forensics", "الطب البيطري": "Veterinary Medicine", "علوم التمريض": "Nursing Sciences", "المحاسبة والتمويل": "Accounting and Finance", "نظم معلومات الأعمال": "Business Information Systems", "الصيدلة": "Pharmacy", "اختار الكلية": "Choose your faculty",
     "كلية الطب البيطري": "Faculty of Veterinary Medicine", "كلية التمريض": "Faculty of Nursing",
     "كلية العلوم": "Faculty of Science", "كلية الحاسبات والمعلومات والذكاء الاصطناعي": "Faculty of Computers, Information and AI",
     "كلية الأعمال": "Faculty of Business", "كلية الصيدلة": "Faculty of Pharmacy",
