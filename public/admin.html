@@ -31,6 +31,9 @@
       .badge{display:inline-block;background:#FFF6E0;color:#b54708;border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:800}
       .badge.green{background:#e6f6ec;color:#067647}
       .searchbox{margin:4px 0 8px;text-align:right}
+      .admin-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;text-align:right}
+      .admin-add .grow{flex:1;min-width:220px}
+      .admin-add .btn{width:auto;padding:12px 22px;margin:0}
       .note{background:#FFF6E0;border:1px solid #F5D48B;color:#7A4A00;border-radius:12px;padding:12px 14px;text-align:right;line-height:1.8;font-size:.9rem}
     </style>
   </head>
@@ -97,6 +100,20 @@
       </div>
 
       <div class="card">
+        <h3>إدارة الأدمن 👑 <span class="badge green" id="adminBadge">0</span></h3>
+        <p class="empty" style="padding:4px 0;text-align:right">ضيف أدمن تاني بإيميله عشان تسلّم المشروع للكلية من غير ما ترجع لحد. الأدمن الجديد يعمل حساب بنفس الإيميل من صفحة الدخول (دكتور جديد)، وبعدين يدخل من صفحة الأدمن دي على طول. لو عنده حساب أصلًا، يدخل على طول.</p>
+        <div class="admin-add">
+          <div class="grow">
+            <label for="newAdminEmail">إيميل الأدمن الجديد</label>
+            <input id="newAdminEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="off" />
+          </div>
+          <button class="btn" id="addAdminBtn" type="button">إضافة أدمن</button>
+        </div>
+        <div id="adminList"><div class="empty">جاري التحميل…</div></div>
+        <p class="note">الأدمن له صلاحيات كاملة: يوافق على الدكاترة ويشيلهم، وينزّل النسخ الاحتياطية، ويضيف أو يشيل أدمن تاني. متضيفش غير حد موثوق. مش هتقدر تشيل نفسك ولا آخر أدمن، عشان النظام ميفضلش من غير أدمن.</p>
+      </div>
+
+      <div class="card">
         <h3>النسخ الاحتياطي وصحة النظام 🛡️</h3>
         <p class="empty" style="padding:4px 0;text-align:right" id="healthLine">جاري فحص النظام…</p>
         <p class="note">النسخة الاحتياطية فيها بيانات حساسة (كشف الطلاب وربط الموبايلات وبيانات سِجِل). احفظها في مكان آمن ومتشاركهاش.</p>
@@ -126,7 +143,7 @@
         auth = firebase.auth(); db = firebase.firestore();
       }
       var $ = function (id) { return document.getElementById(id); };
-      var requests = [], doctors = [], busy = false;
+      var requests = [], doctors = [], admins = [], busy = false, currentUser = null;
 
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -193,10 +210,11 @@
       }
 
       function openDash(user) {
+        currentUser = user;
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
         $("adminEmail").textContent = user.email || "";
-        loadAll(); loadHealth();
+        loadAll(); loadAdmins(); loadHealth();
       }
 
       async function loadAll() {
@@ -208,7 +226,7 @@
           ]);
           requests = results[0].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
           doctors = results[1].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-          render();
+          render(); renderAdmins();
         } catch (e) {
           showDash(errText(e));
           $("reqList").innerHTML = '<div class="empty">البيانات ما اتحملتش، اضغط «تحديث».</div>';
@@ -252,6 +270,79 @@
           : '<div class="empty">لسه مفيش دكاترة معتمدين</div>';
       }
 
+      /* ===== إدارة الأدمن: إضافة بالإيميل وإزالة (مش نفسك ولا آخر أدمن) ===== */
+      function isSelfAdmin(a) {
+        return !!currentUser && (a.id === currentUser.uid ||
+          (currentUser.email && (a.id === currentUser.email || a.email === currentUser.email)));
+      }
+      function adminLabel(a) {
+        if (a.email) return a.email;
+        if (a.id.indexOf("@") !== -1) return a.id;
+        var known = doctors.concat(requests).filter(function (x) { return x.id === a.id; })[0];
+        return known && known.email ? known.email : "أدمن أساسي";
+      }
+      function renderAdmins() {
+        $("adminBadge").textContent = admins.length;
+        $("adminList").innerHTML = admins.length ? admins.map(function (a) {
+          var self = isSelfAdmin(a), last = admins.length <= 1;
+          var date = fmtDate(a.addedAt);
+          var sub = (self ? "ده انت" : "أدمن") + (a.addedBy ? " — ضافه " + a.addedBy : "") + (date ? " — " + date : "");
+          return '<div class="person"><div class="avatar">' + esc((adminLabel(a) || "؟").charAt(0)) + '</div>' +
+            '<div class="info"><b dir="ltr" style="text-align:right">' + esc(adminLabel(a)) + '</b>' +
+            '<small>' + esc(sub) + '</small></div>' +
+            '<div class="acts"><button class="mini-btn no" data-admin-remove="' + esc(a.id) + '"' +
+            (self || last ? ' disabled title="' + (self ? "مش هتقدر تشيل نفسك" : "ده آخر أدمن") + '"' : "") +
+            '>إزالة</button></div></div>';
+        }).join("") : '<div class="empty">لسه مفيش أدمن ظاهرين</div>';
+      }
+      async function loadAdmins() {
+        try {
+          var snap = await db.collection("admins").get();
+          admins = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          renderAdmins();
+        } catch (e) {
+          $("adminList").innerHTML = '<div class="empty">قائمة الأدمن لسه مش متاحة (قواعد Firestore الجديدة ما اتنشرتش).</div>';
+        }
+      }
+      async function addAdmin() {
+        if (busy) return;
+        var email = $("newAdminEmail").value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+          return showDash("اكتب إيميل صحيح للأدمن الجديد");
+        if (admins.some(function (a) { return a.id === email || a.email === email; }))
+          return showDash("الإيميل ده أدمن أصلًا");
+        if (!confirm("تضيف " + email + " أدمن بصلاحيات كاملة؟ هيقدر يوافق على الدكاترة ويشيلهم وينزّل النسخ الاحتياطية ويضيف أو يشيل أدمن تاني.")) return;
+        busy = true; $("addAdminBtn").disabled = true;
+        try {
+          await db.collection("admins").doc(email).set({
+            email: email,
+            addedBy: (currentUser && currentUser.email) || "",
+            addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          $("newAdminEmail").value = "";
+          showDash("اتضاف " + email + " أدمن ✅ يعمل حساب بنفس الإيميل من صفحة الدخول (دكتور جديد) لو لسه معندوش حساب، وبعدين يدخل من صفحة الأدمن.", true);
+          await loadAdmins();
+        } catch (e) {
+          showDash("إضافة الأدمن ما تمتش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد.");
+        } finally { busy = false; $("addAdminBtn").disabled = false; }
+      }
+      async function removeAdmin(id, btn) {
+        if (busy) return;
+        var a = admins.filter(function (x) { return x.id === id; })[0];
+        if (!a) return;
+        if (isSelfAdmin(a)) return showDash("مش هتقدر تشيل نفسك. خلي أدمن تاني يشيلك بعد ما تتأكد إنه دخل.");
+        if (admins.length <= 1) return showDash("ده آخر أدمن، مش هيتشال عشان النظام ميفضلش من غير أدمن.");
+        if (!confirm("تشيل " + adminLabel(a) + " من الأدمن؟ هيفقد صلاحيات الأدمن على طول.")) return;
+        busy = true; if (btn) btn.disabled = true;
+        try {
+          await db.collection("admins").doc(id).delete();
+          showDash("اتشال الأدمن", true);
+          await loadAdmins();
+        } catch (e) {
+          showDash("إزالة الأدمن ما تمتش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد.");
+        } finally { busy = false; if (btn) btn.disabled = false; }
+      }
+
       async function act(kind, id, btn) {
         if (busy) return;
         var p = (kind === "remove" ? doctors : requests).filter(function (x) { return x.id === id; })[0];
@@ -285,7 +376,7 @@
       }
 
       /* ===== النسخ الاحتياطي وصحة النظام ومراقبة الأخطاء ===== */
-      var BACKUP_COLS = ["doctors", "doctorRequests", "roster", "enrollments", "uids", "stats", "sessions", "sijil"];
+      var BACKUP_COLS = ["admins", "doctors", "doctorRequests", "roster", "enrollments", "uids", "stats", "sessions", "sijil"];
       function plain(v) {
         if (v && v.toDate) return v.toDate().toISOString();
         if (Array.isArray(v)) return v.map(plain);
@@ -303,8 +394,13 @@
       async function fetchAll() {
         var out = {};
         for (var i = 0; i < BACKUP_COLS.length; i++) {
-          var snap = await db.collection(BACKUP_COLS[i]).get();
-          out[BACKUP_COLS[i]] = snap.docs.map(function (d) { return Object.assign({ id: d.id }, plain(d.data())); });
+          try {
+            var snap = await db.collection(BACKUP_COLS[i]).get();
+            out[BACKUP_COLS[i]] = snap.docs.map(function (d) { return Object.assign({ id: d.id }, plain(d.data())); });
+          } catch (e) {
+            if (BACKUP_COLS[i] !== "admins") throw e; // قبل نشر قواعد الأدمن
+            out[BACKUP_COLS[i]] = [];
+          }
         }
         // حضور كل جلسة (من غير أكواد QR الحية)
         out.attendance = [];
@@ -373,6 +469,7 @@
         try {
           var t0 = Date.now();
           var counts = await Promise.all(BACKUP_COLS.map(async function (c) {
+            try {
             var col = db.collection(c);
             if (col.count) { // عدّ تجميعي من السيرفر بدل قراءة كل المستندات
               var agg = await col.count().get();
@@ -380,6 +477,7 @@
             }
             var snap = await col.get();
             return c + ": " + snap.size;
+            } catch (e) { return c + ": —"; }
           }));
           $("healthLine").textContent = "النظام شغال ✅ الرد في " + (Date.now() - t0) + " مللي ثانية — " + counts.join("، ");
         } catch (e) {
@@ -413,9 +511,13 @@
       }
 
       document.addEventListener("click", function (e) {
+        var rm = e.target.closest ? e.target.closest("[data-admin-remove]") : null;
+        if (rm) return removeAdmin(rm.getAttribute("data-admin-remove"), rm);
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
         if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
       });
+      $("addAdminBtn").onclick = addAdmin;
+      $("newAdminEmail").addEventListener("keydown", function (e) { if (e.key === "Enter") addAdmin(); });
       $("loginBtn").onclick = doLogin;
       $("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
       $("eyeBtn").onclick = function () {
@@ -429,7 +531,7 @@
         try { await auth.sendPasswordResetEmail(email); } catch (e) {}
         showLogin("لو الإيميل مسجّل، هيوصله لينك تغيير كلمة المرور.", true);
       };
-      $("refreshBtn").onclick = function () { loadAll(); loadHealth(); };
+      $("refreshBtn").onclick = function () { loadAll(); loadAdmins(); loadHealth(); };
       $("backupJsonBtn").onclick = backupJson;
       $("backupCsvBtn").onclick = backupCsv;
       $("healthBtn").onclick = loadHealth;

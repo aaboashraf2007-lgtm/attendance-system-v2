@@ -24,10 +24,26 @@ service cloud.firestore {
     function rost(id) { return get(/databases/$(database)/documents/roster/$(id)).data; }
     function live(sid) { return get(/databases/$(database)/documents/sessions/$(sid)/live/current).data; }
 
-    // الأدمن: بيتعمل من الـ console بس
+    // الأدمن: الأدمن الحالي يضيف أدمن تاني بالإيميل من صفحة admin.html
+    // (عشان تسليم المشروع للكلية من غير الرجوع لصاحب المشروع)، ويشيل غيره
     match /admins/{u} {
-      allow get: if signedIn() && (request.auth.uid == u || request.auth.token.email == u);
-      allow list, write: if false;
+      allow get: if isAdmin() || (signedIn() && (request.auth.uid == u || request.auth.token.email == u));
+      allow list: if isAdmin();
+      // الإضافة بالإيميل بس: المستند اسمه الإيميل نفسه، والأدمن الجديد
+      // يعمل حساب بنفس الإيميل وبعدين يدخل صفحة الأدمن
+      allow create: if isAdmin()
+        && u == request.resource.data.email
+        && request.resource.data.keys().hasOnly(['email','addedBy','addedAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 100
+        && request.resource.data.email.matches('[^@\\s]+@[^@\\s]+\\.[^@\\s]+')
+        && request.resource.data.addedBy == request.auth.token.email
+        && request.resource.data.addedAt == request.time;
+      allow update: if false;
+      // محدش يشيل نفسه (وبالتالي آخر أدمن مبيتشالش)
+      allow delete: if isAdmin()
+        && request.auth.uid != u
+        && request.auth.token.email != u;
     }
     // الدكتور الجديد بيطلب حساب، والأدمن بس بيوافق (بيعمل doctors/{uid})
     match /doctorRequests/{u} {
