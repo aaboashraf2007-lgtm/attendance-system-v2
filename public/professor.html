@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20261224c" />
+    <link rel="stylesheet" href="style.css?v=20261224i" />
   </head>
   <body>
     <div class="card">
@@ -23,11 +23,11 @@
           <a href="#sessionSection">جلسة جديدة</a><a href="#rosterSection">الكشف</a>
           <a href="#pastSection">المحاضرات السابقة</a><a href="#dangerSection">الحذف</a>
         </nav>
-        <div id="sessionSection"></div>
-        <p class="sub">حدد بيانات المحاضرة ثم ابدأ الجلسة. التحقق من الموقع (GPS) اختياري: لو شغّلته، حدد مكان القاعة من موقعك الحالي وانت واقف فيها، والطالب لازم يكون جوه النطاق عشان يسجل. ولو سيبته مقفول، الطالب هيسجل بالكود بس.</p>
+        <section class="prof-section prof-main" id="sessionSection" aria-labelledby="sessionTitle">
+          <div class="prof-section-head"><span class="prof-step">1</span><div><h3 id="sessionTitle">جلسة جديدة</h3><p>حدد بيانات المحاضرة، وبعدين دوس «ابدأ الجلسة».</p></div></div>
         <label for="subject">المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
         <label for="year">السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
-        <div class="row">
+        <div class="row scope-row">
           <div><label for="sessFaculty">الكلية</label><select id="sessFaculty"></select></div>
           <div><label for="sessDepartment">القسم</label><select id="sessDepartment"></select></div>
           <div><label for="sessCohort">الدفعة</label><select id="sessCohort"></select></div>
@@ -45,18 +45,20 @@
             <label for="radius">نطاق القاعة (متر)</label><input type="number" id="radius" min="10" max="500" value="200" />
           </div>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="useLoc" style="width:auto" onchange="$('locBox').classList.toggle('hidden', !this.checked);$('radBox').classList.toggle('hidden', !this.checked)" /> التحقق من الموقع (GPS) جوا القاعة (اختياري)</label>
-        <div id="locBox" class="hidden">
+        <label class="gps-option"><input type="checkbox" id="useLoc" onchange="$('locBox').classList.toggle('hidden', !this.checked);$('radBox').classList.toggle('hidden', !this.checked)" /> التحقق من الموقع (GPS) جوا القاعة (اختياري)</label>
+        <div id="locBox" class="inner-box hidden">
         <label for="hallLL">إحداثيات القاعة</label>
         <input id="hallLL" placeholder="مثال: 30.04440, 31.23570" dir="ltr" />
         <button type="button" class="btn btn-gray" onclick="useMyLocation()">📍 استخدم موقعي الحالي كمكان القاعة</button><div class="msg" id="locMsg"></div><p class="sub" style="margin-top:-6px">اقف جوا القاعة ودوس الزر، أو سيب الإحداثيات فاضية وهناخد موقعك الحالي عند بدء الجلسة. الطالب لازم يسجل من جوه النطاق ده (الافتراضي 200 متر). لو موبايله مش لاقي موقع، سجّله انت يدوي من الجلسة.</p>
         </div>
         <button class="btn btn-green" id="startBtn" onclick="startSession()">ابدأ الجلسة</button>
         <div class="msg" id="setupMsg" aria-live="polite"></div>
+        </section>
 
-        <h3 id="rosterSection" style="margin-top: 22px">الطلاب</h3>
-        <p class="sub" id="rosterInfo"></p>
-        <div class="row">
+        <section class="prof-section" id="rosterSection" aria-labelledby="addStudentTitle">
+          <div class="prof-section-head"><span class="prof-step">2</span><div><h3 id="addStudentTitle">إضافة طالب واحد</h3><p>لإضافة طالب جديد للكشف يدويًا.</p></div></div>
+        <p class="sub roster-count" id="rosterInfo"></p>
+        <div class="row scope-row">
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
           <div><label for="addDepartment">القسم</label><select id="addDepartment"></select></div>
           <div><label for="addCohort">الدفعة</label><select id="addCohort"></select></div>
@@ -74,22 +76,30 @@
         <p class="sub" style="margin-top:-6px">لو مش عارف الرقم الجامعي، سيبه فاضي وهيتحط رقم داخلي مؤقت، وتقدر تحطه بعدين من (تعديل بيانات طالب).</p>
         <button class="btn btn-green" id="addStudentBtn" onclick="addStudent()">إضافة الطالب للكشف</button>
         <div class="msg" id="addMsg" aria-live="polite"></div>
+        </section>
 
-        <h3 style="margin-top: 22px">استيراد كشف كامل من ملف</h3>
-        <p class="sub" style="margin-bottom:10px">اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
-        <div class="row">
+        <section class="prof-section" aria-labelledby="importTitle">
+          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والدفعة، وبعدين ارفع ملف طلابهم.</p></div></div>
+        <p class="sub">ملف الكشف JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
+        <div class="row scope-row">
           <div><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
           <div><label for="importCohort">الدفعة</label><select id="importCohort"></select></div>
         </div>
-        <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" />
-        <button class="btn btn-gray" id="importFileBtn" disabled onclick="importRosterFile()">استيراد الطلاب من الملف</button>
+        <div class="inner-box file-box">
+          <label for="rosterFile">ملف الكشف</label>
+          <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" />
+          <button class="btn btn-gray" id="importFileBtn" disabled onclick="importRosterFile()">استيراد الطلاب من الملف</button>
+        </div>
         <div class="msg" id="rosterMsg" aria-live="polite"></div>
+        </section>
 
-        <h3 style="margin-top: 22px">تعديل أو حذف طالب</h3>
-        <p class="sub" style="margin-bottom:10px">غيّر الاسم أو الرقم الجامعي أو الجروب. لو غيّرت الرقم، حضور الطالب بينتقل مع الرقم الجديد، وموبايله بيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.</p>
+        <section class="prof-section" aria-labelledby="editStudentTitle">
+          <div class="prof-section-head"><span class="prof-step">4</span><div><h3 id="editStudentTitle">تعديل أو حذف طالب</h3><p>اختار الطالب الأول، وبعدين عدّل بياناته أو احذفه.</p></div></div>
+        <p class="sub">لو غيّرت الرقم الجامعي، حضور الطالب بينتقل مع الرقم الجديد، وموبايله بيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.</p>
+        <label for="editStudentSel">الطالب</label>
         <select id="editStudentSel" onchange="fillStudentForm()"></select>
-        <div class="row">
+        <div class="row scope-row">
           <div><label for="editFaculty">الكلية</label><select id="editFaculty"></select></div>
           <div><label for="editDepartment">القسم</label><select id="editDepartment"></select></div>
           <div><label for="editCohort">الدفعة</label><select id="editCohort"></select></div>
@@ -110,18 +120,24 @@
           <button class="btn btn-red" id="deleteStudentBtn" onclick="deleteStudent()">حذف الطالب من الكشف</button>
         </div>
         <div class="msg" id="editMsg" aria-live="polite"></div>
+        </section>
 
 
-        <h3 style="margin-top: 22px">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3>
+        <section class="prof-section" aria-labelledby="unbindTitle">
+          <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
+        <label for="unbindSel">الطالب</label>
         <select id="unbindSel"></select>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
         <div class="msg" id="unbindMsg" aria-live="polite"></div>
+        </section>
 
-        <h3 id="pastSection" style="margin-top: 22px">المحاضرات السابقة</h3>
+        <section class="prof-section" id="pastSection" aria-labelledby="pastTitle">
+          <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>تقارير وسجلات المحاضرات اللي خلصت.</p></div></div>
         <div class="list" id="pastList"></div>
         <div class="msg" id="pastMsg" aria-live="polite"></div>
+        </section>
 
-        <details class="danger" id="dangerSection">
+        <details class="danger prof-section danger-section" id="dangerSection">
         <summary>مسح وبدء من جديد</summary>
         <p class="sub" style="margin:10px 0">الحذف نهائي ومفيش رجوع. كل زرار بيطلب منك تكتب كلمة التأكيد الأول.</p>
         <button class="btn btn-red" onclick="clearAllSessions()">مسح كل المحاضرات وسجلات الحضور</button>
@@ -134,12 +150,14 @@
       </section>
 
       <section id="liveBox" class="hidden">
+        <section class="prof-section prof-main live-qr" aria-labelledby="liveTitle">
         <p class="sub" id="liveTitle"></p>
         <div class="msg err" id="liveWarn"></div>
         <div id="qrcode"></div>
         <div class="timer-box">كود QR بيتغيّر كل 20 ثانية — فاضل <span id="timer">20</span> ثانية</div>
-        <h3 style="margin-top: 18px">فك ربط موبايل طالب</h3>
-        <p class="sub" style="margin-bottom:10px">لو طالب واقف معاه مشكلة الربط، اكتب أو اختار رقمه الجامعي وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p>
+        </section>
+        <section class="prof-section" aria-labelledby="liveUnbindTitle">
+          <div class="prof-section-head"><span class="prof-step">!</span><div><h3 id="liveUnbindTitle">فك ربط موبايل طالب</h3><p>لو طالب واقف معاه مشكلة الربط، اكتب أو اختار رقمه الجامعي وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p></div></div>
         <div class="row">
           <div style="flex:2">
             <input id="liveUnbindUid" list="liveUnbindList" placeholder="الرقم الجامعي" dir="ltr" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" />
@@ -151,6 +169,9 @@
           </div>
         </div>
         <div class="msg" id="liveUnbindMsg" aria-live="polite"></div>
+        </section>
+        <section class="prof-section" aria-labelledby="liveListTitle">
+          <div class="prof-section-head"><span class="prof-step">✓</span><div><h3 id="liveListTitle">حضور المحاضرة</h3><p>الطلاب اللي سجلوا واللي لسه ما سجلوش.</p></div></div>
         <div class="counter" id="counter" aria-live="polite"></div>
         <div class="list" id="studentsList"></div>
         <div class="btns">
@@ -158,6 +179,7 @@
           <button class="btn btn-gray" onclick="csvCurrent()">CSV</button>
           <button class="btn btn-red" id="endSessionBtn" onclick="endSession()">إنهاء الجلسة</button>
         </div>
+        </section>
       </section>
     </div>
 
@@ -1245,6 +1267,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20261224h"></script>
+      <script src="lang.js?v=20261224i"></script>
   </body>
 </html>
