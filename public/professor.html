@@ -376,7 +376,8 @@
         }
         t.split(/\r?\n/).forEach((line) => {
           if (!line.trim()) return;
-          const parts = line.split(/\s*[,\t;]\s*/).map((s) => s.trim()).filter((s) => s !== "");
+          // بنفك صيغة النص الإجباري ="123" اللي بنصدّر بيها الرقم الجامعي لإكسل
+          const parts = line.split(/\s*[,\t;]\s*/).map((s) => s.trim().replace(/^="(\d+)"$/, "$1").replace(/^'(\d+)$/, "$1")).filter((s) => s !== "");
           const uid = parts.find((p) => /^\d{4,12}$/.test(p));
           if (!uid) return; // سطر عناوين أو مش فيه رقم جامعي
           const grp = (parts.find((p) => /^[A-Ha-h]$/.test(p)) || "").toUpperCase() || undefined;

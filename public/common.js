@@ -82,6 +82,9 @@ function effStatus(a, startMs) {
 function csvDownload(filename, rows) {
   const esc = (v) => {
     const s = v === null || v === undefined ? "" : String(v);
+    // الرقم الجامعي الطويل بيظهر في إكسل بصيغة علمية (2.51E+08) لو اتكتب كرقم،
+    // فبنكتبه كنص إجباري ="..." عشان يظهر كامل ويحافظ على أي صفر في الأول.
+    if (typeof v === "string" && /^\d{4,}$/.test(s)) return '="' + s + '"';
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const body = rows.map((r) => r.map(esc).join(",")).join("\r\n");
