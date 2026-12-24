@@ -95,10 +95,24 @@
       </div>
 
       <div class="card">
+        <h3>النسخ الاحتياطي وصحة النظام 🛡️</h3>
+        <p class="empty" style="padding:4px 0;text-align:right" id="healthLine">جاري فحص النظام…</p>
+        <div class="admin-actions">
+          <button class="btn" id="backupJsonBtn" type="button">تنزيل نسخة احتياطية كاملة (JSON)</button>
+          <button class="btn btn-gray" id="backupCsvBtn" type="button">تنزيل الحضور (CSV)</button>
+          <button class="btn btn-gray" id="healthBtn" type="button">فحص الصحة</button>
+        </div>
+        <p class="empty" style="padding:8px 0 0;text-align:right" id="lastBackup"></p>
+        <h3 style="margin-top:18px">آخر أخطاء وصلت من المتصفحات <span class="badge" id="errBadge">0</span></h3>
+        <div id="errList"><div class="empty">جاري التحميل…</div></div>
+        <div class="admin-actions" style="margin-top:10px">
+          <button class="btn btn-gray" id="clearErrBtn" type="button">مسح سجل الأخطاء</button>
+        </div>
       </div>
     </div>
 
     <script src="firebase-config.js"></script>
+    <script src="monitor.js"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -156,7 +170,7 @@
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
         $("adminEmail").textContent = user.email || "";
-        loadAll();
+        loadAll(); loadHealth();
       }
 
       async function loadAll() {
@@ -242,6 +256,123 @@
         } finally { busy = false; if (btn) btn.disabled = false; }
       }
 
+      /* ===== النسخ الاحتياطي وصحة النظام ومراقبة الأخطاء ===== */
+      var BACKUP_COLS = ["doctors", "doctorRequests", "roster", "enrollments", "uids", "stats", "sessions", "sijil"];
+      function plain(v) {
+        if (v && v.toDate) return v.toDate().toISOString();
+        if (Array.isArray(v)) return v.map(plain);
+        if (v && typeof v === "object") {
+          var o = {}; Object.keys(v).forEach(function (k) { o[k] = plain(v[k]); }); return o;
+        }
+        return v;
+      }
+      function download(name, text, type) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: type }));
+        a.download = name; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      }
+      async function fetchAll() {
+        var out = {};
+        for (var i = 0; i < BACKUP_COLS.length; i++) {
+          var snap = await db.collection(BACKUP_COLS[i]).get();
+          out[BACKUP_COLS[i]] = snap.docs.map(function (d) { return Object.assign({ id: d.id }, plain(d.data())); });
+        }
+        // حضور كل جلسة (من غير أكواد QR الحية)
+        out.attendance = [];
+        for (var j = 0; j < out.sessions.length; j++) {
+          var s = out.sessions[j];
+          var att = await db.collection("sessions").doc(s.id).collection("attendance").get();
+          att.docs.forEach(function (d) {
+            out.attendance.push(Object.assign({ sessionId: s.id, id: d.id }, plain(d.data())));
+          });
+        }
+        return out;
+      }
+      async function backupJson() {
+        if (busy) return; busy = true; $("backupJsonBtn").disabled = true;
+        try {
+          var data = await fetchAll();
+          var stamp = new Date().toISOString().slice(0, 10);
+          download("attendance-backup-" + stamp + ".json",
+            JSON.stringify({ exportedAt: new Date().toISOString(), data: data }, null, 2),
+            "application/json");
+          try { localStorage.setItem("att_last_backup", new Date().toISOString()); } catch (e) {}
+          showLastBackup();
+          showDash("اتنزلت النسخة الاحتياطية ✅ احفظها في مكان آمن", true);
+        } catch (e) {
+          showDash("النسخ الاحتياطي ما تمش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد.");
+        } finally { busy = false; $("backupJsonBtn").disabled = false; }
+      }
+      async function backupCsv() {
+        if (busy) return; busy = true; $("backupCsvBtn").disabled = true;
+        try {
+          var data = await fetchAll();
+          var names = {}; data.roster.forEach(function (r) { names[r.id] = r.name || ""; });
+          var sess = {}; data.sessions.forEach(function (s) { sess[s.id] = s; });
+          var esc = function (v) {
+            var t = v == null ? "" : String(v);
+            return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+          };
+          var rows = [["الرقم الجامعي", "الاسم", "المادة", "الجروب", "رقم المحاضرة", "الحالة", "الوقت", "المسافة بالمتر"]];
+          data.attendance.forEach(function (a) {
+            var s = sess[a.sessionId] || {};
+            rows.push([a.id, names[a.id] || "", s.subject || "", s.group || "", s.lecture || "",
+              a.status || "", a.time || "", a.distance == null ? "" : Math.round(a.distance)]);
+          });
+          download("attendance-" + new Date().toISOString().slice(0, 10) + ".csv",
+            "\uFEFF" + rows.map(function (r) { return r.map(esc).join(","); }).join("\r\n"),
+            "text/csv;charset=utf-8;");
+          showDash("اتنزل ملف الحضور ✅", true);
+        } catch (e) {
+          showDash("تنزيل الحضور ما تمش. غالبًا قواعد Firestore لسه ما اتنشرتش بالتعديل الجديد.");
+        } finally { busy = false; $("backupCsvBtn").disabled = false; }
+      }
+      function showLastBackup() {
+        var v = null;
+        try { v = localStorage.getItem("att_last_backup"); } catch (e) {}
+        $("lastBackup").textContent = v
+          ? "آخر نسخة احتياطية من الجهاز ده: " + new Date(v).toLocaleString("ar-EG")
+          : "لسه ما اتعملتش نسخة احتياطية من الجهاز ده.";
+      }
+      async function loadHealth() {
+        showLastBackup();
+        try {
+          var t0 = Date.now();
+          var counts = await Promise.all(BACKUP_COLS.map(function (c) {
+            return db.collection(c).get().then(function (s) { return c + ": " + s.size; });
+          }));
+          $("healthLine").textContent = "النظام شغال ✅ الرد في " + (Date.now() - t0) + " مللي ثانية — " + counts.join("، ");
+        } catch (e) {
+          $("healthLine").textContent = "⚠️ مش قادر أوصل لقاعدة البيانات. اتأكد من النت وإن قواعد Firestore منشورة.";
+        }
+        try {
+          var snap = await db.collection("clientErrors").orderBy("at", "desc").limit(20).get();
+          $("errBadge").textContent = snap.size;
+          $("errList").innerHTML = snap.size ? snap.docs.map(function (d) {
+            var e = d.data();
+            var when = e.at && e.at.toDate ? e.at.toDate().toLocaleString("ar-EG") : "";
+            return '<div class="person"><div class="info"><b>' + esc(e.message || "") + '</b>' +
+              '<small>' + esc(e.page || "") + (when ? " — " + esc(when) : "") + '</small></div></div>';
+          }).join("") : '<div class="empty">مفيش أخطاء مسجلة 🎉</div>';
+        } catch (e) {
+          $("errList").innerHTML = '<div class="empty">سجل الأخطاء لسه مش متاح (القواعد الجديدة ما اتنشرتش).</div>';
+        }
+      }
+      async function clearErrors() {
+        if (busy || !confirm("تمسح سجل الأخطاء كله؟")) return;
+        busy = true;
+        try {
+          var snap = await db.collection("clientErrors").limit(400).get();
+          var b = db.batch();
+          snap.docs.forEach(function (d) { b.delete(d.ref); });
+          await b.commit();
+          showDash("اتمسح سجل الأخطاء", true);
+          await loadHealth();
+        } catch (e) { showDash("المسح ما تمش، جرب تاني"); }
+        finally { busy = false; }
+      }
+
       document.addEventListener("click", function (e) {
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
         if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
@@ -257,7 +388,11 @@
         try { await auth.sendPasswordResetEmail(email); } catch (e) {}
         showLogin("لو الإيميل مسجّل، هيوصله لينك تغيير كلمة المرور.", true);
       };
-      $("refreshBtn").onclick = loadAll;
+      $("refreshBtn").onclick = function () { loadAll(); loadHealth(); };
+      $("backupJsonBtn").onclick = backupJson;
+      $("backupCsvBtn").onclick = backupCsv;
+      $("healthBtn").onclick = loadHealth;
+      $("clearErrBtn").onclick = clearErrors;
       $("searchBox").addEventListener("input", render);
       $("logoutBtn").onclick = async function () {
         await auth.signOut();
