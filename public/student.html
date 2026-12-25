@@ -50,7 +50,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261224k"></script>
+    <script src="structure.js?v=20261225a"></script>
     <script src="common.js?v=20261224h"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script>
@@ -223,7 +223,7 @@
           // جروب الجلسة لازم يكون جروب الطالب في الكشف، وإلا القواعد هترفض برسالة الكود المضللة
           const rost = await db.collection("roster").doc(String(me.id)).get().catch(() => null);
           if (rost && rost.exists && !sameScope(rost.data(), s))
-            throw `الجلسة دي لـ ${scopeLabel(s)} وانت في الكشف ${scopeLabel(rost.data())}. قول للدكتور يفتح الجلسة على دفعتك وجروبك أو يعدّل بياناتك في الكشف.`;
+            throw `الجلسة دي لـ ${scopeLabel(s)} وانت في الكشف ${scopeLabel(rost.data())}. قول للدكتور يفتح الجلسة على سنتك وجروبك أو يعدّل بياناتك في الكشف.`;
 
           const rec = {
             studentId: me.id,
@@ -277,6 +277,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20261224h"></script>
+      <script src="lang.js?v=20261225a"></script>
   </body>
 </html>

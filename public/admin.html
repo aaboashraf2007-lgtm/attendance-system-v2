@@ -151,7 +151,7 @@
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:160px"><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div style="flex:1;min-width:160px"><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
-          <div style="flex:1;min-width:120px"><label for="importCohort">الدفعة</label><select id="importCohort"></select></div>
+          <div style="flex:1;min-width:120px"><label for="importCohort">السنة</label><select id="importCohort"></select></div>
         </div>
         <div class="roster-import">
           <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" aria-label="ملف كشف الطلاب" />
@@ -198,7 +198,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261224k"></script>
+    <script src="structure.js?v=20261225a"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script>
       var auth = null, db = null;
@@ -781,6 +781,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261224h"></script>
+      <script src="lang.js?v=20261225a"></script>
   </body>
 </html>

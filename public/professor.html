@@ -26,11 +26,10 @@
         <section class="prof-section prof-main" id="sessionSection" aria-labelledby="sessionTitle">
           <div class="prof-section-head"><span class="prof-step">1</span><div><h3 id="sessionTitle">جلسة جديدة</h3><p>حدد بيانات المحاضرة، وبعدين دوس «ابدأ الجلسة».</p></div></div>
         <label for="subject">المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
-        <label for="year">السنة الدراسية (اختياري)</label><input id="year" placeholder="مثال: الفرقة الثانية - 2026/2027" />
         <div class="row scope-row">
           <div><label for="sessFaculty">الكلية</label><select id="sessFaculty"></select></div>
           <div><label for="sessDepartment">القسم</label><select id="sessDepartment"></select></div>
-          <div><label for="sessCohort">الدفعة</label><select id="sessCohort"></select></div>
+          <div><label for="sessCohort">السنة</label><select id="sessCohort"></select></div>
         </div>
 
         <div class="row">
@@ -61,7 +60,7 @@
         <div class="row scope-row">
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
           <div><label for="addDepartment">القسم</label><select id="addDepartment"></select></div>
-          <div><label for="addCohort">الدفعة</label><select id="addCohort"></select></div>
+          <div><label for="addCohort">السنة</label><select id="addCohort"></select></div>
         </div>
         <label for="addName">اسم الطالب (مطلوب)</label><input id="addName" placeholder="مثال: أحمد محمود سيد" />
         <div class="row">
@@ -79,12 +78,12 @@
         </section>
 
         <section class="prof-section" aria-labelledby="importTitle">
-          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والدفعة، وبعدين ارفع ملف طلابهم.</p></div></div>
+          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلابهم.</p></div></div>
         <p class="sub">ملف الكشف JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
         <div class="row scope-row">
           <div><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
-          <div><label for="importCohort">الدفعة</label><select id="importCohort"></select></div>
+          <div><label for="importCohort">السنة</label><select id="importCohort"></select></div>
         </div>
         <div class="inner-box file-box">
           <label for="rosterFile">ملف الكشف</label>
@@ -102,7 +101,7 @@
         <div class="row scope-row">
           <div><label for="editFaculty">الكلية</label><select id="editFaculty"></select></div>
           <div><label for="editDepartment">القسم</label><select id="editDepartment"></select></div>
-          <div><label for="editCohort">الدفعة</label><select id="editCohort"></select></div>
+          <div><label for="editCohort">السنة</label><select id="editCohort"></select></div>
         </div>
 
         <label for="editName">اسم الطالب</label><input id="editName" />
@@ -228,7 +227,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224k"></script>
-    <script src="structure.js?v=20261224k"></script>
+    <script src="structure.js?v=20261225a"></script>
     <script src="common.js?v=20261224k"></script>
     <script src="monitor.js?v=20261224k"></script>
     <script>
@@ -244,8 +243,8 @@
       }
       const tabId = randToken(8);
       ["sess","add","import","edit"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
-      // اختيار الدفعة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
-      // أو ضغط اللوجو، بدل ما يرجع لدفعة 2025 كل مرة. قسم التعديل بس
+      // اختيار السنة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
+      // أو ضغط اللوجو، بدل ما يرجع للسنة الافتراضية كل مرة. قسم التعديل بس
       // بيتبع الطالب المختار، فمش بيتحفظ.
       ["sess","add","import"].forEach((p) => {
         const key = "att_scope_" + p;
@@ -749,7 +748,7 @@
         }
         const now = new Date();
         const data = {
-          subject, year: $("year").value.trim(), ...scope,
+          subject, year: `${yearLabel(scope.cohort)} - ${academicYearStart()}/${academicYearStart() + 1}`, ...scope,
           lecture: +$("lecture").value, useLoc,
           date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
           day: DAYS[now.getDay()], status: "open", createdAt: FV.serverTimestamp(),
@@ -939,7 +938,7 @@
         const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td><td>${en ? STATUS_EN[r.status] : STATUS_AR[r.status]}</td><td>${escHtml(r.time)}</td><td>${r.dist === "-" ? "-" : Math.round(r.dist) + (en ? " m" : " متر")}</td></tr>`).join("");
         printInNewTab(`
         <h2>${en ? "Attendance sheet" : "كشف حضور"} - ${escHtml(sess.subject || "")}</h2>
-        <div class="meta"><span>${escHtml(normScope(sess).faculty)}</span><span>${escHtml(normScope(sess).department)}</span><span>${en ? "Cohort" : "دفعة"} ${normScope(sess).cohort}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(sess.group || "")}</span><span>${en ? "Lecture" : "المحاضرة رقم"}: ${escHtml(sess.lecture ?? "")}</span>
+        <div class="meta"><span>${escHtml(normScope(sess).faculty)}</span><span>${escHtml(normScope(sess).department)}</span><span>${escHtml(yearLabel(normScope(sess).cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(sess.group || "")}</span><span>${en ? "Lecture" : "المحاضرة رقم"}: ${escHtml(sess.lecture ?? "")}</span>
           <span>${en ? "Day" : "اليوم"}: ${escHtml(sess.day || "")}</span><span>${en ? "Date" : "التاريخ"}: ${escHtml(sess.date || "")}</span><span>${en ? "Academic year" : "السنة الدراسية"}: ${escHtml(sess.year || "")}</span></div>
         <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th><th>${en ? "Status" : "الحالة"}</th><th>${en ? "Check-in time" : "وقت التسجيل"}</th><th>${en ? "Distance from hall" : "البعد عن القاعة"}</th></tr></thead><tbody>${trs}</tbody></table>
         <div class="total">${en ? "Present" : "حاضر"}: ${cnt.present} | ${en ? "Late" : "متأخر"}: ${cnt.late} | ${en ? "Excused" : "بعذر"}: ${cnt.excused} | ${en ? "Absent" : "غائب"}: ${cnt.absent} | ${en ? "Total" : "العدد الكلي"}: ${rows.length}</div>`,
@@ -948,9 +947,9 @@
       function csvReport(sess, att) {
         const en = attLang() === "en";
         const { rows } = reportRows(sess, att);
-        const data = [en ? ["#", "University ID", "Name", "Faculty", "Department", "Cohort", "Group", "Status", "Check-in time", "Distance (m)"]
-                         : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "الدفعة", "الجروب", "الحالة", "وقت التسجيل", "المسافة (متر)"]];
-        rows.forEach((r) => data.push([r.i, r.uid, r.name, normScope(sess).faculty, normScope(sess).department, normScope(sess).cohort, sess.group, en ? STATUS_EN[r.status] : STATUS_AR[r.status], r.time, r.dist]));
+        const data = [en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Group", "Status", "Check-in time", "Distance (m)"]
+                         : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الجروب", "الحالة", "وقت التسجيل", "المسافة (متر)"]];
+        rows.forEach((r) => data.push([r.i, r.uid, r.name, normScope(sess).faculty, normScope(sess).department, yearLabel(normScope(sess).cohort, en), sess.group, en ? STATUS_EN[r.status] : STATUS_AR[r.status], r.time, r.dist]));
         data.push([]);
         data.push(en ? ["Subject", sess.subject, "Lecture", sess.lecture, "Date", sess.date]
                      : ["المادة", sess.subject, "المحاضرة", sess.lecture, "التاريخ", sess.date]);
@@ -1320,6 +1319,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20261224k"></script>
+      <script src="lang.js?v=20261225a"></script>
   </body>
 </html>
