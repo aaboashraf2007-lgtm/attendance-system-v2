@@ -30,13 +30,18 @@ const scopeLabel = (x) => {
 function initScopeSelects(fId, dId, cId, selected) {
   const f = document.getElementById(fId), d = document.getElementById(dId), c = document.getElementById(cId);
   if (!f || !d || !c) return;
-  const sel = normScope(selected || {});
-  f.innerHTML = Object.keys(UNI_STRUCTURE).map((x) => `<option>${x}</option>`).join("");
+  // إعادة التهيئة من غير اختيار جديد ما ترجعش الدكتور لدفعة 2025:
+  // بنحتفظ بالكلية والقسم والدفعة اللي هو مختارهم دلوقتي.
+  const current = f.value ? { faculty: f.value, department: d.value, cohort: c.value } : null;
+  const sel = normScope(selected || current || {});
+  // value صريحة: ترجمة English بتغيّر النص الظاهر بس، والقيمة العربية
+  // اللي بتتحفظ وتتقارن في Firestore تفضل ثابتة.
+  f.innerHTML = Object.keys(UNI_STRUCTURE).map((x) => `<option value="${x}">${x}</option>`).join("");
   f.value = UNI_STRUCTURE[sel.faculty] ? sel.faculty : DEFAULT_FACULTY;
   const fillDept = () => {
     const depts = UNI_STRUCTURE[f.value] || [];
     const cur = d.value;
-    d.innerHTML = depts.map((x) => `<option>${x}</option>`).join("");
+    d.innerHTML = depts.map((x) => `<option value="${x}">${x}</option>`).join("");
     d.value = depts.includes(cur) ? cur : (depts.includes(sel.department) ? sel.department : depts[0]);
   };
   f.onchange = fillDept;

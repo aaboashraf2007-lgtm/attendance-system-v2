@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20261224i" />
+    <link rel="stylesheet" href="style.css?v=20261224k" />
   </head>
   <body>
     <div class="card">
@@ -201,25 +201,36 @@
       </div>
     </div>
 
+    <noscript><div class="msg err">فعّل JavaScript في المتصفح عشان لوحة الدكتور تشتغل.</div></noscript>
     <script>
-      // لو أي ملف خارجي علّق، الصفحة تفضل باينة وبيظهر سبب التأخير بدل شاشة بيضاء.
-      window.__profBootTimer = setTimeout(function () {
+      // الريلود ما يرجعش لمكان قديم في صفحة طويلة واللوحة لسه مخفية،
+      // فتبان فاضية. بنبدأ من فوق دايمًا.
+      try { history.scrollRestoration = "manual"; } catch (e) {}
+      window.scrollTo(0, 0);
+      // أي خطأ قبل ما اللوحة تظهر يبان برسالة وزرار إعادة تحميل،
+      // بدل شاشة فاضية أو "جاري التحميل" على طول.
+      window.__profBootFailed = function () {
         var b = document.getElementById("bootBox"), r = document.getElementById("bootReload");
         if (b && !b.classList.contains("hidden")) {
-          b.textContent = "التحميل أخد وقت طويل. اتأكد من النت ودوس إعادة تحميل.";
+          b.textContent = "اللوحة ما اتحمّلتش كاملة. دوس إعادة تحميل، ولو فضلت كده اتأكد من النت.";
           b.className = "msg err";
           if (r) r.classList.remove("hidden");
         }
-      }, 12000);
+      };
+      window.addEventListener("error", function (e) {
+        if (e.target && e.target.tagName && e.target.tagName !== "SCRIPT") return; // صورة لوجو مثلًا
+        window.__profBootFailed();
+      }, true);
+      window.__profBootTimer = setTimeout(window.__profBootFailed, 8000);
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261224j"></script>
-    <script src="common.js?v=20261224h"></script>
-    <script src="monitor.js?v=20261224c"></script>
+    <script src="firebase-config.js?v=20261224k"></script>
+    <script src="structure.js?v=20261224k"></script>
+    <script src="common.js?v=20261224k"></script>
+    <script src="monitor.js?v=20261224k"></script>
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
@@ -233,6 +244,21 @@
       }
       const tabId = randToken(8);
       ["sess","add","import","edit"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
+      // اختيار الدفعة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
+      // أو ضغط اللوجو، بدل ما يرجع لدفعة 2025 كل مرة. قسم التعديل بس
+      // بيتبع الطالب المختار، فمش بيتحفظ.
+      ["sess","add","import"].forEach((p) => {
+        const key = "att_scope_" + p;
+        try {
+          const saved = JSON.parse(localStorage.getItem(key) || "null");
+          if (saved) setScope(p+"Faculty", p+"Department", p+"Cohort", saved);
+        } catch (e) {}
+        ["Faculty","Department","Cohort"].forEach((part) => {
+          $(p+part).addEventListener("change", () => {
+            try { localStorage.setItem(key, JSON.stringify(readScope(p+"Faculty", p+"Department", p+"Cohort"))); } catch (e) {}
+          });
+        });
+      });
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
@@ -279,10 +305,25 @@
           <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},300)});<\/script>
           </body></html>`;
         const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
-        w.location.href = url;
+        try { w.location.href = url; } catch (e) { /* هنرجع للطباعة هنا تحت */ }
         setTimeout(() => URL.revokeObjectURL(url), 60000);
         try { w.focus(); } catch (e) {}
-        try { w.opener = null; } catch (e) {} // فصل التابين: الطباعة ما تعلّقش صفحة الدكتور
+        // فصل التابين بعد ما التنقّل يبدأ فعلًا: فصلها في نفس اللحظة كان
+        // ممكن يلغي فتح التقرير في بعض المتصفحات وتفضل تاب التحميل.
+        setTimeout(() => { try { w.opener = null; } catch (e) {} }, 1000);
+        // لو التاب ما راحتش للتقرير (حجب/رفض Blob)، نطبع هنا بدل ما
+        // الزرار يبان مش شغال أو التاب تفضل على "جاري تجهيز التقرير".
+        setTimeout(() => {
+          let ok = false;
+          try { ok = !w.closed && String(w.location.href).startsWith("blob:"); } catch (e) { ok = true; }
+          if (!ok) {
+            try { w.close(); } catch (e) {}
+            $("printArea").innerHTML = html;
+            const old = document.title; document.title = title;
+            window.print(); document.title = old;
+            $("printArea").innerHTML = "";
+          }
+        }, 700);
         return true;
       }
 
@@ -879,6 +920,14 @@
           const st = effStatus(a, sm);
           return { i: i + 1, uid: s.uid, name: s.name, status: st, time: a ? fmtTime(tsMs(a.time)) : "-", dist: a && a.distance >= 0 ? a.distance : "-" };
         });
+        // محاضرة سابقة: اللي سجّل فعلًا يظهر في التقرير حتى لو اتشال من
+        // الكشف أو اتغيّرت دفعته بعدها، فالـ PDF ما يطلعش فاضي.
+        const inList = new Set(list.map((s) => String(s.id)));
+        Object.keys(att || {}).filter((id) => !inList.has(String(id))).sort((a, b) => +a - +b).forEach((id) => {
+          const a = att[id], st = students.find((x) => String(x.id) === String(id));
+          rows.push({ i: rows.length + 1, uid: st ? st.uid : id, name: st ? st.name : `طالب رقم ${id}`,
+            status: effStatus(a, sm), time: a ? fmtTime(tsMs(a.time)) : "-", dist: a && a.distance >= 0 ? a.distance : "-" });
+        });
         const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
         rows.forEach((r) => cnt[r.status]++);
         return { list, rows, cnt };
@@ -893,7 +942,7 @@
         <div class="meta"><span>${escHtml(normScope(sess).faculty)}</span><span>${escHtml(normScope(sess).department)}</span><span>${en ? "Cohort" : "دفعة"} ${normScope(sess).cohort}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(sess.group || "")}</span><span>${en ? "Lecture" : "المحاضرة رقم"}: ${escHtml(sess.lecture ?? "")}</span>
           <span>${en ? "Day" : "اليوم"}: ${escHtml(sess.day || "")}</span><span>${en ? "Date" : "التاريخ"}: ${escHtml(sess.date || "")}</span><span>${en ? "Academic year" : "السنة الدراسية"}: ${escHtml(sess.year || "")}</span></div>
         <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th><th>${en ? "Status" : "الحالة"}</th><th>${en ? "Check-in time" : "وقت التسجيل"}</th><th>${en ? "Distance from hall" : "البعد عن القاعة"}</th></tr></thead><tbody>${trs}</tbody></table>
-        <div class="total">${en ? "Present" : "حاضر"}: ${cnt.present} | ${en ? "Late" : "متأخر"}: ${cnt.late} | ${en ? "Excused" : "بعذر"}: ${cnt.excused} | ${en ? "Absent" : "غائب"}: ${cnt.absent} | ${en ? "Total" : "العدد الكلي"}: ${list.length}</div>`,
+        <div class="total">${en ? "Present" : "حاضر"}: ${cnt.present} | ${en ? "Late" : "متأخر"}: ${cnt.late} | ${en ? "Excused" : "بعذر"}: ${cnt.excused} | ${en ? "Absent" : "غائب"}: ${cnt.absent} | ${en ? "Total" : "العدد الكلي"}: ${rows.length}</div>`,
           `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`, preopened);
       }
       function csvReport(sess, att) {
@@ -945,16 +994,20 @@
           const s = d.data();
           const div = document.createElement("div");
           div.className = "past";
-          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}${escHtml(scopeLabel(s))} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button class="pdf">PDF</button> <button class="csv">CSV</button>${s.status === "open" ? ' <button class="resume">استكمال</button>' : ""} <button class="recs" title="سجلات الحضور">السجلات</button> <button class="del" title="حذف المحاضرة">حذف</button></span>`;
+          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}${escHtml(scopeLabel(s))} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button type="button" class="pdf">PDF</button> <button type="button" class="csv">CSV</button>${s.status === "open" ? ' <button type="button" class="resume">استكمال</button>' : ""} <button type="button" class="recs" title="سجلات الحضور">السجلات</button> <button type="button" class="del" title="حذف المحاضرة">حذف</button></span>`;
           const fetchAtt = async () => {
             const a = {};
             (await db.collection("sessions").doc(d.id).collection("attendance").get()).forEach((x) => (a[x.id] = x.data()));
             return a;
           };
-          div.querySelector(".pdf").onclick = async () => {
+          div.querySelector(".pdf").onclick = async (ev) => {
+            const btn = ev.currentTarget;
+            if (btn.disabled) return;
+            btn.disabled = true; btn.innerText = "جاري…";
             const printTab = openPrintTab();
-            try { printReport(s, await fetchAtt(), printTab); }
+            try { printReport(s, await fetchAtt(), printTab); msg("pastMsg", "التقرير اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok"); }
             catch (e) { if (printTab && !printTab.closed) printTab.close(); msg("pastMsg", "التقرير ما اتجهزش (النت؟). جرب تاني.", "err"); }
+            finally { btn.disabled = false; btn.innerText = "PDF"; }
           };
           div.querySelector(".csv").onclick = async () => {
             try { csvReport(s, await fetchAtt()); }
@@ -1267,6 +1320,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20261224i"></script>
+      <script src="lang.js?v=20261224k"></script>
   </body>
 </html>
