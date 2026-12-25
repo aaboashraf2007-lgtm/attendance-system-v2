@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20261224c" />
+    <link rel="stylesheet" href="style.css?v=20261225c" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -90,6 +90,7 @@
           <span>🔒</span>
           <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
           <button class="eye" id="eyeBtn" type="button" title="إظهار كلمة المرور" aria-label="إظهار كلمة المرور" aria-pressed="false">👁️</button>
+          <span id="passkeySlot"></span>
         </div>
         <a class="login-forgot" id="forgotLink" href="#">نسيت كلمة المرور؟</a>
         <button class="login-btn" id="loginBtn">دخول الأدمن</button>
@@ -200,6 +201,7 @@
     <script src="firebase-config.js?v=20261224c"></script>
     <script src="structure.js?v=20261225a"></script>
     <script src="monitor.js?v=20261224c"></script>
+    <script src="passkey.js?v=20261225c"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -251,26 +253,35 @@
         return "مش قادر أقرأ البيانات" + (code ? " (" + code + ")" : "") + ". جرب تحديث الصفحة.";
       }
 
-      async function doLogin() {
-        if (busy) return;
-        if (!auth) return showLogin("حصل خطأ، جرب تاني");
-        var email = $("loginEmail").value.trim(), pass = $("loginPass").value;
-        if (!email || !pass) return showLogin("اكتب الإيميل وكلمة المرور");
+      function doLogin() {
+        return doLoginWith($("loginEmail").value.trim(), $("loginPass").value, false);
+      }
+      // pass = null يعني الدخول بالبصمة على جلسة موجودة أصلًا
+      async function doLoginWith(email, pass, fromPasskey) {
+        if (busy) return false;
+        if (!auth) { showLogin("حصل خطأ، جرب تاني"); return false; }
+        if (!email || (pass !== null && !pass)) { showLogin("اكتب الإيميل وكلمة المرور"); return false; }
         busy = true; $("loginBtn").disabled = true;
         try {
-          var cred = await auth.signInWithEmailAndPassword(email, pass);
+          var cred = pass === null ? { user: auth.currentUser }
+            : await auth.signInWithEmailAndPassword(email, pass);
+          if (!cred.user) { showLogin("جلستك خلصت. ادخل بكلمة المرور مرة واحدة."); return false; }
           if (!(await checkAdmin(cred.user))) {
             await auth.signOut();
             showLogin("الحساب ده مش أدمن. ادخل بحساب الأدمن.");
-            return;
+            return false;
           }
+          if (!fromPasskey && pass && window.AttPasskey)
+            await AttPasskey.afterPasswordLogin(email, pass);
           openDash(cred.user);
+          return true;
         } catch (e) {
           showLogin(e && e.code === "auth/network-request-failed"
             ? "مفيش اتصال بالإنترنت. اتأكد من النت وجرب تاني."
             : e && String(e.code || "").indexOf("permission-denied") !== -1
               ? "السيرفر رفض التحقق من الأدمن. اتأكد إن قواعد Firestore الأخيرة منشورة."
               : "الإيميل أو كلمة المرور غلط");
+          return false;
         } finally { busy = false; $("loginBtn").disabled = false; }
       }
 
@@ -775,12 +786,14 @@
         $("loginView").classList.remove("hidden");
       };
 
+      if (window.AttPasskey) AttPasskey.init({ auth: auth, loginWith: doLoginWith, showMsg: showLogin });
+
       // لو الأدمن مسجّل دخول أصلًا، افتح اللوحة على طول
       if (auth) auth.onAuthStateChanged(async function (user) {
         if (!user) return;
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261225a"></script>
+      <script src="lang.js?v=20261225b"></script>
   </body>
 </html>

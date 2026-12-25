@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20261224c" />
+    <link rel="stylesheet" href="style.css?v=20261225c" />
   </head>
   <body class="login-body">
     <!-- صفحة الدخول الواحدة: الإيميل وكلمة المرور الحقيقيين (Firebase) بشكل منصة الجامعة -->
@@ -24,6 +24,7 @@
         <span>🔒</span>
         <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
         <button class="eye" id="eyeBtn" type="button" title="إظهار كلمة المرور" aria-label="إظهار كلمة المرور" aria-pressed="false">👁️</button>
+        <span id="passkeySlot"></span>
       </div>
       <a class="login-forgot" id="forgotLink" href="#">نسيت كلمة المرور؟</a>
       <button class="login-btn" id="loginBtn">تسجيل الدخول</button>
@@ -61,6 +62,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
     <script src="monitor.js?v=20261224c"></script>
+    <script src="passkey.js?v=20261225c"></script>
     <script>
       // الدخول الحقيقي بـ Firebase من أول صفحة، مفيش بوابة تجريبية
       var EMU = ["localhost", "127.0.0.1"].includes(location.hostname) && /[?&]emu=1/.test(location.search);
@@ -92,17 +94,23 @@
       } catch (err) {}
 
       var busy = false;
-      async function doLogin() {
-        if (busy) return;
-        if (!auth) return showMsg("حصل خطأ، جرب تاني");
-        var email = document.getElementById("loginEmail").value.trim();
-        var pass = document.getElementById("loginPass").value;
-        if (!email || !pass) return showMsg("البريد أو كلمة المرور غلط");
+      function doLogin() {
+        return doLoginWith(
+          document.getElementById("loginEmail").value.trim(),
+          document.getElementById("loginPass").value, false);
+      }
+      // pass = null يعني الدخول بالبصمة على جلسة موجودة أصلًا
+      async function doLoginWith(email, pass, fromPasskey) {
+        if (busy) return false;
+        if (!auth) { showMsg("حصل خطأ، جرب تاني"); return false; }
+        if (!email || (pass !== null && !pass)) { showMsg("البريد أو كلمة المرور غلط"); return false; }
         busy = true;
         var loginBtn = document.getElementById("loginBtn");
         loginBtn.disabled = true; loginBtn.textContent = "جاري تسجيل الدخول…";
         try {
-          var cred = await auth.signInWithEmailAndPassword(email, pass);
+          var cred = pass === null ? { user: auth.currentUser }
+            : await auth.signInWithEmailAndPassword(email, pass);
+          if (!cred.user) { showMsg("جلستك خلصت. ادخل بكلمة المرور مرة واحدة."); return false; }
           // الدخول للدكتور المعتمد أو الأدمن، زي ما لوحة الدكتور بتتأكد
           var checks = await Promise.all([
             db.collection("doctors").doc(cred.user.uid).get().catch(function () { return { exists: false }; }),
@@ -115,13 +123,18 @@
             showMsg(pending
               ? "طلبك لسه مستني موافقة الأدمن. جرب تدخل بعد ما يوافق."
               : "الحساب ده مش دكتور. لو انت دكتور جديد، اضغط (دكتور جديد؟ إنشاء حساب).");
-            return;
+            return false;
           }
+          // لو طلب تفعيل البصمة، نعرض شاشة التفعيل قبل ما نروح للوحة
+          if (!fromPasskey && pass && window.AttPasskey)
+            await AttPasskey.afterPasswordLogin(email, pass);
           location.href = "professor.html";
+          return true;
         } catch (e) {
           showMsg(e && e.code === "auth/network-request-failed"
             ? "مفيش اتصال بالإنترنت. اتأكد من النت وجرب تاني."
             : "البريد أو كلمة المرور غلط");
+          return false;
         } finally { busy = false; loginBtn.disabled = false; loginBtn.textContent = "تسجيل الدخول"; }
       }
       async function signupDoctor() {
@@ -196,7 +209,8 @@
       }
       wireEye("eyeBtn", "loginPass");
       wireEye("signupEyeBtn", "signupPass");
+      if (window.AttPasskey) AttPasskey.init({ auth: auth, loginWith: doLoginWith, showMsg: showMsg });
     </script>
-    <script src="lang.js?v=20261224c"></script>
+    <script src="lang.js?v=20261225b"></script>
   </body>
 </html>
