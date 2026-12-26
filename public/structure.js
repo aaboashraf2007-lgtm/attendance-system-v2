@@ -124,35 +124,42 @@ const courseKeyOf = (subject, scope) => {
 const SUBJECT_CATALOG = {
   "كلية العلوم": {
     "حوسبة وصناعة البرمجيات": {
-      1: ["علم الحيوان (ZOO 101)", "تأهيلي رياضيات (MAT001)",
+      1: { 1: ["علم الحيوان (ZOO 101)", "تأهيلي رياضيات (MAT001)",
         "رياضيات (1) (MAT101)", "جيولوجيا عامة (GEO 101)",
         "فيزياء (1) (PHY 101)", "كيمياء (1) (CHE 101)",
-        "اللغة الإنجليزية للعلوم (URC101)"],
-      2: ["الثقافة البيئية (URC107)", "Programming Fundamentals (COM201)",
+        "اللغة الإنجليزية للعلوم (URC101)"], 2: [] },
+      2: { 1: ["الثقافة البيئية (URC107)", "Programming Fundamentals (COM201)",
         "Introduction to Probability (MAT203)", "Computer Architecture (COM215)",
         "Basic Web (COM219)", "Digital circuits (PHY201)",
-        "Information system (COM205)", "Discrete structures (COM203)"],
+        "Information system (COM205)", "Discrete structures (COM203)"], 2: [] },
     },
     "التحاليل البيولوجية والكيميائية التطبيقية": {
-      1: ["علم الحيوان (ZOO 101)", "رياضيات (1) (MAT101)",
+      1: { 1: ["علم الحيوان (ZOO 101)", "رياضيات (1) (MAT101)",
         "جيولوجيا عامة (GEO 101)", "فيزياء (1) (PHY 101)",
-        "كيمياء (1) (CHE 101)", "اللغة الإنجليزية للعلوم (URC101)"],
+        "كيمياء (1) (CHE 101)", "اللغة الإنجليزية للعلوم (URC101)"], 2: [] },
     },
   },
 };
-const subjectsForScope = (scope) => {
+const normTerm = (t) => (+t === 2 ? 2 : 1);
+const termLabel = (t, en = false) => en ? `Term ${normTerm(t)}` : (normTerm(t) === 2 ? "الترم الثاني" : "الترم الأول");
+// أسماء قديمة من قبل جدول المواد (فيزكس/ماث): ما تظهرش في الاقتراحات تاني،
+// وبياناتها القديمة ما بتتمسحش من هنا.
+const LEGACY_SUBJECTS = new Set(["فيزكس", "ماث", "physics", "math", "maths"]);
+const isLegacySubject = (s) => LEGACY_SUBJECTS.has(normSubject(s).toLowerCase());
+const subjectsForScope = (scope, term) => {
   const x = normScope(scope || {});
   const byDept = (SUBJECT_CATALOG[x.faculty] || {})[x.department] || {};
-  return byDept[yearNumber(x.cohort)] || [];
+  const byYear = byDept[yearNumber(x.cohort)] || {};
+  return Array.isArray(byYear) ? (normTerm(term) === 1 ? byYear : []) : (byYear[normTerm(term)] || []);
 };
 // يملأ قائمة اقتراحات المادة: مواد الجدول للكلية/القسم/السنة الأول،
 // وبعدها مواد الدكتور المسجلة أصلًا، من غير تكرار.
-function fillSubjectOptions(listEl, scope, existing) {
+function fillSubjectOptions(listEl, scope, existing, term) {
   if (!listEl) return;
   const seen = new Set(), out = [];
-  [...subjectsForScope(scope), ...(existing || [])].forEach((x) => {
+  [...subjectsForScope(scope, term), ...(existing || [])].forEach((x) => {
     const name = normSubject(x), key = name.toLowerCase();
-    if (name && !seen.has(key)) { seen.add(key); out.push(name); }
+    if (name && !isLegacySubject(name) && !seen.has(key)) { seen.add(key); out.push(name); }
   });
   listEl.innerHTML = out.map((x) =>
     `<option data-no-i18n value="${x.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></option>`).join("");

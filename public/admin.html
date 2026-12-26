@@ -55,7 +55,17 @@
       .roster-import .btn{width:auto;padding:12px 22px;margin:0}
       .roster-import .btn:disabled{opacity:.45;cursor:not-allowed}
       .student-tools{border-top:1px solid #EEF3F9;margin-top:16px;padding-top:14px}
-      .student-tools select{margin:0;background:#fff}
+      .student-tools h3{margin:0 0 4px;color:#084A82;font-size:1rem}
+      .student-tools select{margin:0;background:#fff;width:100%}
+      .student-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+      .student-path .subject-cell{grid-column:span 2}
+      .student-path .wide{grid-column:1/-1}
+      .student-summary{background:#E8F2FB;border:1px solid #DCE6F1;border-radius:10px;
+        color:#084A82;font-size:.88rem;font-weight:700;line-height:1.8;
+        margin:12px 0 0;padding:9px 12px}
+      .student-summary:empty{display:none}
+      @media(max-width:760px){.student-path{grid-template-columns:1fr}
+        .student-path .subject-cell{grid-column:auto}}
       .student-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
       .student-acts .ghost{flex:1;min-width:180px}
       .student-acts .ghost:disabled{opacity:.45;cursor:not-allowed}
@@ -196,9 +206,17 @@
         </div>
         <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
         <div class="student-tools">
-          <label for="studentSel">طالب من كشف دكتور ومادة</label>
-          <select id="studentSel"><option value="">جاري تحميل الطلاب…</option></select>
-          <p class="hint" style="margin:8px 0 0">فك الربط لو الطالب غيّر موبايله. الحذف يشيله من كشف الدكتور والمادة المختارين بس، ووجوده في مواد تانية وربط موبايله مش هيتأثروا.</p>
+          <h3>فك ربط أو حذف طالب</h3>
+          <p class="hint" style="margin:0">اختار بالترتيب: الكلية ← القسم ← السنة ← المادة ← الجروب، وبعدين الطالب. فك الربط لو الطالب غيّر موبايله، والحذف يشيله من كشف المادة المختارة بس، ووجوده في مواد تانية وربط موبايله مش هيتأثروا.</p>
+          <div class="student-path">
+            <div><label for="toolFaculty">الكلية</label><select id="toolFaculty" disabled><option value="">جاري التحميل…</option></select></div>
+            <div><label for="toolDepartment">القسم</label><select id="toolDepartment" disabled><option value="">جاري التحميل…</option></select></div>
+            <div><label for="toolYear">السنة</label><select id="toolYear" disabled><option value="">جاري التحميل…</option></select></div>
+            <div class="subject-cell"><label for="toolSubject">المادة</label><select id="toolSubject" disabled><option value="">جاري التحميل…</option></select></div>
+            <div><label for="toolGroup">الجروب</label><select id="toolGroup" disabled><option value="">جاري التحميل…</option></select></div>
+            <div class="wide"><label for="studentSel">الطالب</label><select id="studentSel" disabled><option value="">جاري تحميل الطلاب…</option></select></div>
+          </div>
+          <p class="student-summary" id="studentPathSummary" data-no-i18n></p>
           <div class="student-acts">
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
             <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف من كشف المادة</button>
@@ -404,6 +422,7 @@
         $("docList").innerHTML = doc.length ? doc.map(function (p) { return personHtml(p, "doc"); }).join("")
           : '<div class="empty">لسه مفيش دكاترة معتمدين</div>';
         renderImportDoctors();
+        if (rosterExisting) renderStudentOptions();
         renderSubjects();
       }
 
@@ -964,20 +983,158 @@
         var e = $("studentMsg"); e.textContent = text;
         e.className = "msg " + (kind || "");
       }
-      function renderStudentOptions() {
-        var sel = $("studentSel"), cur = sel.value;
-        var list = (rosterExisting || []).slice().sort(function (a, b) {
-          return String(a.name || "").localeCompare(String(b.name || ""), "ar");
+      /* اختيار الطالب متدرج: كلية ← قسم ← سنة ← مادة ← جروب ← طالب.
+         كل قائمة فيها اللي موجود فعلًا في كشوفات المواد بس، فالطالب
+         الواحد ما يظهرش مكرر بكل مواده، ومفيش إيميلات في القوائم.
+         المادة مربوطة بصاحبها من جوّه، فالحذف يفضل من كشف دكتورها هي. */
+      var toolPath = { faculty: "", department: "", cohort: "", subject: "", group: "", student: "" };
+      function toolScope(x) {
+        var s = normScope(x);
+        return { faculty: s.faculty, department: s.department, cohort: s.cohort,
+          group: String(x.group == null ? "" : x.group),
+          subject: normSubject(x.subject) || "مادة",
+          subjectKey: x.subjectKey || subjectKeyOf(x.subject),
+          ownerUid: x.ownerUid || "" };
+      }
+      function doctorDisplayName(uid) {
+        var d = doctors.filter(function (x) { return x.id === uid; })[0];
+        if (d && String(d.name || "").trim()) return String(d.name).trim();
+        if (currentUser && uid === currentUser.uid) return "حسابي (أدمن / دكتور)";
+        return "دكتور";
+      }
+      function fillToolSelect(id, options, preferred, emptyLabel) {
+        var sel = $(id);
+        if (!options.length) {
+          sel.innerHTML = '<option value="">' + esc(emptyLabel) + "</option>";
+          sel.value = ""; sel.disabled = true;
+          return "";
+        }
+        var chosen = options.some(function (o) { return o.value === preferred; })
+          ? preferred : options[0].value;
+        sel.innerHTML = options.map(function (o) {
+          return '<option data-no-i18n value="' + esc(o.value) + '">' + esc(o.label) + "</option>";
+        }).join("");
+        sel.value = chosen; sel.disabled = false;
+        return chosen;
+      }
+      function uniqueSorted(values, order) {
+        var seen = {}, out = [];
+        values.forEach(function (v) { if (!seen[v]) { seen[v] = true; out.push(v); } });
+        return out.sort(function (a, b) {
+          var ia = order ? order.indexOf(a) : -1, ib = order ? order.indexOf(b) : -1;
+          if (ia !== -1 || ib !== -1)
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+          return String(a).localeCompare(String(b), "ar");
         });
-        sel.innerHTML = list.length ? list.map(function (x) {
-          var doc = doctors.filter(function (d) { return d.id === x.ownerUid; })[0];
-          return '<option data-no-i18n value="' + esc(x.docId) + '">' + esc(x.uid) + " - " +
-            esc(x.name || "من غير اسم") + " (" + esc(doc ? (doc.name || doc.email) : "دكتور") +
-            " · " + esc(x.subject || "") + " · " + esc(scopeLabel(x)) + ")" + "</option>";
-        }).join("") : '<option value="">مفيش طلاب في كشوفات الدكاترة</option>';
-        if (list.some(function (x) { return x.docId === cur; })) sel.value = cur;
-        $("unbindStudentBtn").disabled = !list.length;
-        $("deleteStudentBtn").disabled = !list.length;
+      }
+      function renderStudentOptions() {
+        var rows = (rosterExisting || []).map(function (x) {
+          return Object.assign({}, x, toolScope(x));
+        });
+        if (!rows.length) {
+          ["toolFaculty", "toolDepartment", "toolYear", "toolSubject", "toolGroup"]
+            .forEach(function (id) { fillToolSelect(id, [], "", "مفيش طلاب لسه"); });
+          fillToolSelect("studentSel", [], "", "مفيش طلاب في كشوفات الدكاترة");
+          $("studentPathSummary").textContent = "";
+          $("unbindStudentBtn").disabled = true;
+          $("deleteStudentBtn").disabled = true;
+          return;
+        }
+        toolPath.faculty = fillToolSelect("toolFaculty",
+          uniqueSorted(rows.map(function (x) { return x.faculty; }), Object.keys(UNI_STRUCTURE))
+            .map(function (f) { return { value: f, label: f }; }),
+          toolPath.faculty, "مفيش طلاب لسه");
+        rows = rows.filter(function (x) { return x.faculty === toolPath.faculty; });
+
+        toolPath.department = fillToolSelect("toolDepartment",
+          uniqueSorted(rows.map(function (x) { return x.department; }),
+            UNI_STRUCTURE[toolPath.faculty] || [])
+            .map(function (d) { return { value: d, label: d }; }),
+          toolPath.department, "مفيش أقسام");
+        rows = rows.filter(function (x) { return x.department === toolPath.department; });
+
+        var cohorts = uniqueSorted(rows.map(function (x) { return String(x.cohort); }))
+          .sort(function (a, b) { return yearNumber(+a) - yearNumber(+b); });
+        toolPath.cohort = fillToolSelect("toolYear",
+          cohorts.map(function (c) { return { value: c, label: yearLabel(+c) }; }),
+          toolPath.cohort, "مفيش سنين");
+        rows = rows.filter(function (x) { return String(x.cohort) === toolPath.cohort; });
+
+        // مادة كل دكتور لوحدها حتى لو نفس الاسم عند دكتورين، واسم
+        // الدكتور بيظهر جنبها بس لو الاسم مكرر عشان ما تتلخبطش.
+        var subjectMap = {};
+        rows.forEach(function (x) {
+          var key = x.ownerUid + "|" + x.subjectKey;
+          if (!subjectMap[key]) subjectMap[key] = { value: key, subject: x.subject,
+            ownerUid: x.ownerUid };
+        });
+        var subjects = Object.keys(subjectMap).map(function (k) { return subjectMap[k]; })
+          .sort(function (a, b) {
+            return a.subject.localeCompare(b.subject, "ar") ||
+              doctorDisplayName(a.ownerUid).localeCompare(doctorDisplayName(b.ownerUid), "ar");
+          });
+        var nameCounts = {}, labelCounts = {};
+        subjects.forEach(function (s) { nameCounts[s.subject] = (nameCounts[s.subject] || 0) + 1; });
+        subjects.forEach(function (s) {
+          s.label = nameCounts[s.subject] > 1
+            ? s.subject + " — " + doctorDisplayName(s.ownerUid) : s.subject;
+          labelCounts[s.label] = (labelCounts[s.label] || 0) + 1;
+        });
+        var labelSeen = {};
+        subjects.forEach(function (s) {
+          if (labelCounts[s.label] > 1) {
+            labelSeen[s.label] = (labelSeen[s.label] || 0) + 1;
+            s.label += " (" + labelSeen[s.label] + ")";
+          }
+        });
+        toolPath.subject = fillToolSelect("toolSubject", subjects, toolPath.subject, "مفيش مواد");
+        var chosenSubject = subjects.filter(function (s) {
+          return s.value === toolPath.subject;
+        })[0];
+        rows = rows.filter(function (x) {
+          return (x.ownerUid + "|" + x.subjectKey) === toolPath.subject;
+        });
+
+        var groups = uniqueSorted(rows.map(function (x) { return x.group; }))
+          .sort(function (a, b) {
+            if (!a || !b) return a ? -1 : 1;
+            return String(a).localeCompare(String(b), "ar");
+          });
+        toolPath.group = fillToolSelect("toolGroup",
+          groups.map(function (g) {
+            return { value: g ? encodeURIComponent(g) : "__none__",
+              label: g ? "جروب " + g : "من غير جروب" };
+          }),
+          toolPath.group, "مفيش جروبات");
+        var groupName = toolPath.group === "__none__" ? ""
+          : decodeURIComponent(toolPath.group);
+        rows = rows.filter(function (x) { return x.group === groupName; })
+          .sort(function (a, b) {
+            return String(a.name || "").localeCompare(String(b.name || ""), "ar") ||
+              String(a.uid).localeCompare(String(b.uid), "ar");
+          });
+
+        toolPath.student = fillToolSelect("studentSel",
+          rows.map(function (x) {
+            return { value: x.docId,
+              label: (x.name || "من غير اسم") + " — " + x.uid };
+          }),
+          toolPath.student, "مفيش طلاب هنا");
+        $("studentPathSummary").textContent = rows.length
+          ? toolPath.faculty + " ← " + toolPath.department + " ← " +
+            yearLabel(+toolPath.cohort) + " ← " + (chosenSubject ? chosenSubject.subject : "") +
+            " ← " + (groupName ? "جروب " + groupName : "من غير جروب") +
+            " · " + rows.length + " طالب" +
+            (chosenSubject ? " · الدكتور: " + doctorDisplayName(chosenSubject.ownerUid) : "")
+          : "";
+        $("unbindStudentBtn").disabled = !toolPath.student;
+        $("deleteStudentBtn").disabled = !toolPath.student;
+      }
+      function onToolPathChange(level, value) {
+        var levels = ["faculty", "department", "cohort", "subject", "group", "student"];
+        toolPath[level] = value;
+        levels.slice(levels.indexOf(level) + 1).forEach(function (k) { toolPath[k] = ""; });
+        renderStudentOptions();
       }
       function selectedStudent() {
         var id = $("studentSel").value;
@@ -1001,8 +1158,8 @@
           studentMsg("فك الربط ماحصلش (النت؟). جرب تاني.", "err");
         } finally {
           busy = false;
-          $("unbindStudentBtn").disabled = !(rosterExisting || []).length;
-          $("deleteStudentBtn").disabled = !(rosterExisting || []).length;
+          $("unbindStudentBtn").disabled = !selectedStudent();
+          $("deleteStudentBtn").disabled = !selectedStudent();
         }
       }
       async function deleteStudentAdmin() {
@@ -1025,8 +1182,8 @@
           studentMsg("الحذف ماحصلش (النت؟). جرب تاني.", "err");
         } finally {
           busy = false;
-          $("unbindStudentBtn").disabled = !(rosterExisting || []).length;
-          $("deleteStudentBtn").disabled = !(rosterExisting || []).length;
+          $("unbindStudentBtn").disabled = !selectedStudent();
+          $("deleteStudentBtn").disabled = !selectedStudent();
         }
       }
 
@@ -1246,6 +1403,13 @@
       };
       $("rosterFile").addEventListener("change", onRosterFile);
       $("importRosterBtn").onclick = importRoster;
+      [["toolFaculty", "faculty"], ["toolDepartment", "department"],
+       ["toolYear", "cohort"], ["toolSubject", "subject"],
+       ["toolGroup", "group"], ["studentSel", "student"]].forEach(function (pair) {
+        $(pair[0]).addEventListener("change", function () {
+          onToolPathChange(pair[1], this.value);
+        });
+      });
       $("unbindStudentBtn").onclick = unbindStudent;
       $("deleteStudentBtn").onclick = deleteStudentAdmin;
       $("migrateBtn").onclick = migrateLegacy;
@@ -1277,6 +1441,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261226d"></script>
+      <script src="lang.js?v=20261226e"></script>
   </body>
 </html>
