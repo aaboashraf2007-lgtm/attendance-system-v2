@@ -10,6 +10,17 @@ const UNI_STRUCTURE = {
   "كلية الأعمال": ["المحاسبة والتمويل", "نظم معلومات الأعمال"],
   "كلية الصيدلة": ["الصيدلة"],
 };
+// مدة الدراسة بكل كلية (شاملة سنة الامتياز/التدريب حيث توجد):
+// علوم وحاسبات وأعمال 4، تمريض 4 + امتياز، طب بيطري 5، صيدلة 5 + امتياز.
+const FACULTY_YEARS = {
+  "كلية العلوم": 4,
+  "كلية الحاسبات والمعلومات والذكاء الاصطناعي": 4,
+  "كلية الطب البيطري": 5,
+  "كلية التمريض": 5,
+  "كلية الأعمال": 4,
+  "كلية الصيدلة": 6,
+};
+const facultyYears = (faculty) => FACULTY_YEARS[faculty] || 6;
 const DEFAULT_FACULTY = "كلية العلوم";
 const DEFAULT_DEPARTMENT = "حوسبة وصناعة البرمجيات";
 const DEFAULT_COHORT = 2025;
@@ -59,16 +70,23 @@ function initScopeSelects(fId, dId, cId, selected) {
     d.innerHTML = depts.map((x) => `<option value="${x}">${x}</option>`).join("");
     d.value = depts.includes(cur) ? cur : (depts.includes(sel.department) ? sel.department : depts[0]);
   };
-  f.onchange = fillDept;
+  // السنين حسب مدة الكلية المختارة: علوم أولى لحد رابعة بس، وصيدلة لحد
+  // سادسة. قيمة قديمة برا النطاق بتفضل موجودة عند التهيئة عشان بياناتها
+  // ما تضيعش، لكن تغيير الكلية يدويًا بيظبط السنة جوه مدة الكلية الجديدة.
+  const fillYears = (keepExtra) => {
+    const start = academicYearStart();
+    const max = facultyYears(f.value);
+    const years = [];
+    for (let n = 1; n <= max; n++) years.push(start - n + 1);
+    const cur = +c.value || sel.cohort;
+    if (keepExtra && !years.includes(cur)) years.push(cur);
+    c.innerHTML = years.map((y) => `<option value="${y}">${yearLabel(y)}</option>`).join("");
+    c.value = years.includes(cur) ? cur : years[years.length - 1];
+  };
+  f.onchange = () => { fillDept(); fillYears(false); };
   fillDept();
-  // سنة أولى لحد سادسة (قيمتها سنة الالتحاق)، وأي قيمة قديمة برا النطاق
-  // بتفضل موجودة عشان بياناتها ما تضيعش.
-  const start = academicYearStart();
-  const years = [];
-  for (let n = 1; n <= 6; n++) years.push(start - n + 1);
-  if (!years.includes(sel.cohort)) years.push(sel.cohort);
-  c.innerHTML = years.map((y) => `<option value="${y}">${yearLabel(y)}</option>`).join("");
   c.value = sel.cohort;
+  fillYears(true);
 }
 const readScope = (fId, dId, cId) => {
   const { faculty, department, cohort } = normScope({

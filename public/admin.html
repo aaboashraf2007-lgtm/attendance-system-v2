@@ -243,7 +243,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261226a"></script>
+    <script src="structure.js?v=20261226b"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script src="passkey.js?v=20261225c"></script>
     <script>
@@ -570,17 +570,21 @@
           return (doctorName(c.ownerUid) + " " + c.subject + " " + c.faculty + " " +
             c.department).toLowerCase().indexOf(q) !== -1;
         });
-        // أزرار السنة: أولى لحد سادسة دايمًا، وعدد مواد كل سنة جنبها.
+        // أزرار السنة حسب مدة الكلية المختارة (علوم لحد رابعة، صيدلة لحد
+        // سادسة، وكل الكليات لحد سادسة)، وعدد مواد كل سنة جنبها.
         var yearCounts = {};
         inFaculty.forEach(function (c) {
           var n = yearNumber(c.cohort);
           yearCounts[n] = (yearCounts[n] || 0) + 1;
         });
-        var years = [1, 2, 3, 4, 5, 6];
+        var maxYear = fSel.value ? facultyYears(fSel.value) : 6;
+        var years = [];
+        for (var yn = 1; yn <= maxYear; yn++) years.push(yn);
         Object.keys(yearCounts).forEach(function (n) {
           if (years.indexOf(+n) === -1) years.push(+n);
         });
         years.sort(function (a, b) { return a - b; });
+        if (years.indexOf(selectedSubjectYear) === -1) subjectYearTouched = false;
         if (!subjectYearTouched || selectedSubjectYear === null) {
           var firstWith = years.filter(function (n) { return yearCounts[n]; })[0];
           selectedSubjectYear = firstWith === undefined ? 1 : firstWith;
