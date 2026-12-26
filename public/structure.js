@@ -79,3 +79,25 @@ const readScope = (fId, dId, cId) => {
   return { faculty, department, cohort };
 };
 const setScope = (fId, dId, cId, x) => initScopeSelects(fId, dId, cId, x);
+
+// عزل كل دكتور بمادته وطلابه: المفتاح ثابت من اسم المادة + الكلية/القسم/
+// السنة/الجروب، فالطالب اللي ساقط في مادة يظهر في كشف المادة دي بس،
+// ومش بيتلخبط مع نفس الطالب عند دكتور تاني أو في مادة تانية.
+const normSubject = (s) => String(s || "").trim().replace(/\s+/g, " ");
+const subjectKeyOf = (s) => {
+  const t = normSubject(s).toLowerCase();
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + c, 0x85ebca6b) >>> 0;
+  }
+  return "s" + h1.toString(36) + h2.toString(36);
+};
+const courseKeyOf = (subject, scope) => {
+  const x = normScope(scope || {});
+  return subjectKeyOf(subject) + "-" + subjectKeyOf(
+    [x.faculty, x.department, x.cohort, x.group].join("|"));
+};
+const courseDocId = (ownerUid, courseKey, studentId) =>
+  [ownerUid, courseKey, studentId].join("_");

@@ -71,6 +71,27 @@
       .sys-row small{display:block;color:#52657A;line-height:1.7}
       .sys-row .btn{width:auto;padding:10px 18px;margin:0}
       .health-ok{color:#067647;font-weight:700}
+      .year-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+      .year-btn{border:1px solid #B9D2EA;background:#fff;color:#0B5FA5;border-radius:12px;
+        padding:10px 16px;min-height:46px;cursor:pointer;font:inherit;font-weight:800;font-size:.95rem;
+        display:inline-flex;align-items:center;gap:8px}
+      .year-btn:hover{background:#E8F2FB}
+      .year-btn.active{background:#0B5FA5;color:#fff;border-color:#0B5FA5;box-shadow:0 4px 12px rgba(11,95,165,.25)}
+      .year-btn .cnt{background:#E8F2FB;color:#084A82;border-radius:99px;padding:0 9px;font-size:.8rem;line-height:1.7}
+      .year-btn.active .cnt{background:rgba(255,255,255,.25);color:#fff}
+      .dept-head{margin:16px 0 8px;color:#084A82;font-size:.98rem;display:flex;align-items:center;gap:8px}
+      .dept-head .cnt{background:#e6f6ec;color:#067647;border-radius:99px;padding:0 9px;font-size:.78rem;line-height:1.8}
+      .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+      .subject-card{border:1px solid #DCE6F1;border-radius:14px;padding:14px;background:#F8FBFE;text-align:right}
+      .subject-card h3{margin:0 0 4px;color:#084A82;font-size:1rem}
+      .subject-card small{display:block;color:#52657A;line-height:1.7}
+      .subject-card .today{font-weight:800;color:#067647}
+      .subject-card .today.none{color:#8A97A5;font-weight:600}
+      .subject-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+      .subject-acts .mini-btn{flex:1;min-width:118px;background:#0B5FA5;color:#fff}
+      .subject-acts .mini-btn.alt{background:#fff;color:#0B5FA5;border:1px solid #B9D2EA}
+      .subject-acts .mini-btn:disabled{background:#E6EDF5;color:#8A97A5;border:0}
+      [dir="ltr"] .subject-card{text-align:left}
       [dir="ltr"] .admin-top,[dir="ltr"] .panel,[dir="ltr"] .person{text-align:left}
       [dir="ltr"] .searchbox{text-align:left}
     </style>
@@ -147,8 +168,23 @@
 
 
       <section class="panel">
-        <h2>كشف الطلاب <span class="badge green" id="rosterBadge">0</span></h2>
-        <p class="hint">اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
+        <h2>الدكاترة وموادهم — متابعة الحضور <span class="badge green" id="subjectsBadge">0</span></h2>
+        <p class="hint">اختار الكلية الأول، وبعدين السنة، هتظهر موادها بس مرتبة حسب القسم. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <div style="flex:1;min-width:200px"><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
+        </div>
+        <div class="year-tabs" id="subjectYearTabs" role="tablist" aria-label="السنة الدراسية"></div>
+        <div id="subjectsList"><div class="empty">جاري تحميل المواد…</div></div>
+        <div class="msg" id="subjectsMsg" aria-live="polite" style="text-align:right"></div>
+      </section>
+
+      <section class="panel">
+        <h2>كشوفات الدكاترة وموادهم <span class="badge green" id="rosterBadge">0</span></h2>
+        <p class="hint">اختار الدكتور والمادة الأول، وبعدين ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.</p>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <div style="flex:1;min-width:180px"><label for="importDoctor">الدكتور صاحب الكشف</label><select id="importDoctor"></select></div>
+          <div style="flex:1;min-width:180px"><label for="importSubject">المادة</label><input id="importSubject" placeholder="اكتب اسم المادة" autocomplete="off" /></div>
+        </div>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:160px"><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div style="flex:1;min-width:160px"><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
@@ -160,12 +196,12 @@
         </div>
         <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
         <div class="student-tools">
-          <label for="studentSel">طالب من الكشف</label>
+          <label for="studentSel">طالب من كشف دكتور ومادة</label>
           <select id="studentSel"><option value="">جاري تحميل الطلاب…</option></select>
-          <p class="hint" style="margin:8px 0 0">فك الربط لو الطالب غيّر موبايله. الحذف يشيله من الكشف ويفك ربط موبايله، وسجلات الحضور القديمة بتفضل في المحاضرات.</p>
+          <p class="hint" style="margin:8px 0 0">فك الربط لو الطالب غيّر موبايله. الحذف يشيله من كشف الدكتور والمادة المختارين بس، ووجوده في مواد تانية وربط موبايله مش هيتأثروا.</p>
           <div class="student-acts">
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
-            <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف الطالب من الكشف</button>
+            <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف من كشف المادة</button>
           </div>
           <div class="msg" id="studentMsg" aria-live="polite" style="text-align:right"></div>
         </div>
@@ -187,6 +223,14 @@
           </div>
           <button class="btn" id="backupJsonBtn" type="button">تنزيل النسخة</button>
         </div>
+        <div class="sys-row">
+          <div class="grow">
+            <b>ترحيل البيانات القديمة لعزل الدكاترة</b>
+            <small>مرة واحدة قبل نشر العزل: بينسب المحاضرات القديمة للدكتور المختار فوق في كشف الطلاب، وبيعمل كشوفات مواد من الكشف القديم. اكتب المادة فوق لو عايز الكشف القديم كله يدخل فيها.</small>
+            <span id="migrateMsg"></span>
+          </div>
+          <button class="ghost" id="migrateBtn" type="button">ترحيل البيانات القديمة</button>
+        </div>
         <div class="sys-row" style="display:block">
           <b>أخطاء المتصفحات <span class="badge" id="errBadge">0</span></b>
           <div id="errList"><div class="empty">جاري التحميل…</div></div>
@@ -199,7 +243,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261225a"></script>
+    <script src="structure.js?v=20261226a"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script src="passkey.js?v=20261225c"></script>
     <script>
@@ -290,7 +334,7 @@
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
         $("adminEmail").textContent = user.email || "";
-        loadAll(); loadAdmins(); loadHealth(); loadRosterExisting().catch(function () { studentMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
+        loadAll(); loadAdmins(); loadHealth(); loadSubjects().catch(function () { subjectsMsg("مش قادر أقرأ المحاضرات (النت؟). جرب تحديث.", "err"); }); loadRosterExisting().catch(function () { studentMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       }
 
       async function loadAll() {
@@ -328,6 +372,16 @@
           '<div class="acts">' + acts + '</div></div>';
       }
 
+      function renderImportDoctors() {
+        var sel = $("importDoctor"), cur = sel.value;
+        var opts = doctors.map(function (d) {
+          return '<option data-no-i18n value="' + esc(d.id) + '">' + esc(d.name || d.email || d.id) + '</option>';
+        });
+        if (currentUser && !doctors.some(function (d) { return d.id === currentUser.uid; }))
+          opts.unshift('<option data-no-i18n value="' + esc(currentUser.uid) + '">حسابي (أدمن / دكتور)</option>');
+        sel.innerHTML = opts.join("");
+        if (opts.length && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+      }
       function render() {
         var q = $("searchBox").value.trim().toLowerCase();
         var req = requests.filter(function (p) { return matches(p, q); });
@@ -338,6 +392,8 @@
           : '<div class="empty">مفيش طلبات جديدة مستنية</div>';
         $("docList").innerHTML = doc.length ? doc.map(function (p) { return personHtml(p, "doc"); }).join("")
           : '<div class="empty">لسه مفيش دكاترة معتمدين</div>';
+        renderImportDoctors();
+        renderSubjects();
       }
 
       /* ===== إدارة الأدمن: إضافة بالإيميل وإزالة (مش نفسك ولا آخر أدمن) ===== */
@@ -445,6 +501,328 @@
         } finally { busy = false; if (btn) btn.disabled = false; }
       }
 
+      /* ===== متابعة الأدمن: كل دكتور ومواده، PDF النهاردة + مجمع من غير درجة ===== */
+      var allSessions = null, adminCourses = [];
+      var selectedSubjectYear = null, subjectYearTouched = false, subjectFacultyInit = false;
+      function subjectsMsg(text, kind) {
+        var e = $("subjectsMsg"); e.textContent = text;
+        e.className = "msg " + (kind || "");
+      }
+      function localDay(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+          "-" + String(d.getDate()).padStart(2, "0");
+      }
+      function sessionDay(x) {
+        var ms = x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : null;
+        return ms ? localDay(new Date(ms)) : String(x.date || "");
+      }
+      function doctorName(uid) {
+        var d = doctors.filter(function (x) { return x.id === uid; })[0];
+        if (d) return d.name || d.email || "دكتور";
+        if (currentUser && uid === currentUser.uid) return "حسابي (أدمن / دكتور)";
+        return uid ? "دكتور" : "غير منسوب لدكتور (قبل الترحيل)";
+      }
+      function buildCourses() {
+        var map = {};
+        function ensure(ownerUid, subject, scope, courseKey) {
+          var key = (ownerUid || "") + "|" + courseKey;
+          if (!map[key]) map[key] = { key: key, ownerUid: ownerUid || "",
+            subject: normSubject(subject) || "مادة", courseKey: courseKey,
+            faculty: scope.faculty, department: scope.department,
+            cohort: scope.cohort, group: scope.group, students: [], sessions: [] };
+          return map[key];
+        }
+        (rosterExisting || []).forEach(function (x) {
+          ensure(x.ownerUid, x.subject, normScope(x),
+            x.courseKey || courseKeyOf(x.subject, x)).students.push(x);
+        });
+        (allSessions || []).forEach(function (x) {
+          ensure(x.ownerUid, x.subject, normScope(x),
+            x.courseKey || courseKeyOf(x.subject, x)).sessions.push(x);
+        });
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+          return a.faculty.localeCompare(b.faculty, "ar") ||
+            yearNumber(a.cohort) - yearNumber(b.cohort) ||
+            a.department.localeCompare(b.department, "ar") ||
+            doctorName(a.ownerUid).localeCompare(doctorName(b.ownerUid), "ar") ||
+            a.subject.localeCompare(b.subject, "ar") ||
+            String(a.group).localeCompare(String(b.group), "ar");
+        });
+      }
+      function renderSubjects() {
+        if (!rosterExisting && !allSessions) return;
+        var all = buildCourses(), today = localDay(new Date());
+        // كل كليات الجامعة الستة في القائمة دايمًا، حتى اللي لسه مفيش
+        // مواد عندها، وكلية العلوم هي اللي بتتفتح أول مرة عشان العرض.
+        // أي كلية غريبة في البيانات القديمة بتتزود في الآخر عشان ما تضيعش.
+        var faculties = Object.keys(UNI_STRUCTURE);
+        all.forEach(function (c) { if (faculties.indexOf(c.faculty) === -1) faculties.push(c.faculty); });
+        var fSel = $("subjectFacultyFilter"), curF = fSel.value;
+        fSel.innerHTML = '<option value="">كل الكليات</option>' + faculties.map(function (f) {
+          return '<option value="' + esc(f) + '">' + esc(f) + "</option>";
+        }).join("");
+        if (!subjectFacultyInit) { fSel.value = DEFAULT_FACULTY; subjectFacultyInit = true; }
+        else if (curF === "" || faculties.indexOf(curF) !== -1) fSel.value = curF;
+        var q = $("searchBox").value.trim().toLowerCase();
+        var inFaculty = all.filter(function (c) {
+          if (fSel.value && c.faculty !== fSel.value) return false;
+          if (!q) return true;
+          return (doctorName(c.ownerUid) + " " + c.subject + " " + c.faculty + " " +
+            c.department).toLowerCase().indexOf(q) !== -1;
+        });
+        // أزرار السنة: أولى لحد سادسة دايمًا، وعدد مواد كل سنة جنبها.
+        var yearCounts = {};
+        inFaculty.forEach(function (c) {
+          var n = yearNumber(c.cohort);
+          yearCounts[n] = (yearCounts[n] || 0) + 1;
+        });
+        var years = [1, 2, 3, 4, 5, 6];
+        Object.keys(yearCounts).forEach(function (n) {
+          if (years.indexOf(+n) === -1) years.push(+n);
+        });
+        years.sort(function (a, b) { return a - b; });
+        if (!subjectYearTouched || selectedSubjectYear === null) {
+          var firstWith = years.filter(function (n) { return yearCounts[n]; })[0];
+          selectedSubjectYear = firstWith === undefined ? 1 : firstWith;
+        }
+        $("subjectYearTabs").innerHTML = years.map(function (n) {
+          var label = n < 1 ? "سنة أولى (قادمة)" : "سنة " + (YEAR_NAMES[n - 1] || n);
+          return '<button class="year-btn' + (n === selectedSubjectYear ? " active" : "") +
+            '" type="button" role="tab" aria-selected="' + (n === selectedSubjectYear) +
+            '" data-year="' + n + '"><span>' + esc(label) + '</span><span class="cnt">' +
+            (yearCounts[n] || 0) + "</span></button>";
+        }).join("");
+        adminCourses = inFaculty.filter(function (c) {
+          return yearNumber(c.cohort) === selectedSubjectYear;
+        });
+        $("subjectsBadge").textContent = adminCourses.length;
+        if (!adminCourses.length) {
+          $("subjectsList").innerHTML = '<div class="empty">' + (inFaculty.length
+            ? "مفيش مواد في السنة دي لسه. اختار سنة تانية من فوق."
+            : "لسه مفيش مواد. أول ما دكتور يستورد كشف مادة أو يبدأ محاضرة هتظهر هنا تحت سنتها.") + "</div>";
+          return;
+        }
+        // المواد تحت سنتها مرتبة حسب القسم، وتحت كل مادة أزرار الـPDF.
+        var html = "", lastDept = null;
+        adminCourses.forEach(function (c, i) {
+          if (c.department !== lastDept) {
+            if (lastDept !== null) html += "</div>";
+            var deptCount = adminCourses.filter(function (x) { return x.department === c.department; }).length;
+            html += '<h3 class="dept-head"><span>' + esc(c.department) +
+              '</span><span class="cnt">' + deptCount + '</span></h3><div class="subject-grid">';
+            lastDept = c.department;
+          }
+          var todayCount = c.sessions.filter(function (x) { return sessionDay(x) === today; }).length;
+          var closedCount = c.sessions.filter(function (x) { return x.status === "closed"; }).length;
+          html += '<article class="subject-card"><h3 data-no-i18n>' + esc(c.subject) + "</h3>" +
+            "<small data-no-i18n>" + esc(doctorName(c.ownerUid)) + "</small>" +
+            "<small>" + esc(c.faculty) + " · " + esc(scopeLabel(c)) + "</small>" +
+            "<small>" + c.students.length + " طالب في الكشف · " + closedCount + " محاضرة خلصت</small>" +
+            (todayCount
+              ? '<small class="today">فيه ' + todayCount + " محاضرة النهاردة</small>"
+              : '<small class="today none">مفيش محاضرة النهاردة</small>') +
+            '<div class="subject-acts">' +
+            '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
+              (todayCount ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
+            '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
+              (closedCount ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
+            '<button class="mini-btn alt" type="button" data-report="aggCsv" data-course="' + i + '"' +
+              (closedCount ? "" : " disabled") + ">Excel مجمع</button>" +
+            "</div></article>";
+        });
+        html += "</div>";
+        $("subjectsList").innerHTML = html;
+      }
+      async function loadSubjects() {
+        var snap = await db.collection("sessions").get();
+        allSessions = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderSubjects();
+      }
+      var ADMIN_STATUS_AR = { present: "حاضر", late: "متأخر", excused: "بعذر", absent: "غائب" };
+      var ADMIN_STATUS_EN = { present: "Present", late: "Late", excused: "Excused", absent: "Absent" };
+      function adminEffStatus(a, sess) {
+        if (!a) return "absent";
+        if (a.manual) return a.status || "present";
+        var start = sess.createdAt && sess.createdAt.toMillis ? sess.createdAt.toMillis() : 0;
+        var t = a.time && a.time.toMillis ? a.time.toMillis() : a.time;
+        return start && t && t > start + 15 * 60000 ? "late" : "present";
+      }
+      async function fetchCourseReport(course, daily) {
+        var today = localDay(new Date());
+        var sessions = course.sessions.filter(function (x) {
+          return daily ? sessionDay(x) === today : x.status === "closed";
+        }).sort(function (a, b) {
+          return sessionDay(a).localeCompare(sessionDay(b)) ||
+            (+a.lecture || 0) - (+b.lecture || 0);
+        });
+        if (!sessions.length)
+          throw daily ? "مفيش محاضرة النهاردة في المادة دي."
+                      : "مفيش محاضرات منتهية لسه في المادة دي، فالمجمع لسه فاضي.";
+        var atts = [];
+        for (var i = 0; i < sessions.length; i += 8) {
+          var part = await Promise.all(sessions.slice(i, i + 8).map(async function (sess) {
+            var att = {};
+            (await db.collection("sessions").doc(sess.id).collection("attendance").get())
+              .forEach(function (x) { att[x.id] = x.data(); });
+            return att;
+          }));
+          atts.push.apply(atts, part);
+        }
+        var byUid = {};
+        course.students.forEach(function (x) { byUid[x.uid] = x; });
+        atts.forEach(function (att) {
+          Object.keys(att).forEach(function (id) {
+            if (!byUid[id]) byUid[id] = { uid: id, name: "طالب رقم " + id };
+          });
+        });
+        var rows = Object.keys(byUid).map(function (id) { return byUid[id]; })
+          .sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); })
+          .map(function (st, idx) {
+            var per = sessions.map(function (sess, j) { return adminEffStatus(atts[j][st.uid], sess); });
+            var cnt = { present: 0, late: 0, excused: 0, absent: 0 };
+            per.forEach(function (x) { cnt[x]++; });
+            var attended = cnt.present + cnt.late + cnt.excused;
+            return { i: idx + 1, uid: st.uid, name: st.name, per: per,
+              present: cnt.present, late: cnt.late, excused: cnt.excused, absent: cnt.absent,
+              attended: attended, total: sessions.length,
+              pct: sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0 };
+          });
+        return { sessions: sessions, rows: rows, today: today };
+      }
+      function openAdminPrintTab() {
+        var loading = new Blob(['<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>جاري تجهيز التقرير…</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التقرير…</body></html>'], { type: "text/html" });
+        var url = URL.createObjectURL(loading);
+        var w = window.open(url, "_blank");
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        return w;
+      }
+      function printAdminReport(html, title, preopened) {
+        var w = preopened && !preopened.closed ? preopened : openAdminPrintTab();
+        if (!w) { subjectsMsg("المتصفح حجب تاب التقرير. اسمح بالنوافذ المنبثقة للموقع وجرب تاني.", "err"); return false; }
+        var page = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
+          '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + esc(title) + "</title><style>" +
+          'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000;direction:rtl;margin:24px;background:#fff}' +
+          "h2{text-align:center;font-size:20px;margin-bottom:4px}" +
+          ".meta{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:center;font-size:13px;margin:8px 0 14px}" +
+          "table{width:100%;border-collapse:collapse;font-size:12px}" +
+          "th,td{border:1px solid #333;padding:4px 6px;text-align:right}" +
+          "th{background:#e5e7eb}tr{page-break-inside:avoid}.absent td{color:#b91c1c}" +
+          ".total{margin-top:12px;font-size:13px;font-weight:bold}" +
+          ".toolbar{text-align:center;margin-bottom:16px}" +
+          ".toolbar button{background:#0B5FA5;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:15px;cursor:pointer}" +
+          "@media print{.toolbar{display:none}body{margin:0}@page{size:A4 landscape;margin:10mm}}" +
+          '</style></head><body><div class="toolbar"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' +
+          html + "<script>window.addEventListener(\"load\",function(){setTimeout(function(){window.print()},300)});<\/script></body></html>";
+        var url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+        try { w.location.href = url; } catch (e) {}
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        setTimeout(function () { try { w.opener = null; } catch (e) {} }, 1000);
+        return true;
+      }
+      function adminCsv(filename, rows) {
+        var cell = function (v) {
+          var s = v === null || v === undefined ? "" : String(v);
+          if (typeof v === "string" && /^\d{4,}$/.test(s)) return '="' + s + '"';
+          var safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+          return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+        };
+        download(filename, "\uFEFF" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n"),
+          "text/csv;charset=utf-8;");
+      }
+      async function adminReport(kind, index, btn) {
+        var course = adminCourses[index];
+        if (!course || busy) return;
+        var daily = kind === "today";
+        var printTab = kind === "aggCsv" ? null : openAdminPrintTab();
+        busy = true; if (btn) btn.disabled = true;
+        subjectsMsg("جاري تجهيز التقرير…", "warn");
+        try {
+          var en = false;
+          try { en = localStorage.getItem("att_lang") === "en"; } catch (e) {}
+          var status = en ? ADMIN_STATUS_EN : ADMIN_STATUS_AR;
+          var rep = await fetchCourseReport(course, daily);
+          var sessions = rep.sessions, rows = rep.rows;
+          if (kind === "aggCsv") {
+            var data = [[].concat(
+              en ? ["#", "University ID", "Name", "Doctor", "Faculty", "Department", "Year", "Group"]
+                 : ["م", "الرقم الجامعي", "الاسم", "الدكتور", "الكلية", "القسم", "السنة", "الجروب"],
+              sessions.map(function (x) {
+                return (en ? "Lecture " : "محاضرة ") + (x.lecture == null ? "" : x.lecture) +
+                  " (" + sessionDay(x) + ")";
+              }),
+              en ? ["Present", "Late", "Excused", "Absent", "Attended", "Total lectures", "Rate %"]
+                 : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"])];
+            rows.forEach(function (r) {
+              data.push([r.i, r.uid, r.name, doctorName(course.ownerUid), course.faculty,
+                course.department, yearLabel(course.cohort, en), course.group]
+                .concat(r.per.map(function (x) { return status[x]; }))
+                .concat([r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct]));
+            });
+            data.push([]);
+            data.push(en ? ["Subject", course.subject, "Note", "Late and excused count as attended in the rate. No grade is calculated."]
+                         : ["المادة", course.subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة."]);
+            adminCsv("حضور_مجمع_" + course.subject + "_جروب" + course.group + ".csv", data);
+            subjectsMsg("ملف Excel المجمع اتنزّل ✅", "ok");
+            return;
+          }
+          var mark = { present: "✓", late: "◐", excused: "ع", absent: "✗" };
+          var head = sessions.map(function (x) {
+            return "<th>" + (en ? "L" : "م") + esc(x.lecture == null ? "" : x.lecture) +
+              "<br><small>" + esc(sessionDay(x)) + "</small></th>";
+          }).join("");
+          var trs = rows.map(function (r) {
+            return "<tr" + (r.absent === r.total ? ' class="absent"' : "") + "><td>" + r.i +
+              '</td><td data-no-i18n>' + esc(r.name) + "</td><td>" + esc(r.uid) + "</td>" +
+              r.per.map(function (x) {
+                return '<td style="text-align:center" title="' + status[x] + '">' +
+                  (daily ? status[x] : mark[x]) + "</td>";
+              }).join("") +
+              (daily ? "" : "<td>" + r.present + "</td><td>" + r.late + "</td><td>" + r.excused +
+                "</td><td>" + r.absent + "</td>") +
+              "<td><b>" + r.attended + "/" + r.total + "</b></td>" +
+              (daily ? "" : "<td><b>" + r.pct + "%</b></td>") + "</tr>";
+          }).join("");
+          var totals = { present: 0, late: 0, excused: 0, absent: 0 };
+          rows.forEach(function (r) {
+            totals.present += r.present; totals.late += r.late;
+            totals.excused += r.excused; totals.absent += r.absent;
+          });
+          var stillOpen = sessions.some(function (x) { return x.status === "open"; });
+          var title = (daily ? (en ? "Today's attendance" : "حضور النهاردة")
+                             : (en ? "Aggregate attendance" : "كشف الحضور المجمع")) +
+            " - " + course.subject;
+          printAdminReport(
+            "<h2>" + esc(title) + "</h2>" +
+            '<div class="meta"><span>' + (en ? "Doctor" : "الدكتور") + ": " + esc(doctorName(course.ownerUid)) + "</span>" +
+            "<span>" + esc(course.faculty) + "</span><span>" + esc(course.department) + "</span>" +
+            "<span>" + esc(yearLabel(course.cohort, en)) + "</span>" +
+            "<span>" + (en ? "Group" : "الجروب") + ": " + esc(course.group) + "</span>" +
+            "<span>" + (daily ? (en ? "Date" : "التاريخ") + ": " + rep.today
+                               : (en ? "Lectures" : "عدد المحاضرات") + ": " + sessions.length) + "</span></div>" +
+            "<table><thead><tr><th>" + (en ? "#" : "م") + "</th><th>" + (en ? "Name" : "الاسم") +
+            "</th><th>" + (en ? "University ID" : "الرقم الجامعي") + "</th>" + head +
+            (daily ? "" : "<th>" + status.present + "</th><th>" + status.late + "</th><th>" +
+              status.excused + "</th><th>" + status.absent + "</th>") +
+            "<th>" + (en ? "Attended" : "حضر") + "</th>" +
+            (daily ? "" : "<th>" + (en ? "Rate" : "النسبة") + "</th>") +
+            "</tr></thead><tbody>" + trs + "</tbody></table>" +
+            '<div class="total">' + status.present + ": " + totals.present + " | " +
+            status.late + ": " + totals.late + " | " + status.excused + ": " + totals.excused +
+            " | " + status.absent + ": " + totals.absent +
+            (stillOpen ? (en ? " — a lecture is still open, numbers may change."
+                             : " — فيه محاضرة لسه مفتوحة، الأرقام ممكن تتغير.") : "") +
+            (daily ? "" : (en ? " Late and excused count as attended in the rate. No grade is calculated."
+                              : " المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة.")) +
+            "</div>",
+            title.replace(/\s+/g, "_"), printTab);
+          subjectsMsg(daily ? "PDF النهاردة اتفتح في تاب جديدة للطباعة / حفظ PDF."
+                            : "التقرير المجمع اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
+        } catch (e) {
+          if (printTab && !printTab.closed) printTab.close();
+          subjectsMsg(typeof e === "string" ? e : "التقرير ما اتجهزش (النت؟). جرب تاني.", "err");
+        } finally { busy = false; if (btn) btn.disabled = false; }
+      }
+
       /* ===== استيراد كشف الطلاب (نفس منطق صفحة الدكتور) ===== */
       var pendingImport = [], rosterExisting = null;
       function rosterMsg(text, kind) {
@@ -479,12 +857,14 @@
         return out;
       }
       async function loadRosterExisting() {
-        var snap = await db.collection("roster").get();
+        var snap = await db.collection("courseStudents").get();
         rosterExisting = snap.docs.map(function (d) {
-          return Object.assign({ uid: d.id }, d.data());
+          var x = d.data();
+          return Object.assign({ docId: d.id, uid: String(x.studentId) }, x);
         });
         $("rosterBadge").textContent = rosterExisting.length;
         renderStudentOptions();
+        renderSubjects();
         return rosterExisting;
       }
       async function onRosterFile() {
@@ -506,15 +886,22 @@
       async function importRoster() {
         if (busy || !pendingImport.length)
           return rosterMsg("اختار ملف الأول", "warn");
+        var ownerUid = $("importDoctor").value;
+        var subject = normSubject($("importSubject").value);
+        if (!ownerUid) return rosterMsg("اختار الدكتور صاحب الكشف الأول", "err");
+        if (subject.length < 2) return rosterMsg("اكتب اسم المادة الأول، عشان الملف يدخل في كشفها هي بس", "err");
         busy = true; $("importRosterBtn").disabled = true;
         rosterMsg("جاري الاستيراد…", "warn");
         try {
           var existing = rosterExisting || await loadRosterExisting();
-          var have = {};
-          var counts = {};
+          var scope0 = readScope("importFaculty","importDepartment","importCohort");
+          var subjectKey = subjectKeyOf(subject);
+          var have = {}, counts = {};
           existing.forEach(function (x) {
-            have[x.uid] = true;
-            if (x.group) counts[x.group] = (counts[x.group] || 0) + 1;
+            if (x.ownerUid === ownerUid && x.subjectKey === subjectKey &&
+                x.faculty === scope0.faculty && x.department === scope0.department &&
+                +x.cohort === +scope0.cohort) have[x.uid] = true;
+            if (x.ownerUid === ownerUid && x.group) counts[x.group] = (counts[x.group] || 0) + 1;
           });
           var mainGroup = Object.keys(counts).sort(function (a, b) {
             return counts[b] - counts[a];
@@ -527,17 +914,23 @@
             if (!name || !/^\d{4,12}$/.test(uid) || group.length > 20) { bad++; return; }
             if (have[uid]) { dup++; return; }
             have[uid] = true;
-            add.push(Object.assign({ uid: uid, name: name.slice(0, 80), group: group }, normScope(Object.assign({}, readScope("importFaculty","importDepartment","importCohort"), x, {group: group}))));
+            var scope = normScope(Object.assign({}, scope0, { group: group }));
+            var courseKey = courseKeyOf(subject, scope);
+            add.push({ docId: courseDocId(ownerUid, courseKey, uid), ownerUid: ownerUid,
+              subject: subject, subjectKey: subjectKey, courseKey: courseKey,
+              studentId: uid, name: name.slice(0, 80), group: group,
+              faculty: scope.faculty, department: scope.department, cohort: scope.cohort });
           });
           for (var i = 0; i < add.length; i += 400) {
             var b = db.batch();
             add.slice(i, i + 400).forEach(function (x) {
-              b.set(db.collection("roster").doc(x.uid), { name: x.name, group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort });
+              var data = Object.assign({}, x); delete data.docId;
+              b.set(db.collection("courseStudents").doc(x.docId), data);
             });
             await b.commit();
           }
-          var bits = ["اتضاف " + add.length + " طالب"];
-          if (dup) bits.push(dup + " موجودين قبل كده");
+          var bits = ["اتضاف " + add.length + " طالب لكشف " + subject];
+          if (dup) bits.push(dup + " موجودين في المادة دي قبل كده");
           if (bad) bits.push(bad + " سطر ناقص أو غلط");
           rosterMsg(bits.join(" · "), add.length ? "ok" : "warn");
           pendingImport = [];
@@ -561,16 +954,18 @@
           return String(a.name || "").localeCompare(String(b.name || ""), "ar");
         });
         sel.innerHTML = list.length ? list.map(function (x) {
-          return '<option data-no-i18n value="' + esc(x.uid) + '">' + esc(x.uid) + " - " +
-            esc(x.name || "من غير اسم") + " (" + esc(scopeLabel(x)) + ")" + "</option>";
-        }).join("") : '<option value="">مفيش طلاب في الكشف</option>';
-        if (list.some(function (x) { return x.uid === cur; })) sel.value = cur;
+          var doc = doctors.filter(function (d) { return d.id === x.ownerUid; })[0];
+          return '<option data-no-i18n value="' + esc(x.docId) + '">' + esc(x.uid) + " - " +
+            esc(x.name || "من غير اسم") + " (" + esc(doc ? (doc.name || doc.email) : "دكتور") +
+            " · " + esc(x.subject || "") + " · " + esc(scopeLabel(x)) + ")" + "</option>";
+        }).join("") : '<option value="">مفيش طلاب في كشوفات الدكاترة</option>';
+        if (list.some(function (x) { return x.docId === cur; })) sel.value = cur;
         $("unbindStudentBtn").disabled = !list.length;
         $("deleteStudentBtn").disabled = !list.length;
       }
       function selectedStudent() {
         var id = $("studentSel").value;
-        return (rosterExisting || []).filter(function (x) { return x.uid === id; })[0] || null;
+        return (rosterExisting || []).filter(function (x) { return x.docId === id; })[0] || null;
       }
       async function unbindStudent() {
         if (busy) return;
@@ -598,24 +993,18 @@
         if (busy) return;
         var st = selectedStudent();
         if (!st) return studentMsg("اختار طالب الأول", "warn");
-        if (!confirm("هيتشال " + st.uid + " - " + st.name + " من كشف الطلاب، ومعاه ربط موبايله ونسبته. سجلات الحضور القديمة بتفضل في المحاضرات.")) return;
+        if (!confirm("هيتشال " + st.uid + " - " + st.name + " من كشف " + (st.subject || "المادة") +
+          " بس. وجوده في مواد تانية وربط موبايله مش هيتأثروا.")) return;
         busy = true; $("unbindStudentBtn").disabled = true; $("deleteStudentBtn").disabled = true;
         studentMsg("جاري الحذف…", "warn");
         try {
-          var devUid = null;
-          try {
-            var e = await db.collection("enrollments").doc(st.uid).get();
-            if (e.exists) devUid = e.data().uid || null;
-          } catch (e) {}
           var b = db.batch();
-          b.delete(db.collection("roster").doc(st.uid));
-          b.delete(db.collection("stats").doc(String(+st.uid)));
-          b.delete(db.collection("enrollments").doc(st.uid));
-          if (devUid) b.delete(db.collection("uids").doc(devUid));
+          b.delete(db.collection("courseStudents").doc(st.docId));
+          b.delete(db.collection("stats").doc(courseDocId(st.ownerUid, st.courseKey, st.uid)));
           await b.commit();
           await loadRosterExisting();
           loadHealth();
-          studentMsg("اتحذف " + st.name + " من القائمة.", "ok");
+          studentMsg("اتحذف " + st.name + " من كشف " + (st.subject || "المادة") + ".", "ok");
         } catch (e) {
           studentMsg("الحذف ماحصلش (النت؟). جرب تاني.", "err");
         } finally {
@@ -625,8 +1014,71 @@
         }
       }
 
+      /* ===== ترحيل البيانات القديمة: كشف عام واحد -> كشف لكل دكتور ومادة ===== */
+      async function migrateLegacy() {
+        if (busy) return;
+        var ownerUid = $("importDoctor").value;
+        var subject = normSubject($("importSubject").value);
+        if (!ownerUid) return showDash("اختار الدكتور صاحب الكشف فوق الأول");
+        if (!confirm("ترحّل البيانات القديمة للدكتور المختار؟ المحاضرات القديمة هتتنسب له، والكشف القديم هيتعمل منه كشوفات مواد. العملية آمنة وتتكرر من غير تكرار.")) return;
+        busy = true; $("migrateBtn").disabled = true;
+        $("migrateMsg").textContent = "جاري الترحيل…";
+        try {
+          var legacy = (await db.collection("roster").get()).docs.map(function (d) {
+            return Object.assign({ uid: d.id }, d.data(), normScope(d.data()));
+          });
+          var sessions = (await db.collection("sessions").get()).docs;
+          var courses = {}, sessFixed = 0;
+          for (var i = 0; i < sessions.length; i += 300) {
+            var b = db.batch(), n = 0;
+            sessions.slice(i, i + 300).forEach(function (d) {
+              var x = d.data(), subj = normSubject(x.subject || subject || "مادة");
+              var ck = courseKeyOf(subj, x);
+              courses[ck] = { subject: subj, scope: normScope(x) };
+              if (!x.ownerUid || !x.subjectKey || !x.courseKey) {
+                b.update(d.ref, { ownerUid: x.ownerUid || ownerUid,
+                  subjectKey: subjectKeyOf(subj), courseKey: ck });
+                n++; sessFixed++;
+              }
+            });
+            if (n) await b.commit();
+          }
+          var entries = {}, copied = 0;
+          function addEntry(subj, st) {
+            if (!st.name) return;
+            var scope = normScope(st); if (!scope.group) scope.group = "A";
+            var ck = courseKeyOf(subj, scope);
+            var id = courseDocId(ownerUid, ck, st.uid);
+            entries[id] = { ownerUid: ownerUid, subject: subj,
+              subjectKey: subjectKeyOf(subj), courseKey: ck, studentId: String(st.uid),
+              name: String(st.name).slice(0, 80), group: scope.group,
+              faculty: scope.faculty, department: scope.department, cohort: scope.cohort };
+          }
+          Object.keys(courses).forEach(function (ck) {
+            var c = courses[ck];
+            legacy.filter(function (st) { return sameScope(st, c.scope); })
+              .forEach(function (st) { addEntry(c.subject, st); });
+          });
+          if (subject.length >= 2) legacy.forEach(function (st) { addEntry(subject, st); });
+          var ids = Object.keys(entries);
+          for (var j = 0; j < ids.length; j += 400) {
+            var bb = db.batch();
+            ids.slice(j, j + 400).forEach(function (id) {
+              bb.set(db.collection("courseStudents").doc(id), entries[id]); copied++;
+            });
+            await bb.commit();
+          }
+          $("migrateMsg").textContent = "اترحّل: " + sessFixed + " محاضرة قديمة اتنسبت، و" +
+            copied + " سجل طالب دخل كشوفات المواد.";
+          showDash("الترحيل خلص ✅", true);
+          await loadRosterExisting(); await loadSubjects(); loadHealth();
+        } catch (e) {
+          $("migrateMsg").textContent = "الترحيل ما تمش. غالبًا قواعد Firestore الجديدة لسه ما اتنشرتش.";
+        } finally { busy = false; $("migrateBtn").disabled = false; }
+      }
+
       /* ===== النسخ الاحتياطي وصحة النظام ومراقبة الأخطاء ===== */
-      var BACKUP_COLS = ["admins", "doctors", "doctorRequests", "roster", "enrollments", "uids", "stats", "sessions", "sijil"];
+      var BACKUP_COLS = ["admins", "doctors", "doctorRequests", "roster", "courseStudents", "enrollments", "uids", "stats", "sessions", "sijil"];
       function plain(v) {
         if (v && v.toDate) return v.toDate().toISOString();
         if (Array.isArray(v)) return v.map(plain);
@@ -698,9 +1150,9 @@
               else counts[c] = (await col.get()).size;
             } catch (e) { counts[c] = null; }
           }));
-          if (counts.roster != null) $("rosterBadge").textContent = counts.roster;
+          if (counts.courseStudents != null) $("rosterBadge").textContent = counts.courseStudents;
           var parts = [];
-          if (counts.roster != null) parts.push(counts.roster + " طالب في الكشف");
+          if (counts.courseStudents != null) parts.push(counts.courseStudents + " سجل طالب في كشوفات الدكاترة");
           if (counts.doctors != null) parts.push(counts.doctors + " دكتور معتمد");
           if (counts.sessions != null) parts.push(counts.sessions + " محاضرة");
           $("healthLine").innerHTML = '<span class="health-ok">النظام شغال</span>' +
@@ -736,6 +1188,9 @@
       }
 
       document.addEventListener("click", function (e) {
+        var repBtn = e.target.closest ? e.target.closest("[data-report]") : null;
+        if (repBtn) return adminReport(repBtn.getAttribute("data-report"),
+          +repBtn.getAttribute("data-course"), repBtn);
         var rm = e.target.closest ? e.target.closest("[data-admin-remove]") : null;
         if (rm) return removeAdmin(rm.getAttribute("data-admin-remove"), rm);
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
@@ -770,16 +1225,28 @@
       };
       $("refreshBtn").onclick = function () {
         loadAll(); loadAdmins(); loadHealth();
+        loadSubjects().catch(function () { subjectsMsg("مش قادر أقرأ المحاضرات (النت؟). جرب تحديث.", "err"); });
         loadRosterExisting().catch(function () { studentMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       };
       $("rosterFile").addEventListener("change", onRosterFile);
       $("importRosterBtn").onclick = importRoster;
       $("unbindStudentBtn").onclick = unbindStudent;
       $("deleteStudentBtn").onclick = deleteStudentAdmin;
+      $("migrateBtn").onclick = migrateLegacy;
       $("backupJsonBtn").onclick = backupJson;
       $("healthBtn").onclick = loadHealth;
       $("clearErrBtn").onclick = clearErrors;
       $("searchBox").addEventListener("input", render);
+      $("subjectFacultyFilter").addEventListener("change", function () {
+        subjectYearTouched = false; renderSubjects();
+      });
+      $("subjectYearTabs").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-year]");
+        if (!btn) return;
+        selectedSubjectYear = +btn.getAttribute("data-year");
+        subjectYearTouched = true;
+        renderSubjects();
+      });
       $("logoutBtn").onclick = async function () {
         await auth.signOut();
         $("dashView").classList.add("hidden");
@@ -794,6 +1261,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261225b"></script>
+      <script src="lang.js?v=20261226d"></script>
   </body>
 </html>

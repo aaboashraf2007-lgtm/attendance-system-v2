@@ -21,8 +21,33 @@ service cloud.firestore {
     }
     function sess(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
     function enr(id) { return get(/databases/$(database)/documents/enrollments/$(id)).data; }
-    function rost(id) { return get(/databases/$(database)/documents/roster/$(id)).data; }
     function live(sid) { return get(/databases/$(database)/documents/sessions/$(sid)/live/current).data; }
+    // عزل كل دكتور بمادته وطلابه: صاحب البيانات بس (أو الأدمن) يشوفها
+    function owns(data) {
+      return isAdmin() || (signedIn() && data.get('ownerUid', '') == request.auth.uid);
+    }
+    function courseStudent(ownerUid, courseKey, id) {
+      return get(/databases/$(database)/documents/courseStudents/$(ownerUid + '_' + courseKey + '_' + id)).data;
+    }
+    function validCourseStudent(id) {
+      return request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','name','group','faculty','department','cohort'])
+        && request.resource.data.ownerUid is string && request.resource.data.ownerUid.size() >= 1
+        && request.resource.data.subject is string && request.resource.data.subject.size() >= 2
+        && request.resource.data.subject.size() <= 120
+        && request.resource.data.subjectKey is string && request.resource.data.subjectKey.size() <= 40
+        && request.resource.data.courseKey is string && request.resource.data.courseKey.size() <= 80
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.matches('[0-9]{4,12}')
+        && id == request.resource.data.ownerUid + '_' + request.resource.data.courseKey + '_' + request.resource.data.studentId
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.group is string && request.resource.data.group.size() >= 1
+        && request.resource.data.group.size() <= 20
+        && request.resource.data.faculty is string && request.resource.data.faculty.size() <= 100
+        && request.resource.data.department is string && request.resource.data.department.size() <= 100
+        && request.resource.data.cohort is int
+        && request.resource.data.cohort >= 2020 && request.resource.data.cohort <= 2040;
+    }
 
     // الأدمن: الأدمن الحالي يضيف أدمن تاني بالإيميل من صفحة admin.html
     // (عشان تسليم المشروع للكلية من غير الرجوع لصاحب المشروع)، ويشيل غيره
@@ -74,28 +99,32 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
-    // قائمة الطلاب + كود التفعيل: للدكتور بس
+    // الكشف القديم العام: للترحيل بس، الأدمن وحده يقراه ويعدّله.
+    // الكشوفات الشغالة دلوقتي في courseStudents معزولة لكل دكتور ومادة.
     match /roster/{id} {
-      // الطالب يقرا سطره هو بس (عشان يعرف جروبه ويقارنه بجروب الجلسة)
-      allow get: if isDoctor() || isAdmin() || (signedIn() && enr(id).uid == request.auth.uid);
-      allow list: if isDoctor() || isAdmin();
-      allow create, update: if isDoctor()
-        && request.resource.data.keys().hasOnly(['name','group','faculty','department','cohort'])
-        && request.resource.data.name is string && request.resource.data.name.size() >= 1
-        && request.resource.data.name.size() <= 80
-        && request.resource.data.group is string && request.resource.data.group.size() >= 1
-        && request.resource.data.group.size() <= 20
-        && request.resource.data.get('faculty', '') is string && request.resource.data.get('faculty', '').size() <= 100
-        && request.resource.data.get('department', '') is string && request.resource.data.get('department', '').size() <= 100
-        && request.resource.data.get('cohort', 2025) is int
-        && request.resource.data.get('cohort', 2025) >= 2020 && request.resource.data.get('cohort', 2025) <= 2040;
-      allow delete: if isDoctor();
+      allow get: if isAdmin() || (signedIn() && enr(id).uid == request.auth.uid);
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // كشف مادة عند دكتور: نفس الطالب ممكن يكون عند أكتر من دكتور/مادة،
+    // وكل نسخة لوحدها (اللي ساقط في مادة يظهر فيها هي بس).
+    match /courseStudents/{id} {
+      // قراءة مستند واحد بالمعرّف الدقيق (الطالب بيتأكد إنه في كشف المادة
+      // قبل أول ربط)؛ القوائم مقفولة على صاحب الكشف والأدمن.
+      allow get: if signedIn();
+      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if validCourseStudent(id)
+        && (isAdmin() || (isDoctor() && request.resource.data.ownerUid == request.auth.uid));
+      allow update: if validCourseStudent(id)
+        && owns(resource.data)
+        && (isAdmin() || request.resource.data.ownerUid == resource.data.ownerUid);
+      allow delete: if owns(resource.data);
     }
 
     // جهاز واحد = رقم جامعي واحد
     match /uids/{u} {
-      allow get: if signedIn() && request.auth.uid == u;
-      allow read: if isDoctor() || isAdmin();
+      allow get: if isDoctor() || isAdmin() || (signedIn() && request.auth.uid == u);
+      allow list: if isAdmin();
       allow create: if signedIn() && request.auth.uid == u
         && request.resource.data.keys().hasOnly(['studentId'])
         && request.resource.data.studentId is string
@@ -113,21 +142,26 @@ service cloud.firestore {
     match /enrollments/{id} {
       // الطالب يقدر يعرف إن الرقم فاضي أو مربوط بجهازه، مش بجهاز تاني
       allow get: if isDoctor() || isAdmin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
-      allow list: if isDoctor() || isAdmin();
-      // أول جهاز يربط الرقم بياخده (ومحتاج الرقم يكون في كشف الدكتور). الدكتور بس يفك الربط.
+      allow list: if isAdmin();
+      // أول ربط من باركود مادة الطالب مسجل في كشفها عند صاحب الجلسة.
+      // ربط الموبايل نفسه عام: مرة واحدة لكل المواد والدكاترة.
       allow create: if signedIn()
-        && exists(/databases/$(database)/documents/roster/$(id))
-        && request.resource.data.keys().hasOnly(['uid','at','device'])
+        && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
+        && request.resource.data.keys().hasAll(['uid','at','device','studentId','ownerUid','courseKey'])
+        && request.resource.data.studentId == id
+        && courseStudent(request.resource.data.ownerUid, request.resource.data.courseKey, id).studentId == id
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.device is string
         && request.resource.data.device.size() >= 8
         && request.resource.data.device.size() <= 64
         && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
-      // استرجاع نفس المتصفح: الحساب المجهول اتغيّر (خروج دكتور/مسح جلسة)
-      // بس معرّف الجهاز المحفوظ هو نفسه، فيتنقل الربط للحساب الجديد
+      // استرجاع نفس المتصفح: الحساب المجهول اتغيّر بس معرّف الجهاز نفسه
       allow update: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid','at','device'])
+        && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
+        && request.resource.data.get('studentId', id) == id
+        && (request.resource.data.get('ownerUid', '') == ''
+          || courseStudent(request.resource.data.ownerUid, request.resource.data.courseKey, id).studentId == id)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.device == resource.data.device
@@ -137,17 +171,25 @@ service cloud.firestore {
 
     // ملخص حضور الطالب (بيكتبه الدكتور، والطالب بيقرا ملخصه هو بس)
     match /stats/{id} {
-      allow get: if isDoctor() || isAdmin() || (signedIn() && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id);
-      allow list: if isDoctor() || isAdmin();
-      allow write: if isDoctor();
+      // نسبة كل مادة لوحدها عند دكتورها
+      allow get: if owns(resource.data)
+        || (signedIn() && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == resource.data.studentId);
+      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create, update: if owns(request.resource.data)
+        && request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','present','late','excused','absent','total','pct','updatedAt'])
+        && id == request.resource.data.ownerUid + '_' + request.resource.data.courseKey + '_' + request.resource.data.studentId;
+      allow delete: if owns(resource.data);
     }
 
     match /sessions/{sid} {
       // الطالب (بحساب مجهول) محتاج lat/lng/radius/status/group؛ مش مفتوحة للعامة
       allow get: if signedIn();
-      allow list: if isDoctor() || isAdmin();
+      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
       // GPS اختياري: مقفول = جلسة من غير مكان قاعة، شغال = لازم إحداثيات ونطاق
       allow create: if isDoctor()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.subjectKey is string && request.resource.data.subjectKey.size() <= 40
+        && request.resource.data.courseKey is string && request.resource.data.courseKey.size() <= 80
         && request.resource.data.subject is string && request.resource.data.subject.size() >= 2
         && request.resource.data.subject.size() <= 120
         && request.resource.data.group is string && request.resource.data.group.size() >= 1
@@ -165,20 +207,24 @@ service cloud.firestore {
           && request.resource.data.radius is number
           && request.resource.data.dLatMax is number && request.resource.data.dLngMax is number)
       );
-      allow update, delete: if isDoctor();
+      // صاحب الجلسة بس يعدّل/يمسح؛ الأدمن يقدر يرحّل الجلسات القديمة
+      allow update: if isAdmin() || (owns(resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.courseKey == resource.data.courseKey);
+      allow delete: if owns(resource.data);
 
-      // الكود المتغيّر: للدكتور بس (القواعد بتقراه من السيرفر)
+      // الكود المتغيّر: لصاحب الجلسة بس (القواعد بتقراه من السيرفر)
       match /live/{d} {
-        allow read, write: if isDoctor();
+        allow read, write: if isAdmin() || sess(sid).ownerUid == request.auth.uid;
       }
 
       match /attendance/{id} {
-        allow get: if isDoctor() || isAdmin() ||
+        allow get: if isAdmin() || sess(sid).ownerUid == request.auth.uid ||
           (signedIn() && enr(id).uid == request.auth.uid);
-        allow list: if isDoctor() || isAdmin();
+        allow list: if isAdmin() || sess(sid).ownerUid == request.auth.uid;
 
         // تسجيل الطالب بنفسه: كود صالح + جوه نطاق القاعة + جهازه
-        allow create: if isDoctor() || (
+        allow create: if isAdmin() || sess(sid).ownerUid == request.auth.uid || (
           signedIn()
           && request.resource.data.keys().hasOnly(['studentId','time','distance','lat','lng','token','device','devSame','status'])
           && request.resource.data.keys().hasAll(['studentId','time','token','device','devSame','status'])
@@ -201,10 +247,11 @@ service cloud.firestore {
             && sess(sid).lng - request.resource.data.lng <= sess(sid).dLngMax))
           && enr(id).uid == request.auth.uid
           && sess(sid).status == 'open'
-          && rost(id).group == sess(sid).group
-          && rost(id).get('faculty', 'كلية العلوم') == sess(sid).get('faculty', 'كلية العلوم')
-          && rost(id).get('department', 'حوسبة وصناعة البرمجيات') == sess(sid).get('department', 'حوسبة وصناعة البرمجيات')
-          && rost(id).get('cohort', 2025) == sess(sid).get('cohort', 2025)
+          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).studentId == id
+          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).group == sess(sid).group
+          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).faculty == sess(sid).faculty
+          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).department == sess(sid).department
+          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).cohort == sess(sid).cohort
           && (
             (request.resource.data.token == live(sid).cur
               && request.time < live(sid).at + duration.value(60, 's'))
@@ -216,8 +263,8 @@ service cloud.firestore {
               && request.time < live(sid).at + duration.value(20, 's'))
           )
         );
-        // الدكتور بيسجّل/بيعدّل يدوي (متأخر، بعذر، استثناء موقع)
-        allow update, delete: if isDoctor();
+        // صاحب الجلسة بيسجّل/بيعدّل يدوي (متأخر، بعذر، استثناء موقع)
+        allow update, delete: if isAdmin() || sess(sid).ownerUid == request.auth.uid;
       }
     }
 

@@ -50,7 +50,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261225a"></script>
+    <script src="structure.js?v=20261226a"></script>
     <script src="common.js?v=20261224h"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script>
@@ -85,6 +85,7 @@
         sessionStorage.setItem("scan", JSON.stringify({ ...p, at: Date.now() }));
         setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
         db.collection("sessions").doc(p.s).get().then((d) => {
+          if (d.exists) loadStats(d.data());
           if (d.exists && d.data().useLoc === false) setStatus("gpsStatus", "التحقق من الموقع مقفول في الجلسة دي", "ok");
           else if (d.exists) setStatus("gpsStatus", "لازم تكون جوا القاعة (نطاق " + (d.data().radius || 200) + " متر)", "warn");
           if ((!d.exists || d.data().useLoc !== false) && (!posCache || Date.now() - posAt > 60000)) refreshPos();
@@ -119,7 +120,8 @@
           me = { id: +id, device: e.data().device || null }; syncSubmitBtn();
           show("mainBox");
           $("who").innerText = `✅ رقمك الجامعي ${id} مربوط بالموبايل ده`;
-          loadStats();
+          $("statPct").innerText = "امسح باركود المادة";
+          $("statDet").innerText = "النسبة بتتحسب لكل مادة لوحدها";
           let saved = null;
           try { saved = JSON.parse(sessionStorage.getItem("scan") || "null"); } catch (e) {}
           // مسح محفوظ قديم (مادة/محاضرة فاتت) ميتلعبش تاني: الكود صالح دقيقة بس
@@ -130,15 +132,18 @@
       }
 
       // ---- ملخص حضور الطالب (الدكتور بيحدّثه كل ما يفتح صفحته) ----
-      async function loadStats() {
+      async function loadStats(sess) {
+        if (!sess || !sess.ownerUid) return;
         try {
-          const d = await db.collection("stats").doc(String(me.id)).get();
-          if (!d.exists) { $("statPct").innerText = "لسه مفيش محاضرات منتهية"; $("statDet").innerText = "-"; return; }
-          const s = d.data();
-          const pct = s.pct || 0;
+          const ck = sess.courseKey || courseKeyOf(sess.subject, sess);
+          const d = await db.collection("stats")
+            .doc(courseDocId(sess.ownerUid, ck, String(me.id))).get();
+          if (!d.exists) { $("statPct").innerText = "لسه مفيش محاضرات منتهية"; $("statDet").innerText = sess.subject || "-"; return; }
+          const x = d.data();
+          const pct = x.pct || 0;
           $("statPct").innerText = `${pct}%`;
           $("statPct").className = pct >= MIN_PCT ? "ok" : "err";
-          $("statDet").innerText = `حضر ${s.present || 0} · متأخر ${s.late || 0} · بعذر ${s.excused || 0} · غاب ${s.absent || 0} من ${s.total || 0}`;
+          $("statDet").innerText = `${sess.subject || ""}: حضر ${x.present || 0} · متأخر ${x.late || 0} · بعذر ${x.excused || 0} · غاب ${x.absent || 0} من ${x.total || 0}`;
         } catch (e) { $("statPct").innerText = "-"; }
       }
 
@@ -154,7 +159,24 @@
         try { await bindIdInner(id, u); }
         finally { binding = false; $("bindBtn").disabled = false; $("bindBtn").innerText = "تأكيد الرقم"; }
       }
+      async function scanSession() {
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem("scan") || "null"); } catch (e) {}
+        if (saved && (!saved.at || Date.now() - saved.at > 50000)) saved = null;
+        const p = parseScan(location.href) || saved;
+        if (!p) return null;
+        const d = await db.collection("sessions").doc(p.s).get().catch(() => null);
+        return d && d.exists ? { id: p.s, ...d.data() } : null;
+      }
       async function bindIdInner(id, u) {
+        const sess = await scanSession();
+        if (!sess || !sess.ownerUid)
+          return msg("actMsg", "امسح باركود المحاضرة بكاميرا الموبايل الأول، وبعدين اكتب رقمك الجامعي.", "warn");
+        const courseKey = sess.courseKey || courseKeyOf(sess.subject, sess);
+        const entry = await db.collection("courseStudents")
+          .doc(courseDocId(sess.ownerUid, courseKey, id)).get().catch(() => null);
+        if (!entry || !entry.exists)
+          return msg("actMsg", `الرقم ده مش موجود في كشف ${sess.subject || "المادة دي"} - ${scopeLabel(sess)}. راجع الرقم، أو كلّم الدكتور يضيفك في كشف مادته.`, "err");
         // الربط مربوط بالحساب المجهول، وده بيتغيّر لو الدكتور سجّل خروج على
         // نفس المتصفح أو اللينك اتغيّر. لو معرّف الجهاز نفسه، ده نفس المتصفح:
         // ننقل الربط للحساب الجديد بدل ما نقول "موبايل تاني".
@@ -163,6 +185,7 @@
           b.set(db.collection("uids").doc(u.uid), { studentId: id });
           b.update(db.collection("enrollments").doc(id), {
             uid: u.uid, device: deviceId(), at: firebase.firestore.FieldValue.serverTimestamp(),
+            studentId: id, ownerUid: sess.ownerUid, courseKey,
           });
           await b.commit();
         };
@@ -192,14 +215,13 @@
           b.set(db.collection("uids").doc(u.uid), { studentId: id });
           b.set(db.collection("enrollments").doc(id), {
             uid: u.uid, device: deviceId(), at: firebase.firestore.FieldValue.serverTimestamp(),
+            studentId: id, ownerUid: sess.ownerUid, courseKey,
           });
           await b.commit();
           msg("actMsg", "");
           route(u);
         } catch (e) {
-          // وصلنا هنا والرقم مش مربوط بحد والموبايل مش مربوط برقم تاني،
-          // فالسبب الوحيد الباقي إن الرقم مش في كشف الدكتور
-          msg("actMsg", "الرقم ده مش موجود في كشف الطلاب. راجع الرقم، أو كلّم الدكتور يضيفك في الكشف.", "err");
+          msg("actMsg", `الرقم ده مش موجود في كشف ${sess.subject || "المادة دي"}. راجع الرقم، أو كلّم الدكتور يضيفك في كشف مادته.`, "err");
         }
       }
 
@@ -220,10 +242,14 @@
             doneSession = sessionId; sessionStorage.removeItem("scan");
             return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok");
           }
-          // جروب الجلسة لازم يكون جروب الطالب في الكشف، وإلا القواعد هترفض برسالة الكود المضللة
-          const rost = await db.collection("roster").doc(String(me.id)).get().catch(() => null);
-          if (rost && rost.exists && !sameScope(rost.data(), s))
-            throw `الجلسة دي لـ ${scopeLabel(s)} وانت في الكشف ${scopeLabel(rost.data())}. قول للدكتور يفتح الجلسة على سنتك وجروبك أو يعدّل بياناتك في الكشف.`;
+          // لازم الطالب يكون في كشف مادة الدكتور صاحب الجلسة نفسها:
+          // وجوده في مادة تانية أو عند دكتور تاني مش كفاية.
+          loadStats(s);
+          const ck = s.courseKey || courseKeyOf(s.subject, s);
+          const entry = s.ownerUid ? await db.collection("courseStudents")
+            .doc(courseDocId(s.ownerUid, ck, String(me.id))).get().catch(() => null) : null;
+          if (!entry || !entry.exists)
+            throw `انت مش مسجل في كشف ${s.subject || "المادة دي"} - ${scopeLabel(s)}. قول للدكتور يضيفك في كشف مادته أو يفتح الجلسة على سنتك وجروبك.`;
 
           const rec = {
             studentId: me.id,
@@ -277,6 +303,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20261225a"></script>
+      <script src="lang.js?v=20261226d"></script>
   </body>
 </html>

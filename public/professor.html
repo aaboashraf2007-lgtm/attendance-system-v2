@@ -21,11 +21,12 @@
       <section id="setupBox" class="hidden">
         <nav class="quick-nav" aria-label="أقسام لوحة الدكتور">
           <a href="#sessionSection">جلسة جديدة</a><a href="#rosterSection">الكشف</a>
-          <a href="#pastSection">المحاضرات السابقة</a><a href="#dangerSection">الحذف</a>
+          <a href="#pastSection">المحاضرات السابقة</a><a href="#aggregateSection">التقرير المجمع</a><a href="#dangerSection">الحذف</a>
         </nav>
         <section class="prof-section prof-main" id="sessionSection" aria-labelledby="sessionTitle">
           <div class="prof-section-head"><span class="prof-step">1</span><div><h3 id="sessionTitle">جلسة جديدة</h3><p>حدد بيانات المحاضرة، وبعدين دوس «ابدأ الجلسة».</p></div></div>
-        <label for="subject">المادة</label><input id="subject" placeholder="اكتب اسم المادة" />
+        <label for="subject">المادة الحالية</label><input id="subject" list="subjectList" placeholder="اكتب اسم المادة" autocomplete="off" /><datalist id="subjectList"></datalist>
+        <p class="sub" style="margin-top:-6px">كل اللي تحت (الكشف والجلسة والتقرير المجمع) خاص بالمادة دي وطلابها بس. غيّر اسم المادة عشان تشتغل على مادة تانية بكشفها لوحده.</p>
         <div class="row scope-row">
           <div><label for="sessFaculty">الكلية</label><select id="sessFaculty"></select></div>
           <div><label for="sessDepartment">القسم</label><select id="sessDepartment"></select></div>
@@ -55,7 +56,7 @@
         </section>
 
         <section class="prof-section" id="rosterSection" aria-labelledby="addStudentTitle">
-          <div class="prof-section-head"><span class="prof-step">2</span><div><h3 id="addStudentTitle">إضافة طالب واحد</h3><p>لإضافة طالب جديد للكشف يدويًا.</p></div></div>
+          <div class="prof-section-head"><span class="prof-step">2</span><div><h3 id="addStudentTitle">إضافة طالب واحد</h3><p>لإضافة طالب جديد لكشف المادة الحالية يدويًا.</p></div></div>
         <p class="sub roster-count" id="rosterInfo"></p>
         <div class="row scope-row">
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
@@ -78,8 +79,8 @@
         </section>
 
         <section class="prof-section" aria-labelledby="importTitle">
-          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلابهم.</p></div></div>
-        <p class="sub">ملف الكشف JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.</p>
+          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلاب المادة الحالية.</p></div></div>
+        <p class="sub">ملف الكشف JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.</p>
         <div class="row scope-row">
           <div><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
@@ -131,7 +132,24 @@
         </section>
 
         <section class="prof-section" id="pastSection" aria-labelledby="pastTitle">
-          <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>تقارير وسجلات المحاضرات اللي خلصت.</p></div></div>
+          <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>محاضراتك انت بس في المادة الحالية وكل موادك، وتقاريرها وسجلاتها.</p></div></div>
+        <div class="inner-box" id="aggregateSection">
+          <h4 style="margin:4px 0 8px">التقرير المجمع لكل المحاضرات (لآخر السنة)</h4>
+          <p class="sub">بيجمع المحاضرات المنتهية للمادة الحالية في جدول واحد لآخر السنة: حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
+          <div class="row scope-row">
+            <div><label for="aggFaculty">الكلية</label><select id="aggFaculty"></select></div>
+            <div><label for="aggDepartment">القسم</label><select id="aggDepartment"></select></div>
+            <div><label for="aggCohort">السنة</label><select id="aggCohort"></select></div>
+          </div>
+          <div class="row">
+            <div><label for="aggGroup">الجروب</label><select id="aggGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select></div>
+          </div>
+          <div class="btns">
+            <button class="btn" id="aggPdfBtn" type="button" onclick="printAggregate()">🖨️ PDF مجمع آخر السنة</button>
+            <button class="btn btn-gray" id="aggCsvBtn" type="button" onclick="csvAggregate()">Excel مجمع آخر السنة</button>
+          </div>
+          <div class="msg" id="aggMsg" aria-live="polite"></div>
+        </div>
         <div class="list" id="pastList"></div>
         <div class="msg" id="pastMsg" aria-live="polite"></div>
         </section>
@@ -139,9 +157,9 @@
         <details class="danger prof-section danger-section" id="dangerSection">
         <summary>مسح وبدء من جديد</summary>
         <p class="sub" style="margin:10px 0">الحذف نهائي ومفيش رجوع. كل زرار بيطلب منك تكتب كلمة التأكيد الأول.</p>
-        <button class="btn btn-red" onclick="clearAllSessions()">مسح كل المحاضرات وسجلات الحضور</button>
-        <button class="btn btn-red" onclick="clearRoster()">مسح قائمة الطلاب بالكامل</button>
-        <button class="btn btn-red" onclick="clearEverything()">مسح كل حاجة والبدء من جديد</button>
+        <button class="btn btn-red" onclick="clearAllSessions()">مسح محاضراتي وسجلات حضورها</button>
+        <button class="btn btn-red" onclick="clearRoster()">مسح كشوفات طلابي بالكامل</button>
+        <button class="btn btn-red" onclick="clearEverything()">مسح بياناتي والبدء من جديد</button>
         <div class="msg" id="dangerMsg" aria-live="polite"></div>
         </details>
 
@@ -227,11 +245,12 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224k"></script>
-    <script src="structure.js?v=20261225a"></script>
+    <script src="structure.js?v=20261226a"></script>
     <script src="common.js?v=20261224k"></script>
     <script src="monitor.js?v=20261224k"></script>
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
+      let meUid = "", isAdminUser = false, mySessions = [];
       let timerId = null, rotId = null, unsub = null, unsubLive = null;
       let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false, liveGen = 0;
       let rotatingAt = 0, renderQueued = false;
@@ -242,7 +261,7 @@
         throw new Error("attendance common.js not ready");
       }
       const tabId = randToken(8);
-      ["sess","add","import","edit"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
+      ["sess","add","import","edit","agg"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
       // اختيار السنة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
       // أو ضغط اللوجو، بدل ما يرجع للسنة الافتراضية كل مرة. قسم التعديل بس
       // بيتبع الطالب المختار، فمش بيتحفظ.
@@ -258,6 +277,21 @@
           });
         });
       });
+      try { $("subject").value = localStorage.getItem("att_subject") || ""; } catch (e) {}
+      const currentSubject = () => normSubject($("subject").value);
+      const currentSubjectKey = () => subjectKeyOf(currentSubject());
+      const subjectStudents = () => students.filter((x) => x.subjectKey === currentSubjectKey());
+      $("subject").addEventListener("input", () => {
+        try { localStorage.setItem("att_subject", currentSubject()); } catch (e) {}
+        renderStudentSelectors();
+      });
+      const syncAggregate = () => {
+        setScope("aggFaculty","aggDepartment","aggCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
+        $("aggGroup").value = $("group").value;
+      };
+      ["sessFaculty","sessDepartment","sessCohort","group"].forEach((id) =>
+        $(id).addEventListener("change", syncAggregate));
+      syncAggregate();
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
@@ -276,7 +310,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 60000);
         return w;
       }
-      function printInNewTab(html, title, preopened) {
+      function printInNewTab(html, title, preopened, landscape) {
         const w = preopened && !preopened.closed ? preopened : openPrintTab();
         if (!w) { // المتصفح حجب التاب: نطبع هنا كحل أخير
           $("printArea").innerHTML = html;
@@ -297,7 +331,7 @@
           .absent td{color:#b91c1c} .total{margin-top:12px;font-size:13px;font-weight:bold}
           .toolbar{text-align:center;margin-bottom:16px}
           .toolbar button{background:#0B5FA5;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:15px;cursor:pointer}
-          @media print{.toolbar{display:none} body{margin:0}}
+          @media print{.toolbar{display:none} body{margin:0} ${landscape ? "@page{size:A4 landscape;margin:10mm}" : ""}}
           </style></head><body>
           <div class="toolbar"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>
           ${html}
@@ -351,52 +385,71 @@
           await auth.signOut();
           return location.replace("index.html");
         }
+        meUid = u.uid; isAdminUser = adm.exists;
         show("setupBox");
         clearTimeout(window.__profBootTimer);
         document.getElementById("bootBox").classList.add("hidden");
         document.getElementById("bootReload").classList.add("hidden");
-        // الأدمن كمان يشوف الكشف (القواعد بتسمح له بالقراءة) عشان الأسماء ما تبانش فاضية
-        if (d.exists || adm.exists) {
-          try { await loadRoster(); }
-          catch (e) { msg("rosterMsg", "الكشف ما اتحمّلش (النت أو الصلاحيات). دوس على اللوجو للتحديث.", "err"); }
-        }
-        if (d.exists) { loadPast(); refreshStats(); }
+        try { await loadRoster(); }
+        catch (e) { msg("rosterMsg", "الكشف ما اتحمّلش (النت أو الصلاحيات). دوس على اللوجو للتحديث.", "err"); }
+        loadPast(); refreshStats();
       });
       function logout() { auth.signOut().then(() => location.replace("index.html")); }
 
       // ---- قائمة الطلاب (خاصة: من قاعدة البيانات للدكتور بس) ----
       async function loadRoster() {
-        const snap = await db.collection("roster").get();
-        students = snap.docs.map((d) => ({ id: +d.id, uid: d.id, ...d.data(), ...normScope(d.data()) }))
+        // كشوفاتي أنا بس: كل مادة ليها طلابها، ومفيش دكتور تاني شايفهم
+        const snap = await db.collection("courseStudents").where("ownerUid", "==", meUid).get();
+        students = snap.docs.map((d) => ({ docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...d.data(), ...normScope(d.data()) }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
-        $("unbindSel").innerHTML = students.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}">${escHtml(x.uid)} - ${escHtml(x.name)}</option>`).join("");
-        $("liveUnbindList").innerHTML = students.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}" label="${escHtml(x.name)}"></option>`).join("");
-        $("editStudentSel").innerHTML = students.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}">${escHtml(x.uid)} - ${escHtml(x.name)}</option>`).join("");
-        fillStudentForm();
-        const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((s) => s.group).filter(Boolean)])].sort();
-        ["group","addGroup","editGroup"].forEach((id) => {
+        const subjects = [...new Set(students.map((x) => x.subject).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
+        $("subjectList").innerHTML = subjects.map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
+        const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((x) => x.group).filter(Boolean)])].sort();
+        ["group","addGroup","editGroup","aggGroup"].forEach((id) => {
           const el = $(id), cur = el.value;
           el.innerHTML = groups.map((g) => `<option data-no-i18n value="${escHtml(g)}">${escHtml(g)}</option>`).join("");
           el.value = groups.includes(cur) ? cur : mainGroup();
         });
+        renderStudentSelectors();
+      }
+      function renderStudentSelectors() {
+        const list = subjectStudents().slice().sort((a,b) =>
+          scopeLabel(a).localeCompare(scopeLabel(b),"ar") || a.name.localeCompare(b.name,"ar"));
+        const curEdit = $("editStudentSel").value;
+        $("editStudentSel").innerHTML = list.map((x) => `<option data-no-i18n value="${escHtml(x.docId)}">${escHtml(x.uid)} - ${escHtml(x.name)} (${escHtml(scopeLabel(x))})</option>`).join("");
+        if (list.some((x) => x.docId === curEdit)) $("editStudentSel").value = curEdit;
+        const seen = new Set(), uniq = list.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
+        $("unbindSel").innerHTML = uniq.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}">${escHtml(x.uid)} - ${escHtml(x.name)}</option>`).join("");
+        const liveList = session ? groupStudents() : uniq;
+        $("liveUnbindList").innerHTML = liveList.map((x) => `<option data-no-i18n value="${escHtml(x.uid)}" label="${escHtml(x.name)}"></option>`).join("");
         fillStudentForm();
-        $("rosterInfo").innerText = students.length ? `عدد الطلاب المسجلين: ${students.length}` : "مفيش طلاب لسه. استورد القائمة.";
+        const subj = currentSubject();
+        $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
+          : list.length ? `عدد طلاب ${subj} في كشفك: ${list.length}` : `مفيش طلاب لسه في كشف ${subj}. استورد قائمة المادة دي.`;
       }
       // الجروب الأكثر استخدامًا في الكشف (بنقترحه بس، والدكتور بيغيّره)
       const mainGroup = () => {
         const counts = {};
-        students.forEach((s) => { if (s.group) counts[s.group] = (counts[s.group] || 0) + 1; });
+        subjectStudents().forEach((s) => { if (s.group) counts[s.group] = (counts[s.group] || 0) + 1; });
         const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
         return best ? best[0] : "A";
       };
       async function addStudents(list, defaults) {
-        const have = new Set(students.map((s) => s.uid));
+        const subject = normSubject((defaults && defaults.subject) || currentSubject());
+        if (subject.length < 2) throw new Error("no-subject");
+        const subjectKey = subjectKeyOf(subject);
+        const scope0 = normScope(defaults || {});
+        // الموجود في نفس المادة ونفس الكلية/القسم/السنة يتحسب مكرر حتى لو
+        // جروبه في الملف مختلف، عشان الطالب ما يتسجلش مرتين في المادة.
+        const have = new Set(students
+          .filter((x) => x.subjectKey === subjectKey && x.faculty === scope0.faculty &&
+            x.department === scope0.department && x.cohort === scope0.cohort)
+          .map((x) => x.uid));
         const add = [];
         let bad = 0, dup = 0, auto = 0;
-        // رقم داخلي مؤقت للطالب اللي الدكتور مش عارف رقمه الجامعي (9 أرقام، مفيش تعارض)
         const nextId = () => {
           let n = 990000001;
-          while (have.has(String(n))) n++;
+          while (have.has(String(n)) || students.some((x) => x.uid === String(n))) n++;
           have.add(String(n));
           return String(n);
         };
@@ -411,11 +464,18 @@
           else if (!/^\d{4,12}$/.test(uid)) { bad++; continue; }
           else if (have.has(uid)) { dup++; continue; }
           else have.add(uid);
-          add.push({ uid, name: name.slice(0, 80), group, ...normScope({ ...(defaults||{}), ...x, group }) });
+          const scope = normScope({ ...(defaults||{}), group }); // نطاق الاستيراد المختار هو المعتمد
+          const courseKey = courseKeyOf(subject, scope);
+          add.push({ uid, name: name.slice(0, 80), group, ...scope,
+            ownerUid: meUid, subject, subjectKey, courseKey, studentId: uid,
+            docId: courseDocId(meUid, courseKey, uid) });
         }
         for (let i = 0; i < add.length; i += 400) {
           const b = db.batch();
-          add.slice(i, i + 400).forEach((s) => b.set(db.collection("roster").doc(s.uid), { name: s.name, group: s.group, faculty: s.faculty, department: s.department, cohort: s.cohort }));
+          add.slice(i, i + 400).forEach((x) => b.set(db.collection("courseStudents").doc(x.docId), {
+            ownerUid: x.ownerUid, subject: x.subject, subjectKey: x.subjectKey,
+            courseKey: x.courseKey, studentId: x.studentId, name: x.name,
+            group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort }));
           await b.commit();
         }
         if (add.length) await loadRoster();
@@ -426,15 +486,18 @@
       async function addStudent() {
         if (addingStudent) return;
         const name = $("addName").value.trim(), uid = $("addUid").value.trim();
+        if (currentSubject().length < 2) return msg("addMsg", "اكتب اسم المادة الحالية فوق الأول", "err");
         const group = $("addGroup").value.trim() || mainGroup();
         if (name.length < 3) return msg("addMsg", "اكتب اسم الطالب كامل", "err");
         if (uid && !/^\d{4,12}$/.test(uid)) return msg("addMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
-        if (uid && students.some((s) => s.uid === uid)) return msg("addMsg", `الرقم ${uid} موجود في الكشف أصلًا`, "err");
+        const addScope = readScope("addFaculty","addDepartment","addCohort");
+        if (uid && subjectStudents().some((s) => s.uid === uid && s.faculty === addScope.faculty && s.department === addScope.department && s.cohort === addScope.cohort))
+          return msg("addMsg", `الرقم ${uid} موجود في كشف المادة دي أصلًا`, "err");
         addingStudent = true; busyBtn("addStudentBtn", true, "جاري الإضافة…");
         msg("addMsg", "جاري الإضافة…", "warn");
         let r;
         try {
-          r = await addStudents([{ name, uid, ...readScope("addFaculty","addDepartment","addCohort"), group }]);
+          r = await addStudents([{ name, uid, ...addScope, group }], { ...addScope, subject: currentSubject() });
         } catch (e) {
           return msg("addMsg", "الإضافة ماحصلتش (النت؟). جرب تاني.", "err");
         } finally { addingStudent = false; busyBtn("addStudentBtn", false); }
@@ -442,12 +505,12 @@
         const autoId = r.autoIds[0];
         msg("addMsg", autoId
           ? `اتضاف ${name} في جروب ${group} برقم داخلي ${autoId}. مش هيعرف يسجل من موبايله غير لما تحط رقمه الجامعي من (تعديل أو حذف طالب).`
-          : `اتضاف ${name} - ${uid} في جروب ${group}.`, autoId ? "warn" : "ok");
+          : `اتضاف ${name} - ${uid} في كشف ${currentSubject()} جروب ${group}.`, autoId ? "warn" : "ok");
         $("addName").focus();
       }
       // تعديل بيانات طالب (الاسم / الرقم الجامعي / الجروب)
       function fillStudentForm() {
-        const st = students.find((x) => x.uid === $("editStudentSel").value);
+        const st = students.find((x) => x.docId === $("editStudentSel").value);
         if (!st) { $("editName").value = ""; $("editUid").value = ""; return; }
         $("editName").value = st.name;
         $("editUid").value = st.uid;
@@ -457,8 +520,9 @@
       let savingStudent = false;
       async function saveStudent() {
         if (savingStudent) return;
-        const oldUid = $("editStudentSel").value;
-        const st = students.find((x) => x.uid === oldUid);
+        const oldDocId = $("editStudentSel").value;
+        const st = students.find((x) => x.docId === oldDocId);
+        const oldUid = st ? st.uid : "";
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
         const name = $("editName").value.trim(), uidInput = $("editUid").value.trim();
         const group = $("editGroup").value.trim() || st.group;
@@ -466,7 +530,9 @@
         if (name.length < 3) return msg("editMsg", "اكتب اسم الطالب كامل", "err");
         if (uidInput && !/^\d{4,12}$/.test(uidInput)) return msg("editMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
         const uid = uidInput || oldUid;
-        if (uid !== oldUid && students.some((x) => x.uid === uid)) return msg("editMsg", `الرقم ${uid} مستخدم لطالب تاني`, "err");
+        if (uid !== oldUid && subjectStudents().some((x) => x.docId !== oldDocId && x.uid === uid &&
+            x.faculty === scope.faculty && x.department === scope.department && x.cohort === scope.cohort))
+          return msg("editMsg", `الرقم ${uid} مستخدم لطالب تاني في المادة دي`, "err");
         const changedId = uid !== oldUid;
         if (changedId) {
           const ok = await askConfirm({
@@ -479,30 +545,42 @@
         savingStudent = true; busyBtn("saveStudentBtn", true, "جاري الحفظ…");
         msg("editMsg", "جاري الحفظ…", "warn");
         try {
+          const subject = st.subject || currentSubject();
+          const courseKey = courseKeyOf(subject, scope);
+          const newDocId = courseDocId(meUid, courseKey, uid);
+          const entry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
+            courseKey, studentId: uid, name, ...scope };
           if (changedId) {
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
             if (e.exists) devUid = e.data().uid || null;
-            // ننقل سجلات الحضور في كل المحاضرات للرقم الجديد
-            const sessions = await db.collection("sessions").get();
-            for (const s of sessions.docs) {
-              const oldRef = s.ref.collection("attendance").doc(oldUid);
+            // ننقل سجلات الحضور في محاضراتي للمادة دي بس للرقم الجديد
+            const sessions = (await db.collection("sessions").where("ownerUid", "==", meUid).get()).docs
+              .filter((d) => (d.data().courseKey || courseKeyOf(d.data().subject, d.data())) === st.courseKey);
+            for (const sessDoc of sessions) {
+              const oldRef = sessDoc.ref.collection("attendance").doc(oldUid);
               const snap = await oldRef.get();
               if (!snap.exists) continue;
               const b = db.batch();
-              b.set(s.ref.collection("attendance").doc(uid), { ...snap.data(), studentId: +uid });
+              b.set(sessDoc.ref.collection("attendance").doc(uid), { ...snap.data(), studentId: +uid });
               b.delete(oldRef);
               await b.commit();
             }
             const b = db.batch();
-            b.set(db.collection("roster").doc(uid), { name, ...scope });
-            b.delete(db.collection("roster").doc(oldUid));
-            b.delete(db.collection("stats").doc(String(+oldUid)));
+            b.set(db.collection("courseStudents").doc(newDocId), entry);
+            if (newDocId !== oldDocId) b.delete(db.collection("courseStudents").doc(oldDocId));
+            b.delete(db.collection("stats").doc(courseDocId(meUid, st.courseKey, oldUid)));
             b.delete(db.collection("enrollments").doc(oldUid));
             if (devUid) b.delete(db.collection("uids").doc(devUid));
             await b.commit();
+          } else if (newDocId !== oldDocId) {
+            const b = db.batch();
+            b.set(db.collection("courseStudents").doc(newDocId), entry);
+            b.delete(db.collection("courseStudents").doc(oldDocId));
+            b.delete(db.collection("stats").doc(courseDocId(meUid, st.courseKey, oldUid)));
+            await b.commit();
           } else {
-            await db.collection("roster").doc(uid).set({ name, ...scope });
+            await db.collection("courseStudents").doc(newDocId).set(entry);
           }
         } catch (e) {
           savingStudent = false; busyBtn("saveStudentBtn", false);
@@ -511,7 +589,8 @@
         savingStudent = false; busyBtn("saveStudentBtn", false);
         await loadRoster();
         refreshStats();
-        $("editStudentSel").value = uid;
+        const moved = students.find((x) => x.uid === uid && x.subjectKey === st.subjectKey);
+        if (moved) $("editStudentSel").value = moved.docId;
         fillStudentForm();
         msg("editMsg", changedId
           ? `اتحفظ. الرقم بقى ${uid}، والطالب يكتبه من موبايله مرة واحدة.`
@@ -556,18 +635,19 @@
         msg("rosterMsg", `الملف فيه ${list.length} طالب. اضغط (استيراد الطلاب من الملف) عشان يضافوا.`, "warn");
       });
       async function importRosterFile() {
+        if (currentSubject().length < 2) return msg("rosterMsg", "اكتب اسم المادة الحالية فوق الأول، عشان الملف يدخل في كشفها هي بس", "err");
         if (!pendingImport.length) return msg("rosterMsg", "اختار ملف الأول", "warn");
         $("importFileBtn").disabled = true;
         msg("rosterMsg", "جاري الاستيراد…", "warn");
         let r;
         try {
-          r = await addStudents(pendingImport, readScope("importFaculty","importDepartment","importCohort"));
+          r = await addStudents(pendingImport, { ...readScope("importFaculty","importDepartment","importCohort"), subject: currentSubject() });
         } catch (e) {
           $("importFileBtn").disabled = false;
           return msg("rosterMsg", "الاستيراد ماحصلش (النت؟). جرب تاني.", "err");
         }
         const bits = [`اتضاف ${r.added} طالب`];
-        if (r.dup) bits.push(`${r.dup} موجودين قبل كده`);
+        if (r.dup) bits.push(`${r.dup} موجودين في المادة دي قبل كده`);
         if (r.bad) bits.push(`${r.bad} سطر ناقص أو غلط`);
         msg("rosterMsg", bits.join(" · "), r.added ? "ok" : "warn");
         pendingImport = [];
@@ -628,34 +708,46 @@
       async function unbindAllLive() {
         const btn = $("unbindAllBtn");
         btn.disabled = true;
-        let n = 0;
+        // طلاب جلسة المادة دي بس، مش كل الطلاب اللي في النظام
+        const ids = [...new Set(groupStudents().map((x) => x.uid))];
+        let bound = [];
         try {
-          n = (await db.collection("enrollments").get()).size;
+          for (let i = 0; i < ids.length; i += 20) {
+            const snaps = await Promise.all(ids.slice(i, i + 20).map((id) =>
+              db.collection("enrollments").doc(id).get().catch(() => null)));
+            snaps.forEach((e, j) => { if (e && e.exists) bound.push({ id: ids[i + j], uid: e.data().uid || null }); });
+          }
         } catch (err) {
           btn.disabled = false;
           return msg("liveUnbindMsg", "فك ربط الكل ماحصلش (النت؟). جرب تاني.", "err");
         }
-        if (!n) {
+        if (!bound.length) {
           btn.disabled = false;
-          return msg("liveUnbindMsg", "مفيش طلاب مربوطين أصلًا", "warn");
+          return msg("liveUnbindMsg", "مفيش طلاب مربوطين في الجلسة دي أصلًا", "warn");
         }
         const ok = await askConfirm({
           title: "فك ربط الكل؟",
-          body: `هيتفك ربط ${n} طالب، وكل طالب هيكتب رقمه الجامعي من موبايله تاني أول مرة. الجلسة والباركود هيفضلوا شغالين.`,
+          body: `هيتفك ربط ${bound.length} طالب من طلاب الجلسة دي، وكل طالب هيكتب رقمه الجامعي من موبايله تاني أول مرة. الجلسة والباركود هيفضلوا شغالين.`,
           ok: "فك ربط الكل",
         });
         if (!ok) { btn.disabled = false; return; }
         msg("liveUnbindMsg", "جاري فك ربط الكل…", "warn");
         try {
-          await emptyCollection(db.collection("enrollments"));
-          await emptyCollection(db.collection("uids"));
+          for (let i = 0; i < bound.length; i += 300) {
+            const b = db.batch();
+            bound.slice(i, i + 300).forEach((x) => {
+              b.delete(db.collection("enrollments").doc(x.id));
+              if (x.uid) b.delete(db.collection("uids").doc(x.uid));
+            });
+            await b.commit();
+          }
         } catch (err) {
           btn.disabled = false;
           return msg("liveUnbindMsg", "فك ربط الكل وقف في النص (النت؟). جرب تاني.", "err");
         }
         btn.disabled = false;
         $("liveUnbindUid").value = "";
-        msg("liveUnbindMsg", `تم فك ربط الكل (${n} طالب). كل طالب يمسح الباركود ويكتب رقمه تاني.`, "ok");
+        msg("liveUnbindMsg", `تم فك ربط الكل (${bound.length} طالب). كل طالب يمسح الباركود ويكتب رقمه تاني.`, "ok");
       }
 
       // ---- بدء الجلسة ----
@@ -677,7 +769,7 @@
         if (startingSession) return;
         const m = $("setupMsg");
         m.className = "msg warn";
-        const subject = $("subject").value.trim();
+        const subject = currentSubject();
         if (subject.length < 2) {
           m.className = "msg err";
           m.innerText = "اكتب اسم المادة الأول (زي ما هي في جدول المحاضرات)";
@@ -695,10 +787,11 @@
           m.innerText = "اكتب اسم الجروب/القسم زي ما هو في كشف الطلاب";
           return;
         }
-        if (!students.filter((s) => sameScope(s, scope)).length) {
+        const courseKey = courseKeyOf(subject, scope);
+        if (!students.filter((x) => x.courseKey === courseKey).length) {
           const go = await askConfirm({
             title: `مفيش طلاب في ${scopeLabel(scope)}`,
-            body: "الكشف مفيهوش طلاب بالجروب ده، فالجلسة هتفتح من غير أسماء. اتأكد إن اسم الجروب مكتوب زي ما هو في كشف الطلاب.",
+            body: `كشف ${subject} مفيهوش طلاب بالجروب ده، فالجلسة هتفتح من غير أسماء. استورد ملف المادة دي الأول أو اتأكد من الجروب.`,
             ok: "كمّل برضه",
           });
           if (!go) { m.innerText = ""; return; }
@@ -707,8 +800,8 @@
         try {
           const today = new Date();
           const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-          const dupSnap = await db.collection("sessions").where("date", "==", dateStr).get();
-          const dup = dupSnap.docs.map((d) => d.data()).find((x) => x.subject === subject && sameScope(x, scope) && +x.lecture === +$("lecture").value);
+          const dupSnap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
+          const dup = dupSnap.docs.map((d) => d.data()).find((x) => x.date === dateStr && (x.courseKey || courseKeyOf(x.subject, x)) === courseKey && +x.lecture === +$("lecture").value);
           if (dup) {
             const go = await askConfirm({ title: "في جلسة زي دي النهاردة",
               body: `في محاضرة ${subject} جروب ${group} رقم ${$("lecture").value} النهاردة (${dup.status === "open" ? "لسه مفتوحة" : "انتهت"}). تفتح واحدة جديدة برضه؟`, ok: "افتح جديدة" });
@@ -750,9 +843,10 @@
         const data = {
           subject, year: `${yearLabel(scope.cohort)} - ${academicYearStart()}/${academicYearStart() + 1}`, ...scope,
           lecture: +$("lecture").value, useLoc,
+          subjectKey: subjectKeyOf(subject), courseKey,
           date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
           day: DAYS[now.getDay()], status: "open", createdAt: FV.serverTimestamp(),
-          ownerUid: auth.currentUser ? auth.currentUser.uid : "",
+          ownerUid: meUid,
         };
         if (useLoc) Object.assign(data, { radius, lat, lng, dLatMax: box.dLatMax, dLngMax: box.dLngMax });
         try {
@@ -843,12 +937,13 @@
         unsub = null; unsubLive = null;
       }
 
-      const groupStudents = () => students.filter((s) => sameScope(s, session));
+      const sessionCourseKey = () => session && (session.courseKey || courseKeyOf(session.subject, session));
+      const groupStudents = () => students.filter((x) => x.courseKey === sessionCourseKey());
       const startMs = () => tsMs(session && session.createdAt);
 
       // ---- الدكتور بيسجّل/بيعدّل يدوي: حاضر / متأخر / بعذر / مسح ----
       async function setStatus(id, val) {
-        const st = students.find((x) => x.id === id);
+        const st = groupStudents().find((x) => x.id === id);
         const ref = db.collection("sessions").doc(sessionId).collection("attendance").doc(String(id));
         if (!val) {
           if (!attendance[id]) return renderList();
@@ -865,7 +960,7 @@
       }
       // زرار الحذف في صف الطالب في الجلسة الشغالة
       async function delLiveRecord(id) {
-        const st = students.find((x) => x.id === id);
+        const st = groupStudents().find((x) => x.id === id);
         const ok = await askConfirm({
           title: "حذف سجل الحضور؟",
           body: `هيتشال سجل ${st ? st.name : id} من الجلسة الحالية.`,
@@ -912,7 +1007,7 @@
 
       // ---- التقارير ----
       function reportRows(sess, att) {
-        const list = students.filter((s) => sameScope(s, sess));
+        const list = students.filter((x) => x.courseKey === (sess.courseKey || courseKeyOf(sess.subject, sess)));
         const sm = tsMs(sess.createdAt);
         const rows = list.map((s, i) => {
           const a = att[s.id];
@@ -923,7 +1018,7 @@
         // الكشف أو اتغيّرت دفعته بعدها، فالـ PDF ما يطلعش فاضي.
         const inList = new Set(list.map((s) => String(s.id)));
         Object.keys(att || {}).filter((id) => !inList.has(String(id))).sort((a, b) => +a - +b).forEach((id) => {
-          const a = att[id], st = students.find((x) => String(x.id) === String(id));
+          const a = att[id], st = list.find((x) => String(x.id) === String(id));
           rows.push({ i: rows.length + 1, uid: st ? st.uid : id, name: st ? st.name : `طالب رقم ${id}`,
             status: effStatus(a, sm), time: a ? fmtTime(tsMs(a.time)) : "-", dist: a && a.distance >= 0 ? a.distance : "-" });
         });
@@ -984,12 +1079,125 @@
         refreshStats();
       }
 
+
+      // ---- التقرير المجمع لآخر السنة: كل محاضرات المادة في جدول واحد، نسبة بس من غير درجة ----
+      async function fetchAggregate() {
+        const subject = currentSubject();
+        if (subject.length < 2) throw "اكتب اسم المادة الحالية فوق الأول";
+        const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
+        const courseKey = courseKeyOf(subject, scope);
+        const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
+        const sessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .filter((x) => x.status === "closed" &&
+            (x.courseKey || courseKeyOf(x.subject, x)) === courseKey)
+          .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
+            String(a.date || "").localeCompare(String(b.date || "")) ||
+            (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
+        if (!sessions.length)
+          throw `مفيش محاضرات منتهية لسه في ${subject} - ${scopeLabel(scope)}. التقرير المجمع بيتحسب من المحاضرات اللي خلصت.`;
+        const atts = [];
+        for (let i = 0; i < sessions.length; i += 8) {
+          const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
+            const att = {};
+            (await db.collection("sessions").doc(sess.id).collection("attendance").get())
+              .forEach((x) => (att[x.id] = x.data()));
+            return att;
+          }));
+          atts.push(...part);
+        }
+        const roster = students.filter((x) => x.courseKey === courseKey);
+        const byUid = new Map(roster.map((x) => [x.uid, x]));
+        atts.forEach((att) => Object.keys(att).forEach((id) => {
+          if (!byUid.has(id)) byUid.set(id, { uid: id, name: `طالب رقم ${id}`, group: scope.group });
+        }));
+        const rows = [...byUid.values()]
+          .sort((a,b) => a.name.localeCompare(b.name, "ar"))
+          .map((st, i) => {
+            const per = sessions.map((sess, j) => effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
+            const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
+            per.forEach((x) => cnt[x]++);
+            const attended = cnt.present + cnt.late + cnt.excused;
+            const pct = sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0;
+            return { i: i + 1, uid: st.uid, name: st.name, per, ...cnt, attended,
+              total: sessions.length, pct };
+          });
+        return { subject, scope, sessions, rows };
+      }
+      async function printAggregate() {
+        const btn = $("aggPdfBtn");
+        if (btn.disabled) return;
+        btn.disabled = true; $("aggCsvBtn").disabled = true;
+        const printTab = openPrintTab();
+        try {
+          const en = attLang() === "en";
+          const { subject, scope, sessions, rows } = await fetchAggregate();
+          const mark = { present: "✓", late: "◐", excused: "ع", absent: "✗" };
+          const head = sessions.map((x) =>
+            `<th>${en ? "L" : "م"}${escHtml(x.lecture ?? "")}<br><small>${escHtml(x.date || "")}</small></th>`).join("");
+          const trs = rows.map((r) => `<tr${r.pct < MIN_PCT ? ' class="absent"' : ""}>
+            <td>${r.i}</td><td data-no-i18n>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td>
+            ${r.per.map((x) => `<td style="text-align:center" title="${en ? STATUS_EN[x] : STATUS_AR[x]}">${mark[x]}</td>`).join("")}
+            <td>${r.present}</td><td>${r.late}</td><td>${r.excused}</td><td>${r.absent}</td>
+            <td><b>${r.attended}/${r.total}</b></td><td><b>${r.pct}%</b></td></tr>`).join("");
+          printInNewTab(`
+          <h2>${en ? "Aggregate attendance" : "كشف الحضور المجمع"} - ${escHtml(subject)}</h2>
+          <div class="meta"><span>${escHtml(scope.faculty)}</span><span>${escHtml(scope.department)}</span>
+            <span>${escHtml(yearLabel(scope.cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(scope.group)}</span>
+            <span>${en ? "Lectures" : "عدد المحاضرات"}: ${sessions.length}</span>
+</div>
+          <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th>${head}
+            <th>${en ? "Present" : "حاضر"}</th><th>${en ? "Late" : "متأخر"}</th><th>${en ? "Excused" : "بعذر"}</th><th>${en ? "Absent" : "غائب"}</th>
+            <th>${en ? "Attended" : "حضر"}</th><th>${en ? "Rate" : "النسبة"}</th></tr></thead>
+            <tbody>${trs}</tbody></table>
+          <div class="total">${en ? "✓ present · ◐ late · ع excused · ✗ absent. Late and excused count as attended in the rate."
+            : "✓ حاضر · ◐ متأخر · ع بعذر · ✗ غائب. المتأخر وبعذر محسوبين حضور في النسبة."}</div>`,
+            `حضور_مجمع_${subject}_جروب${scope.group}`, printTab, true);
+          msg("aggMsg", "التقرير المجمع اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
+        } catch (e) {
+          if (printTab && !printTab.closed) printTab.close();
+          msg("aggMsg", typeof e === "string" ? e : "التقرير المجمع ما اتجهزش (النت؟). جرب تاني.", "err");
+        } finally { btn.disabled = false; $("aggCsvBtn").disabled = false; }
+      }
+      async function csvAggregate() {
+        const btn = $("aggCsvBtn");
+        if (btn.disabled) return;
+        btn.disabled = true; $("aggPdfBtn").disabled = true;
+        try {
+          const en = attLang() === "en";
+          const { subject, scope, sessions, rows } = await fetchAggregate();
+          const data = [[
+            ...(en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Group"]
+                   : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الجروب"]),
+            ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""} (${x.date || ""})`),
+            ...(en ? ["Present", "Late", "Excused", "Absent", "Attended", "Total lectures", "Rate %"]
+                   : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"]),
+          ]];
+          rows.forEach((r) => data.push([
+            r.i, r.uid, r.name, scope.faculty, scope.department, yearLabel(scope.cohort, en), scope.group,
+            ...r.per.map((x) => en ? STATUS_EN[x] : STATUS_AR[x]),
+            r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct,
+          ]));
+          data.push([]);
+          data.push(en ? ["Subject", subject, "Note", "Late and excused count as attended in the rate"]
+                       : ["المادة", subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة"]);
+          csvDownload(`حضور_مجمع_${subject}_جروب${scope.group}.csv`, data);
+          msg("aggMsg", "ملف Excel المجمع اتنزّل ✅", "ok");
+        } catch (e) {
+          msg("aggMsg", typeof e === "string" ? e : "ملف Excel المجمع ما اتجهزش (النت؟). جرب تاني.", "err");
+        } finally { btn.disabled = false; $("aggPdfBtn").disabled = false; }
+      }
+
       async function loadPast() {
         let snap;
-        try { snap = await db.collection("sessions").orderBy("createdAt", "desc").limit(40).get(); }
+        try { snap = await db.collection("sessions").where("ownerUid", "==", meUid).get(); }
         catch (e) { $("pastList").innerHTML = '<div class="past">المحاضرات السابقة ما اتحملتش (النت؟). دوس على اللوجو للتحديث.</div>'; return; }
-        $("pastList").innerHTML = snap.empty ? '<div class="past">مفيش محاضرات لسه</div>' : "";
-        snap.forEach((d) => {
+        mySessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a,b) => (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0));
+        const subjects = [...new Set([...students.map((x) => x.subject),
+          ...mySessions.map((x) => x.subject)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
+        $("subjectList").innerHTML = subjects.map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
+        $("pastList").innerHTML = !mySessions.length ? '<div class="past">مفيش محاضرات لسه</div>' : "";
+        snap.docs.slice().sort((a,b) => (tsMs(b.data().createdAt) || 0) - (tsMs(a.data().createdAt) || 0)).slice(0, 40).forEach((d) => {
           const s = d.data();
           const div = document.createElement("div");
           div.className = "past";
@@ -1098,7 +1306,7 @@
           return;
         }
         docs.sort((a, b) => +a.sid - +b.sid).forEach((r) => {
-          const st = students.find((x) => x.id === +r.sid);
+          const st = students.find((x) => x.id === +r.sid && x.courseKey === (s.courseKey || courseKeyOf(s.subject, s)));
           const name = st ? st.name : `طالب رقم ${r.sid}`;
           const row = document.createElement("div");
           row.className = "past rec";
@@ -1151,32 +1359,25 @@
       }
 
       // ---- حذف طالب: من الكشف + ربط الموبايل + النسبة ----
-      async function deleteStudentDocs(uid) {
-        let devUid = null;
-        try {
-          const e = await db.collection("enrollments").doc(uid).get();
-          if (e.exists) devUid = e.data().uid || null;
-        } catch (e) {}
+      async function deleteStudentDocs(entry) {
+        // يتشال من كشف المادة دي بس: وجوده عند دكتور/مادة تانية وربط موبايله زي ما هما
         const b = db.batch();
-        b.delete(db.collection("roster").doc(uid));
-        b.delete(db.collection("stats").doc(String(+uid)));
-        b.delete(db.collection("enrollments").doc(uid));
-        if (devUid) b.delete(db.collection("uids").doc(devUid));
+        b.delete(db.collection("courseStudents").doc(entry.docId));
+        b.delete(db.collection("stats").doc(courseDocId(meUid, entry.courseKey, entry.uid)));
         await b.commit();
       }
       async function deleteStudent() {
-        const uid = $("editStudentSel").value;
-        const st = students.find((x) => x.uid === uid);
+        const st = students.find((x) => x.docId === $("editStudentSel").value);
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
         const ok = await askConfirm({
           title: "حذف طالب من القائمة؟",
-          body: `هيتشال ${st.uid} - ${st.name} من كشف الطلاب، ومعاه ربط موبايله ونسبته. سجلات الحضور القديمة بتفضل في المحاضرات.`,
+          body: `هيتشال ${st.uid} - ${st.name} من كشف ${st.subject} بس. لو موجود عند دكتور تاني أو في مادة تانية هيفضل هناك، وربط موبايله مش هيتأثر. سجلات الحضور القديمة بتفضل في المحاضرات.`,
           ok: "احذف الطالب",
         });
         if (!ok) return;
         msg("editMsg", "جاري الحذف…", "warn");
         try {
-          await deleteStudentDocs(uid);
+          await deleteStudentDocs(st);
         } catch (e) {
           return msg("editMsg", "الحذف ماحصلش (النت؟). جرب تاني.", "err");
         }
@@ -1191,14 +1392,14 @@
         if (clearing) return;
         let docs;
         try {
-          docs = (await db.collection("sessions").get()).docs;
+          docs = (await db.collection("sessions").where("ownerUid", "==", meUid).get()).docs;
         } catch (e) {
           return msg("dangerMsg", "مش قادر أجيب المحاضرات (النت؟)", "err");
         }
         if (!docs.length) return msg("dangerMsg", "مفيش محاضرات أصلًا", "warn");
         const ok = await askConfirm({
           title: "مسح كل المحاضرات؟",
-          body: `هتتمسح ${docs.length} محاضرة وكل سجلات الحضور اللي جواها. مش هيرجع تاني، وكشف الطلاب مش هيتأثر.`,
+          body: `هتتمسح ${docs.length} محاضرة من محاضراتك انت وكل سجلات الحضور اللي جواها. محاضرات الدكاترة التانيين وكشوفاتك مش هيتأثروا.`,
           ok: "امسح المحاضرات",
           word: "امسح",
         });
@@ -1207,7 +1408,7 @@
         msg("dangerMsg", `جاري مسح ${docs.length} محاضرة…`, "warn");
         try {
           for (const d of docs) await deleteSessionDocs(d.id);
-          await emptyCollection(db.collection("stats"));
+          await emptyCollection(db.collection("stats").where("ownerUid", "==", meUid));
         } catch (e) {
           clearing = false;
           return msg("dangerMsg", "المسح وقف في النص (النت؟). شوف المحاضرات اللي فضلت وجرب تاني.", "err");
@@ -1222,7 +1423,7 @@
         if (!students.length) return msg("dangerMsg", "قائمة الطلاب فاضية أصلًا", "warn");
         const ok = await askConfirm({
           title: "مسح قائمة الطلاب بالكامل؟",
-          body: `هيتشال ${students.length} طالب من الكشف، ومعاهم ربط الموبايل والنسب، عشان تستورد كشف جديد من الأول. المحاضرات وسجلات الحضور مش هتتمسح.`,
+          body: `هيتشال ${students.length} سجل طالب من كشوفات موادك انت بس، ومعاهم نسبهم عندك. كشوفات الدكاترة التانيين وربط الموبايلات والمحاضرات مش هيتأثروا.`,
           ok: "امسح القائمة",
           word: "امسح",
         });
@@ -1230,27 +1431,25 @@
         clearing = true;
         msg("dangerMsg", "جاري مسح قائمة الطلاب…", "warn");
         try {
-          await emptyCollection(db.collection("roster"));
-          await emptyCollection(db.collection("enrollments"));
-          await emptyCollection(db.collection("uids"));
-          await emptyCollection(db.collection("stats"));
+          await emptyCollection(db.collection("courseStudents").where("ownerUid", "==", meUid));
+          await emptyCollection(db.collection("stats").where("ownerUid", "==", meUid));
         } catch (e) {
           clearing = false;
           return msg("dangerMsg", "المسح وقف في النص (النت؟). جرب تاني.", "err");
         }
         clearing = false;
         await loadRoster();
-        msg("dangerMsg", "اتمسحت قائمة الطلاب. استورد الكشف الجديد من فوق.", "ok");
+        msg("dangerMsg", "اتمسحت كشوفاتك. استورد كشف المادة من فوق.", "ok");
       }
       async function clearEverything() {
         if (clearing) return;
         let n = 0;
         try {
-          n = (await db.collection("sessions").get()).size;
+          n = (await db.collection("sessions").where("ownerUid", "==", meUid).get()).size;
         } catch (e) {}
         const ok = await askConfirm({
           title: "مسح كل حاجة والبدء من جديد؟",
-          body: `هتتمسح ${n} محاضرة وكل سجلات الحضور، و${students.length} طالب من الكشف مع ربط الموبايل والنسب. مفيش رجوع بعد كده.`,
+          body: `هتتمسح ${n} محاضرة من محاضراتك و${students.length} سجل طالب من كشوفات موادك ونسبهم عندك. بيانات الدكاترة التانيين وربط الموبايلات مش هيتأثروا. مفيش رجوع بعد كده.`,
           ok: "امسح كل حاجة",
           word: "امسح كل حاجة",
         });
@@ -1258,12 +1457,10 @@
         clearing = true;
         msg("dangerMsg", "جاري المسح…", "warn");
         try {
-          const docs = (await db.collection("sessions").get()).docs;
+          const docs = (await db.collection("sessions").where("ownerUid", "==", meUid).get()).docs;
           for (const d of docs) await deleteSessionDocs(d.id);
-          await emptyCollection(db.collection("roster"));
-          await emptyCollection(db.collection("enrollments"));
-          await emptyCollection(db.collection("uids"));
-          await emptyCollection(db.collection("stats"));
+          await emptyCollection(db.collection("courseStudents").where("ownerUid", "==", meUid));
+          await emptyCollection(db.collection("stats").where("ownerUid", "==", meUid));
         } catch (e) {
           clearing = false;
           return msg("dangerMsg", "المسح وقف في النص (النت؟). جرب تاني.", "err");
@@ -1271,54 +1468,59 @@
         clearing = false;
         await loadRoster();
         await loadPast();
-        msg("dangerMsg", "اتمسح كل حاجة. استورد الكشف وابدأ جلسة جديدة.", "ok");
+        msg("dangerMsg", "اتمسحت بياناتك. استورد كشف المادة وابدأ جلسة جديدة.", "ok");
       }
 
       // ---- ملخص حضور كل طالب: بيتحسب في الخلفية عشان الطالب يشوفه من صفحته ----
       let statsRunning = false, statsQueued = false;
       async function refreshStats() {
-        if (!students.length) return;
-        if (statsRunning) { statsQueued = true; return; } // طلبات متكررة تتجمع في مرة واحدة
+        if (!students.length || !meUid) return;
+        if (statsRunning) { statsQueued = true; return; }
         statsRunning = true;
         try {
-          const snap = await db.collection("sessions").where("status", "==", "closed").get();
-          const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
+          const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+            .filter((x) => x.status === "closed");
           const per = {}, tot = {};
-          // حضور الجلسات بالتوازي على دفعات صغيرة بدل جلسة ورا جلسة
           for (let i = 0; i < all.length; i += 8) {
-            await Promise.all(all.slice(i, i + 8).map(async (s) => {
+            await Promise.all(all.slice(i, i + 8).map(async (sess) => {
               const att = {};
-              (await db.collection("sessions").doc(s.id).collection("attendance").get()).forEach((x) => (att[x.id] = x.data()));
-              const sm = tsMs(s.createdAt);
-              students.filter((x) => sameScope(x, s)).forEach((st) => {
-                tot[st.id] = (tot[st.id] || 0) + 1;
-                const p = per[st.id] = per[st.id] || { present: 0, late: 0, excused: 0, absent: 0 };
-                p[effStatus(att[st.id], sm)]++;
+              (await db.collection("sessions").doc(sess.id).collection("attendance").get())
+                .forEach((x) => (att[x.id] = x.data()));
+              const ck = sess.courseKey || courseKeyOf(sess.subject, sess);
+              const sm = tsMs(sess.createdAt);
+              students.filter((x) => x.courseKey === ck).forEach((st) => {
+                tot[st.docId] = (tot[st.docId] || 0) + 1;
+                const p = per[st.docId] = per[st.docId] || { present: 0, late: 0, excused: 0, absent: 0 };
+                p[effStatus(att[st.uid], sm)]++;
               });
             }));
           }
-          const calc = (st) => {
-            const p = per[st.id] || { present: 0, late: 0, excused: 0, absent: 0 };
-            const t = tot[st.id] || 0;
-            return { ...st, ...p, total: t, pct: t ? Math.round((100 * (p.present + p.late + p.excused)) / t) : 0 };
-          };
-          const rows = students.map(calc);
+          const rows = students.map((st) => {
+            const p = per[st.docId] || { present: 0, late: 0, excused: 0, absent: 0 };
+            const t = tot[st.docId] || 0;
+            return { st, ...p, total: t,
+              pct: t ? Math.round((100 * (p.present + p.late + p.excused)) / t) : 0 };
+          });
           for (let i = 0; i < rows.length; i += 400) {
             const b = db.batch();
-            rows.slice(i, i + 400).forEach((r) => b.set(db.collection("stats").doc(String(r.id)), {
-              studentId: r.id, present: r.present, late: r.late, excused: r.excused, absent: r.absent,
-              total: r.total, pct: r.pct, updatedAt: Date.now(),
-            }));
+            rows.slice(i, i + 400).forEach((r) => b.set(
+              db.collection("stats").doc(courseDocId(meUid, r.st.courseKey, r.st.uid)), {
+                ownerUid: meUid, subject: r.st.subject, subjectKey: r.st.subjectKey,
+                courseKey: r.st.courseKey, studentId: r.st.uid,
+                present: r.present, late: r.late, excused: r.excused, absent: r.absent,
+                total: r.total, pct: r.pct, updatedAt: Date.now(),
+              }));
             await b.commit();
           }
         } catch (e) {
-          // تحديث خلفي لملخص الطالب؛ لو فشل هيتحدث في المرة الجاية من غير ما يعطل الدكتور.
+          // تحديث خلفي لملخص الطالب؛ لو فشل هيتحدث في المرة الجاية.
         } finally {
           statsRunning = false;
           if (statsQueued) { statsQueued = false; refreshStats(); }
         }
       }
     </script>
-      <script src="lang.js?v=20261225a"></script>
+      <script src="lang.js?v=20261226d"></script>
   </body>
 </html>
