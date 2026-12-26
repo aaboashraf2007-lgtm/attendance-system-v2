@@ -25,13 +25,13 @@
         </nav>
         <section class="prof-section prof-main" id="sessionSection" aria-labelledby="sessionTitle">
           <div class="prof-section-head"><span class="prof-step">1</span><div><h3 id="sessionTitle">جلسة جديدة</h3><p>حدد بيانات المحاضرة، وبعدين دوس «ابدأ الجلسة».</p></div></div>
-        <label for="subject">المادة الحالية</label><input id="subject" list="subjectList" placeholder="اكتب اسم المادة" autocomplete="off" /><datalist id="subjectList"></datalist>
-        <p class="sub" style="margin-top:-6px">كل اللي تحت (الكشف والجلسة والتقرير المجمع) خاص بالمادة دي وطلابها بس. غيّر اسم المادة عشان تشتغل على مادة تانية بكشفها لوحده.</p>
         <div class="row scope-row">
           <div><label for="sessFaculty">الكلية</label><select id="sessFaculty"></select></div>
           <div><label for="sessDepartment">القسم</label><select id="sessDepartment"></select></div>
           <div><label for="sessCohort">السنة</label><select id="sessCohort"></select></div>
         </div>
+        <label for="subject">المادة الحالية</label><input id="subject" list="subjectList" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" /><datalist id="subjectList"></datalist>
+        <p class="sub" style="margin-top:-6px">اختار الكلية والقسم والسنة، وبعدين اختار المادة من القائمة (مواد علوم أولى وتانية جاهزة من الجدول) أو اكتبها وعدّلها بإيدك. كل اللي تحت خاص بالمادة دي وطلابها بس.</p>
 
         <div class="row">
           <div>
@@ -245,7 +245,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224k"></script>
-    <script src="structure.js?v=20261226b"></script>
+    <script src="structure.js?v=20261226c"></script>
     <script src="common.js?v=20261224k"></script>
     <script src="monitor.js?v=20261224k"></script>
     <script>
@@ -285,6 +285,12 @@
         try { localStorage.setItem("att_subject", currentSubject()); } catch (e) {}
         renderStudentSelectors();
       });
+      const refreshSubjectList = () => fillSubjectOptions($("subjectList"),
+        readScope("sessFaculty","sessDepartment","sessCohort"),
+        [...students.map((x) => x.subject), ...mySessions.map((x) => x.subject)]);
+      ["sessFaculty","sessDepartment","sessCohort"].forEach((id) =>
+        $(id).addEventListener("change", refreshSubjectList));
+      refreshSubjectList();
       const syncAggregate = () => {
         setScope("aggFaculty","aggDepartment","aggCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
         $("aggGroup").value = $("group").value;
@@ -402,8 +408,7 @@
         const snap = await db.collection("courseStudents").where("ownerUid", "==", meUid).get();
         students = snap.docs.map((d) => ({ docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...d.data(), ...normScope(d.data()) }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
-        const subjects = [...new Set(students.map((x) => x.subject).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
-        $("subjectList").innerHTML = subjects.map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
+        refreshSubjectList();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((x) => x.group).filter(Boolean)])].sort();
         ["group","addGroup","editGroup","aggGroup"].forEach((id) => {
           const el = $(id), cur = el.value;
@@ -1193,9 +1198,7 @@
         catch (e) { $("pastList").innerHTML = '<div class="past">المحاضرات السابقة ما اتحملتش (النت؟). دوس على اللوجو للتحديث.</div>'; return; }
         mySessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
           .sort((a,b) => (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0));
-        const subjects = [...new Set([...students.map((x) => x.subject),
-          ...mySessions.map((x) => x.subject)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
-        $("subjectList").innerHTML = subjects.map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
+        refreshSubjectList();
         $("pastList").innerHTML = !mySessions.length ? '<div class="past">مفيش محاضرات لسه</div>' : "";
         snap.docs.slice().sort((a,b) => (tsMs(b.data().createdAt) || 0) - (tsMs(a.data().createdAt) || 0)).slice(0, 40).forEach((d) => {
           const s = d.data();

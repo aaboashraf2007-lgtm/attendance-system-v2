@@ -117,5 +117,45 @@ const courseKeyOf = (subject, scope) => {
   return subjectKeyOf(subject) + "-" + subjectKeyOf(
     [x.faculty, x.department, x.cohort, x.group].join("|"));
 };
+
+// مواد كلية العلوم الترم الأول من جدول الامتحانات 2026/2027 (مستوى أول
+// وثاني). دي قائمة اقتراحات بس: الدكتور يقدر يختار منها أو يكتب/يعدّل
+// اسم المادة بإيده، فالمادة الجديدة أو المختلفة ما بتتقفلش عليه.
+const SUBJECT_CATALOG = {
+  "كلية العلوم": {
+    "حوسبة وصناعة البرمجيات": {
+      1: ["علم الحيوان (ZOO 101)", "تأهيلي رياضيات (MAT001)",
+        "رياضيات (1) (MAT101)", "جيولوجيا عامة (GEO 101)",
+        "فيزياء (1) (PHY 101)", "كيمياء (1) (CHE 101)",
+        "اللغة الإنجليزية للعلوم (URC101)"],
+      2: ["الثقافة البيئية (URC107)", "Programming Fundamentals (COM201)",
+        "Introduction to Probability (MAT203)", "Computer Architecture (COM215)",
+        "Basic Web (COM219)", "Digital circuits (PHY201)",
+        "Information system (COM205)", "Discrete structures (COM203)"],
+    },
+    "التحاليل البيولوجية والكيميائية التطبيقية": {
+      1: ["علم الحيوان (ZOO 101)", "رياضيات (1) (MAT101)",
+        "جيولوجيا عامة (GEO 101)", "فيزياء (1) (PHY 101)",
+        "كيمياء (1) (CHE 101)", "اللغة الإنجليزية للعلوم (URC101)"],
+    },
+  },
+};
+const subjectsForScope = (scope) => {
+  const x = normScope(scope || {});
+  const byDept = (SUBJECT_CATALOG[x.faculty] || {})[x.department] || {};
+  return byDept[yearNumber(x.cohort)] || [];
+};
+// يملأ قائمة اقتراحات المادة: مواد الجدول للكلية/القسم/السنة الأول،
+// وبعدها مواد الدكتور المسجلة أصلًا، من غير تكرار.
+function fillSubjectOptions(listEl, scope, existing) {
+  if (!listEl) return;
+  const seen = new Set(), out = [];
+  [...subjectsForScope(scope), ...(existing || [])].forEach((x) => {
+    const name = normSubject(x), key = name.toLowerCase();
+    if (name && !seen.has(key)) { seen.add(key); out.push(name); }
+  });
+  listEl.innerHTML = out.map((x) =>
+    `<option data-no-i18n value="${x.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></option>`).join("");
+}
 const courseDocId = (ownerUid, courseKey, studentId) =>
   [ownerUid, courseKey, studentId].join("_");

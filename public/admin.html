@@ -180,10 +180,10 @@
 
       <section class="panel">
         <h2>كشوفات الدكاترة وموادهم <span class="badge green" id="rosterBadge">0</span></h2>
-        <p class="hint">اختار الدكتور والمادة الأول، وبعدين ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.</p>
+        <p class="hint">اختار الدكتور والكلية والقسم والسنة، وبعدين المادة من القائمة (مواد علوم أولى وتانية جاهزة من الجدول) أو اكتبها وعدّلها بإيدك، وبعدين ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.</p>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:180px"><label for="importDoctor">الدكتور صاحب الكشف</label><select id="importDoctor"></select></div>
-          <div style="flex:1;min-width:180px"><label for="importSubject">المادة</label><input id="importSubject" placeholder="اكتب اسم المادة" autocomplete="off" /></div>
+          <div style="flex:1;min-width:180px"><label for="importSubject">المادة</label><input id="importSubject" list="importSubjectList" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" /><datalist id="importSubjectList"></datalist></div>
         </div>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:160px"><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
@@ -243,7 +243,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20261226b"></script>
+    <script src="structure.js?v=20261226c"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script src="passkey.js?v=20261225c"></script>
     <script>
@@ -254,6 +254,17 @@
       }
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
+      function refreshImportSubjectList() {
+        var existing = (typeof rosterExisting !== "undefined" && rosterExisting ? rosterExisting : [])
+          .concat(typeof allSessions !== "undefined" && allSessions ? allSessions : [])
+          .map(function (x) { return x.subject; });
+        fillSubjectOptions($("importSubjectList"),
+          readScope("importFaculty","importDepartment","importCohort"), existing);
+      }
+      ["importFaculty","importDepartment","importCohort"].forEach(function (id) {
+        $(id).addEventListener("change", refreshImportSubjectList);
+      });
+      refreshImportSubjectList();
       var requests = [], doctors = [], admins = [], busy = false, currentUser = null;
 
       function esc(s) {
@@ -550,6 +561,7 @@
         });
       }
       function renderSubjects() {
+        refreshImportSubjectList();
         if (!rosterExisting && !allSessions) return;
         var all = buildCourses(), today = localDay(new Date());
         // كل كليات الجامعة الستة في القائمة دايمًا، حتى اللي لسه مفيش
