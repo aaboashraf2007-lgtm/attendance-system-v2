@@ -81,15 +81,25 @@
 
         <section class="prof-section" aria-labelledby="importTitle">
           <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلاب المادة الحالية.</p></div></div>
-        <p class="sub">ملف الكشف JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.</p>
+        <p class="sub">اختار نوع الملف من السهم: PDF أو Excel أو Word أو CSV، وارفع الكشف كله مرة واحدة. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.</p>
         <div class="row scope-row">
           <div><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
           <div><label for="importCohort">السنة</label><select id="importCohort"></select></div>
         </div>
         <div class="inner-box file-box">
-          <label for="rosterFile">ملف الكشف</label>
-          <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" />
+          <div class="row">
+            <div style="flex:0 1 190px"><label for="rosterFileType">نوع الملف</label>
+              <select id="rosterFileType">
+                <option value="auto">تلقائي (حسب الملف)</option>
+                <option value="pdf">PDF</option>
+                <option value="excel">Excel</option>
+                <option value="word">Word</option>
+                <option value="csv">CSV / TXT / JSON</option>
+              </select></div>
+            <div><label for="rosterFile">ملف الكشف</label>
+              <input type="file" id="rosterFile" /></div>
+          </div>
           <button class="btn btn-gray" id="importFileBtn" disabled onclick="importRosterFile()">استيراد الطلاب من الملف</button>
         </div>
         <div class="msg" id="rosterMsg" aria-live="polite"></div>
@@ -248,6 +258,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224k"></script>
     <script src="structure.js?v=20261226f"></script>
+    <script src="import-file.js?v=20261226g"></script>
     <script src="common.js?v=20261224k"></script>
     <script src="monitor.js?v=20261224k"></script>
     <script>
@@ -638,43 +649,29 @@
           ? `اتحفظ. الرقم بقى ${uid}، والطالب يكتبه من موبايله مرة واحدة.`
           : `اتحفظت بيانات ${name}.`, "ok");
       }
-      // قراءة ملف الكشف: JSON أو سطور CSV/TXT فيها الرقم الجامعي والاسم والجروب
-      function parseRosterFile(text) {
-        const out = [];
-        const t = String(text || "").replace(/^\uFEFF/, "").trim();
-        if (!t) return out;
-        if (t[0] === "[") {
-          JSON.parse(t).forEach((x) => out.push({ name: x.name || "", uid: String(x.uid || x.id || ""), faculty: x.faculty, department: x.department, cohort: x.cohort, group: /^[A-Ha-h]$/.test(String(x.group || "A").trim()) ? String(x.group || "A").trim().toUpperCase() : String(x.group || "A").trim() }));
-          return out;
-        }
-        t.split(/\r?\n/).forEach((line) => {
-          if (!line.trim()) return;
-          // بنفك صيغة النص الإجباري ="123" اللي بنصدّر بيها الرقم الجامعي لإكسل
-          const parts = line.split(/\s*[,\t;]\s*/).map((s) => s.trim().replace(/^="(\d+)"$/, "$1").replace(/^'(\d+)$/, "$1")).filter((s) => s !== "");
-          const uid = parts.find((p) => /^\d{4,12}$/.test(p));
-          if (!uid) return; // سطر عناوين أو مش فيه رقم جامعي
-          const grp = (parts.find((p) => /^[A-Ha-h]$/.test(p)) || "").toUpperCase() || undefined;
-          const name = parts.filter((p) => p !== uid && p.toUpperCase() !== grp).sort((a, b) => b.length - a.length)[0] || "";
-          if (name) out.push({ name, uid, group: grp || "" });
-        });
-        return out;
-      }
+      // قراءة ملف الكشف بأي نوع (PDF/Excel/Word/CSV) من import-file.js،
+      // والمعاينة بتظهر الأول: مفيش طالب يدخل الكشف غير بضغطة الاستيراد.
       let pendingImport = [];
+      RosterImport.bindTypeSelect("rosterFileType", "rosterFile", () => {
+        pendingImport = [];
+        $("importFileBtn").disabled = true;
+      });
       $("rosterFile").addEventListener("change", async () => {
         pendingImport = [];
         $("importFileBtn").disabled = true;
         const f = $("rosterFile").files[0];
         if (!f) return;
+        msg("rosterMsg", "جاري قراءة الملف…", "warn");
         let list;
         try {
-          list = parseRosterFile(await f.text());
+          list = await RosterImport.parseFile(f, $("rosterFileType").value);
         } catch (e) {
-          return msg("rosterMsg", "مش قادر أقرا الملف. لو JSON اتأكد إنه مكتوب صح.", "err");
+          return msg("rosterMsg", "مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.", "err");
         }
         if (!list.length) return msg("rosterMsg", "الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.", "err");
         pendingImport = list;
         $("importFileBtn").disabled = false;
-        msg("rosterMsg", `الملف فيه ${list.length} طالب. اضغط (استيراد الطلاب من الملف) عشان يضافوا.`, "warn");
+        msg("rosterMsg", RosterImport.previewText(list), list.garbledNames ? "err" : "warn");
       });
       async function importRosterFile() {
         if (currentSubject().length < 2) return msg("rosterMsg", "اكتب اسم المادة الحالية فوق الأول، عشان الملف يدخل في كشفها هي بس", "err");
@@ -1567,6 +1564,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20261226f"></script>
+      <script src="lang.js?v=20261226g"></script>
   </body>
 </html>

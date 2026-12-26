@@ -190,7 +190,7 @@
 
       <section class="panel">
         <h2>كشوفات الدكاترة وموادهم <span class="badge green" id="rosterBadge">0</span></h2>
-        <p class="hint">اختار الدكتور والكلية والقسم والسنة، وبعدين المادة من القائمة (مواد علوم أولى وتانية جاهزة من الجدول) أو اكتبها وعدّلها بإيدك، وبعدين ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.</p>
+        <p class="hint">اختار الدكتور والكلية والقسم والسنة، وبعدين المادة من القائمة (مواد علوم أولى وتانية جاهزة من الجدول) أو اكتبها وعدّلها بإيدك، وبعدين اختار نوع الملف من السهم (PDF أو Excel أو Word أو CSV) وارفع الكشف كله مرة واحدة. الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.</p>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:180px"><label for="importDoctor">الدكتور صاحب الكشف</label><select id="importDoctor"></select></div>
           <div style="flex:1;min-width:180px"><label for="importSubject">المادة</label><input id="importSubject" list="importSubjectList" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" /><datalist id="importSubjectList"></datalist></div>
@@ -201,7 +201,16 @@
           <div style="flex:1;min-width:120px"><label for="importCohort">السنة</label><select id="importCohort"></select></div>
         </div>
         <div class="roster-import">
-          <input type="file" id="rosterFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" aria-label="ملف كشف الطلاب" />
+          <div style="flex:0 1 190px"><label for="rosterFileType">نوع الملف</label>
+            <select id="rosterFileType" style="margin:0;background:#fff;width:100%">
+              <option value="auto">تلقائي (حسب الملف)</option>
+              <option value="pdf">PDF</option>
+              <option value="excel">Excel</option>
+              <option value="word">Word</option>
+              <option value="csv">CSV / TXT / JSON</option>
+            </select></div>
+          <div style="flex:1;min-width:220px"><label for="rosterFile">ملف الكشف</label>
+            <input type="file" id="rosterFile" aria-label="ملف كشف الطلاب" style="width:100%" /></div>
           <button class="btn" id="importRosterBtn" type="button" disabled>استيراد الطلاب من الملف</button>
         </div>
         <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
@@ -262,6 +271,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
     <script src="structure.js?v=20261226c"></script>
+    <script src="import-file.js?v=20261226g"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script src="passkey.js?v=20261225c"></script>
     <script>
@@ -864,33 +874,6 @@
         var e = $("rosterMsg"); e.textContent = text;
         e.className = "msg " + (kind || "");
       }
-      function parseRosterFile(text) {
-        var out = [];
-        var t = String(text || "").replace(/^\uFEFF/, "").trim();
-        if (!t) return out;
-        if (t[0] === "[") {
-          JSON.parse(t).forEach(function (x) {
-            out.push({ name: x.name || "", uid: String(x.uid || x.id || ""), faculty: x.faculty, department: x.department, cohort: x.cohort,
-              group: /^[A-Ha-h]$/.test(String(x.group || "A").trim())
-                ? String(x.group || "A").trim().toUpperCase()
-                : String(x.group || "A").trim() });
-          });
-          return out;
-        }
-        t.split(/\r?\n/).forEach(function (line) {
-          if (!line.trim()) return;
-          var parts = line.split(/\s*[,\t;]\s*/)
-            .map(function (x) { return x.trim().replace(/^="(\d+)"$/, "$1").replace(/^'(\d+)$/, "$1"); })
-            .filter(function (x) { return x !== ""; });
-          var uid = parts.filter(function (x) { return /^\d{4,12}$/.test(x); })[0];
-          if (!uid) return;
-          var grp = (parts.filter(function (x) { return /^[A-Ha-h]$/.test(x); })[0] || "").toUpperCase();
-          var name = parts.filter(function (x) { return x !== uid && x.toUpperCase() !== grp; })
-            .sort(function (a, b) { return b.length - a.length; })[0] || "";
-          if (name) out.push({ name: name, uid: uid, group: grp });
-        });
-        return out;
-      }
       async function loadRosterExisting() {
         var snap = await db.collection("courseStudents").get();
         rosterExisting = snap.docs.map(function (d) {
@@ -907,16 +890,17 @@
         $("importRosterBtn").disabled = true;
         var f = $("rosterFile").files[0];
         if (!f) return;
+        rosterMsg("جاري قراءة الملف…", "warn");
         var list;
-        try { list = parseRosterFile(await f.text()); }
-        catch (e) { return rosterMsg("مش قادر أقرا الملف. لو JSON اتأكد إنه مكتوب صح.", "err"); }
+        try { list = await RosterImport.parseFile(f, $("rosterFileType").value); }
+        catch (e) { return rosterMsg("مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.", "err"); }
         if (!list.length)
           return rosterMsg("الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.", "err");
         try { await loadRosterExisting(); }
         catch (e) { return rosterMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); }
         pendingImport = list;
         $("importRosterBtn").disabled = false;
-        rosterMsg("الملف فيه " + list.length + " طالب. اضغط (استيراد الطلاب من الملف) عشان يضافوا.", "warn");
+        rosterMsg(RosterImport.previewText(list), list.garbledNames ? "err" : "warn");
       }
       async function importRoster() {
         if (busy || !pendingImport.length)
@@ -1401,6 +1385,10 @@
         loadSubjects().catch(function () { subjectsMsg("مش قادر أقرأ المحاضرات (النت؟). جرب تحديث.", "err"); });
         loadRosterExisting().catch(function () { studentMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       };
+      RosterImport.bindTypeSelect("rosterFileType", "rosterFile", function () {
+        pendingImport = [];
+        $("importRosterBtn").disabled = true;
+      });
       $("rosterFile").addEventListener("change", onRosterFile);
       $("importRosterBtn").onclick = importRoster;
       [["toolFaculty", "faculty"], ["toolDepartment", "department"],
@@ -1441,6 +1429,6 @@
         try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
-      <script src="lang.js?v=20261226e"></script>
+      <script src="lang.js?v=20261226g"></script>
   </body>
 </html>
