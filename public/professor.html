@@ -259,7 +259,7 @@
     <script src="firebase-config.js?v=20261224k"></script>
     <script src="structure.js?v=20261226f"></script>
     <script src="import-file.js?v=20261226g"></script>
-    <script src="common.js?v=20261224k"></script>
+    <script src="common.js?v=20261228a"></script>
     <script src="monitor.js?v=20261224k"></script>
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
@@ -602,7 +602,7 @@
           const courseKey = courseKeyOf(subject, scope);
           const newDocId = courseDocId(meUid, courseKey, uid);
           const entry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
-            courseKey, studentId: uid, name, term: normTerm(st.term), ...scope };
+            courseKey, studentId: uid, name, ...scope };
           if (changedId) {
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
@@ -1012,6 +1012,19 @@
         catch (e) { msg("liveWarn", "حذف السجل ماحصلش (النت؟). جرب تاني.", "err"); }
       }
 
+      // أول ربط للموبايل تم أثناء الجلسة دي: الدكتور يتأكد إن الطالب موجود
+      const boundAt = {};
+      function isNewBind(id, a) {
+        const key = sessionId + "_" + id + "_" + tsMs(a.time);
+        if (!(key in boundAt)) {
+          boundAt[key] = 0;
+          db.collection("enrollments").doc(String(id)).get()
+            .then((e) => { boundAt[key] = e.exists ? tsMs(e.data().at) : 0; renderList(); })
+            .catch(() => { delete boundAt[key]; });
+        }
+        return boundAt[key] > 0 && boundAt[key] >= startMs();
+      }
+
       function renderList() {
         const list = groupStudents();
         const devCount = {};
@@ -1024,6 +1037,7 @@
           const st = effStatus(a, startMs());
           const flags = [];
           if (a && a.manual) flags.push("✍️ يدوي");
+          if (a && !a.manual && isNewBind(s.id, a)) flags.push("🆕 ربط جديد، اتأكد من الطالب");
           if (a && a.devSame === false) flags.push("📱 جهاز مختلف");
           if (a && a.device && devCount[a.device] > 1) flags.push("🔁 نفس الجهاز");
           const radius = (session && session.radius) || 200;
@@ -1564,6 +1578,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20261226g"></script>
+      <script src="lang.js?v=20261228a"></script>
   </body>
 </html>

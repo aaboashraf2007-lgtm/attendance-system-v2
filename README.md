@@ -15,3 +15,20 @@ QR attendance web app for lectures. Plain HTML, CSS and JavaScript with Firebase
 Live site (GitHub Pages): https://aaboashraf2007-lgtm.github.io/attendance-system-v2/
 
 The Firebase web config in `public/firebase-config.js` is a public client config. Access is controlled by `public/firestore.rules`, which must be published in the Firebase Console after every change.
+
+## Data model (Firestore)
+
+`doctorRequests` → `doctors` · `courseStudents` (roster per doctor and course) · `enrollments` + `uids` (student ID ↔ phone) · `sessions/{id}/attendance` and `sessions/{id}/live` · `stats` (percentage per course, minimum 75%)
+
+## Setup
+
+1. Create a Firebase project; enable Email/Password and Anonymous sign-in, and Firestore.
+2. Put the web config in `public/firebase-config.js` and publish `public/firestore.rules`.
+3. Create the first `admins/{email}` document in the console.
+4. Serve the folder over HTTPS (e.g. GitHub Pages).
+
+## Known limitations
+
+- A QR photo can still be forwarded within about 30 seconds. GPS is optional and can be spoofed.
+- The first phone to enter an ID is bound to it. New bindings are flagged so the doctor can check them.
+- A signed-in user who knows the roster document ID can read that student's name.

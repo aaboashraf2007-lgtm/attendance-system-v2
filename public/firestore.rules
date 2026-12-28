@@ -254,13 +254,10 @@ service cloud.firestore {
           && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).cohort == sess(sid).cohort
           && (
             (request.resource.data.token == live(sid).cur
-              && request.time < live(sid).at + duration.value(60, 's'))
+              && request.time < live(sid).at + duration.value(30, 's'))
             ||
             (request.resource.data.token == live(sid).prev
-              && request.time < live(sid).at + duration.value(40, 's'))
-            ||
-            (request.resource.data.token == live(sid).prev2
-              && request.time < live(sid).at + duration.value(20, 's'))
+              && request.time < live(sid).at + duration.value(10, 's'))
           )
         );
         // صاحب الجلسة بيسجّل/بيعدّل يدوي (متأخر، بعذر، استثناء موقع)

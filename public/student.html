@@ -51,7 +51,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=20261224c"></script>
     <script src="structure.js?v=20261226c"></script>
-    <script src="common.js?v=20261224h"></script>
+    <script src="common.js?v=20261228a"></script>
     <script src="monitor.js?v=20261224c"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
@@ -124,7 +124,7 @@
           $("statDet").innerText = "النسبة بتتحسب لكل مادة لوحدها";
           let saved = null;
           try { saved = JSON.parse(sessionStorage.getItem("scan") || "null"); } catch (e) {}
-          // مسح محفوظ قديم (مادة/محاضرة فاتت) ميتلعبش تاني: الكود صالح دقيقة بس
+          // مسح محفوظ قديم (مادة/محاضرة فاتت) ميتلعبش تاني: الكود صالح 30 ثانية بس
           if (saved && (!saved.at || Date.now() - saved.at > 50000)) { sessionStorage.removeItem("scan"); saved = null; }
           const p = parseScan(location.href) || saved;
           if (p) gotScan(p);
@@ -294,7 +294,7 @@
           if (e && e.code === "permission-denied") {
             const again = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
             if (again && again.exists) { sent = true; doneSession = sessionId; return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok"); }
-            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح دقيقة) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
+            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح 30 ثانية) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
           }
           say("حصل خطأ، حاول تاني", "err");
         }
@@ -303,6 +303,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20261226d"></script>
+      <script src="lang.js?v=20261228a"></script>
   </body>
 </html>
