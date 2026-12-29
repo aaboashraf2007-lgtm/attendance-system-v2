@@ -495,9 +495,9 @@
           outside = hits.length > 0;
         }
         const item = (x) =>
-          `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)}${outside ? ` <small style="color:#b45309">(${escHtml(scopeLabel(x))} - ${escHtml(termLabel(x.term))})</small>` : ""}</span><b data-no-i18n>${escHtml(x.uid)}</b></button>`;
+          `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)} <small style="color:${outside ? "#b45309" : "#64748b"}">(${escHtml(scopeLabel(x))} - ${escHtml(termLabel(x.term))})</small></span><b data-no-i18n>${escHtml(x.uid)}</b></button>`;
         box.innerHTML = hits.length
-          ? (outside ? '<div class="ac-empty">مش في الاختيارات دي، بس موجود في كشوفاتك هنا:</div>' : "") + hits.map(item).join("")
+          ? (outside ? '<div class="ac-empty">مش في القسم ده، بس موجود في كشوفاتك هنا:</div>' : "") + hits.map(item).join("")
           : '<div class="ac-empty">مفيش طالب بالاسم ده في كشوفاتك</div>';
         box.classList.remove("hidden");
         box.querySelectorAll(".ac-item").forEach(btn => btn.addEventListener("mousedown", (e) => {
@@ -519,18 +519,25 @@
       function refreshUnbindStudents() {
         const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
         const term = normTerm($("unbindTerm").value);
-        const seen = new Set();
-        // سنة ممكن تكون متخزنة قديمًا كرقم سنة (2) مش سنة التحاق (2025)،
-        // والكلية/القسم ممكن فيهم مسافات زيادة من الاستيراد.
+        // سنة الالتحاق ممكن تكون متخزنة بصيغة مختلفة عن الفلتر (رقم سنة
+        // 2، أو سنة الاستيراد 2026 لدفعة 2025 اللي هي سنة تانية دلوقتي)،
+        // فالفلترة الصارمة كانت بتخفي طلاب القسم نفسه وتطلّع طلاب قسم
+        // تاني سنة أولى. الحل: طلاب نفس القسم دايمًا الأول، وجواهم
+        // الأقرب للكلية/السنة/الترم المختارين، ومكان كل طالب مكتوب جنبه.
         const cohortOf = (v) => { const n = +v || DEFAULT_COHORT;
           return n < 100 ? academicYearStart() - n + 1 : n; };
-        unbindStudents = students.filter((x) => {
-          const y = normScope(x);
-          return y.faculty.trim() === scope.faculty.trim() &&
-            y.department.trim() === scope.department.trim() &&
-            cohortOf(y.cohort) === cohortOf(scope.cohort) && normTerm(x.term) === term &&
-            !seen.has(x.uid) && seen.add(x.uid);
-        });
+        const score = (x) => { const y = normScope(x); let n = 0;
+          if (y.department.trim() === scope.department.trim()) n += 100;
+          if (y.faculty.trim() === scope.faculty.trim()) n += 10;
+          if (cohortOf(y.cohort) === cohortOf(scope.cohort)) n += 20;
+          else if (Math.abs(cohortOf(y.cohort) - cohortOf(scope.cohort)) === 1) n += 5;
+          if (normTerm(x.term) === term) n += 3;
+          return n; };
+        const seen = new Set();
+        unbindStudents = students
+          .filter((x) => normScope(x).department.trim() === scope.department.trim())
+          .sort((a, b) => score(b) - score(a) || String(a.name || "").localeCompare(String(b.name || ""), "ar"))
+          .filter((x) => x.uid && !seen.has(x.uid) && seen.add(x.uid));
       }
       function renderStudentSelectors() {
         const list = subjectStudents().slice().sort((a,b) =>
@@ -1269,6 +1276,8 @@
           (x) => inScope(x),
           (x) => normScope(x).department.trim() === scope.department.trim() &&
             cohortOf(normScope(x).cohort) === cohortOf(scope.cohort) && isGroup(x),
+          (x) => normScope(x).department.trim() === scope.department.trim() && isGroup(x),
+          (x) => normScope(x).department.trim() === scope.department.trim(),
           () => true,
         ];
         let roster = [];
