@@ -459,11 +459,13 @@
       }
 
       let unbindStudents = [], liveUnbindStudents = [];
-      const normAr = (t) => String(t||"").replace(/[\u064B-\u0652]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").trim().toLowerCase();
+      const normAr = (t) => String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
       function showSuggest(inputId, boxId, list) {
         const q = normAr($(inputId).value), box = $(boxId);
         if (!q) { box.classList.add("hidden"); box.innerHTML=""; return; }
-        const hits = list.filter(x => normAr(x.name).includes(q) || String(x.uid).includes(q)).slice(0,8);
+        const words = q.split(" ").filter(Boolean);
+        const hits = list.filter(x => { const n = normAr(x.name);
+          return words.every(w => n.includes(w)) || String(x.uid).includes(q); }).slice(0,8);
         box.innerHTML = hits.length ? hits.map(x =>
           `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)}</span><b data-no-i18n>${escHtml(x.uid)}</b></button>`).join("")
           : '<div class="ac-empty">مفيش طالب بالاسم ده</div>';
@@ -489,10 +491,12 @@
         $("editStudentList").innerHTML = [...editLabels.keys()]
           .map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
         if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
-        const seen = new Set(), uniq = list.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
+        // فك الربط بيدوّر في كل طلاب الدكتور في كل المواد، مش المادة الحالية بس
+        // (لو المادة الحالية اتغيرت، الطالب لسه يظهر باسمه)
+        const seen = new Set(), uniq = students.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
         unbindStudents = uniq;
         const liveList = session ? groupStudents() : uniq;
-        liveUnbindStudents = liveList;
+        liveUnbindStudents = liveList.length ? liveList : uniq;
         fillStudentForm();
         const subj = currentSubject();
         $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
