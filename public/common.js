@@ -118,8 +118,7 @@ function uniHeader() {
     (onProfessor
       ? '<a class="uni-home" href="professor.html" title="لوحة الدكتور" aria-label="لوحة الدكتور">' + brand + "</a>"
       : brand) +
-    '<nav><a href="index.html">الرئيسية</a><a href="professor.html">لوحة الدكتور</a>' +
-    '<a href="student.html">تسجيل طالب</a><a href="#" id="uniOut" class="uni-out">خروج</a></nav>';
+    '<nav><a href="#" id="uniOut" class="uni-out">خروج</a></nav>';
   document.body.prepend(bar);
   const fav = document.querySelector("link[rel=icon]");
   if (fav) fav.href = UNI_LOGO;
