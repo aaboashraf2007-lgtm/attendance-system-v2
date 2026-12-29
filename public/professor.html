@@ -81,7 +81,7 @@
 
         <section class="prof-section" aria-labelledby="importTitle">
           <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلاب المادة الحالية.</p></div></div>
-        <p class="sub">اختار نوع الملف من السهم: PDF أو Excel أو Word أو CSV، وارفع الكشف كله مرة واحدة. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.</p>
+        <p class="sub">اختار نوع الملف من السهم: PDF أو Excel بس، وارفع الكشف كله مرة واحدة. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.</p>
         <div class="row scope-row">
           <div><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
@@ -94,8 +94,6 @@
                 <option value="auto">تلقائي (حسب الملف)</option>
                 <option value="pdf">PDF</option>
                 <option value="excel">Excel</option>
-                <option value="word">Word</option>
-                <option value="csv">CSV / TXT / JSON</option>
               </select></div>
             <div><label for="rosterFile">ملف الكشف</label>
               <input type="file" id="rosterFile" /></div>
@@ -136,8 +134,21 @@
 
         <section class="prof-section" aria-labelledby="unbindTitle">
           <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
+        <p class="sub">اختار الكلية والقسم والسنة والترم والجروب الأول، وبعدين اكتب أي جزء من اسم الطالب. البحث جوه الاختيارات دي بس.</p>
+        <div class="row scope-row">
+          <div><label for="unbindFaculty">الكلية</label><select id="unbindFaculty"></select></div>
+          <div><label for="unbindDepartment">القسم</label><select id="unbindDepartment"></select></div>
+          <div><label for="unbindCohort">السنة</label><select id="unbindCohort"></select></div>
+          <div><label for="unbindTerm">الترم</label><select id="unbindTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
+        </div>
+        <div class="row">
+          <div><label for="unbindGroup">الجروب</label>
+            <select id="unbindGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
+          </div>
+        </div>
         <label for="unbindInput">الطالب</label>
-        <input id="unbindInput" list="unbindList" placeholder="اكتب اسم الطالب وهيظهر (رقمه الجامعي)" autocomplete="off" /><datalist id="unbindList"></datalist>
+        <input id="unbindInput" placeholder="اكتب أي جزء من الاسم، مثال: محمد أو أشرف أو رمضان" autocomplete="off" />
+        <div id="unbindSuggest" class="list" aria-live="polite"></div>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
         <div class="msg" id="unbindMsg" aria-live="polite"></div>
         </section>
@@ -146,7 +157,7 @@
           <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>محاضراتك انت بس في المادة الحالية وكل موادك، وتقاريرها وسجلاتها.</p></div></div>
         <div class="inner-box" id="aggregateSection">
           <h4 style="margin:4px 0 8px">التقرير المجمع لكل المحاضرات (لآخر السنة)</h4>
-          <p class="sub">بيجمع المحاضرات المنتهية للمادة الحالية في الترم المختار في جدول واحد: حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
+          <p class="sub">بيجمع محاضرات المادة الحالية المنتهية في الترم المختار في جدول واحد فيه 12 محاضرة (م1 لحد م12، واللي لسه ما اتعملتش بتظهر —): حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
           <div class="row scope-row">
             <div><label for="aggFaculty">الكلية</label><select id="aggFaculty"></select></div>
             <div><label for="aggDepartment">القسم</label><select id="aggDepartment"></select></div>
@@ -158,7 +169,7 @@
           </div>
           <div class="btns">
             <button class="btn" id="aggPdfBtn" type="button" onclick="printAggregate()">🖨️ PDF مجمع آخر السنة</button>
-            <button class="btn btn-gray" id="aggCsvBtn" type="button" onclick="csvAggregate()">Excel مجمع آخر السنة</button>
+            <button class="btn btn-gray" id="aggExcelBtn" type="button" onclick="excelAggregate()">Excel مجمع آخر السنة</button>
           </div>
           <div class="msg" id="aggMsg" aria-live="polite"></div>
         </div>
@@ -275,7 +286,7 @@
         throw new Error("attendance common.js not ready");
       }
       const tabId = randToken(8);
-      ["sess","add","import","edit","agg"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
+      ["sess","add","import","edit","agg","unbind"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
       // اختيار السنة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
       // أو ضغط اللوجو، بدل ما يرجع للسنة الافتراضية كل مرة. قسم التعديل بس
       // بيتبع الطالب المختار، فمش بيتحفظ.
@@ -339,6 +350,14 @@
       ["sessFaculty","sessDepartment","sessCohort","group"].forEach((id) =>
         $(id).addEventListener("change", syncAggregate));
       syncAggregate();
+      const syncUnbind = () => {
+        setScope("unbindFaculty","unbindDepartment","unbindCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
+        $("unbindGroup").value = $("group").value;
+        $("unbindTerm").value = currentTerm();
+      };
+      ["sessFaculty","sessDepartment","sessCohort","group","sessTerm"].forEach((id) =>
+        $(id).addEventListener("change", () => { syncUnbind(); renderUnbindSuggest(); }));
+      syncUnbind();
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
@@ -451,7 +470,7 @@
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         refreshSubjectList();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((x) => x.group).filter(Boolean)])].sort();
-        ["group","addGroup","editGroup","aggGroup"].forEach((id) => {
+        ["group","addGroup","editGroup","aggGroup","unbindGroup"].forEach((id) => {
           const el = $(id), cur = el.value;
           el.innerHTML = groups.map((g) => `<option data-no-i18n value="${escHtml(g)}">${escHtml(g)}</option>`).join("");
           el.value = groups.includes(cur) ? cur : mainGroup();
@@ -466,8 +485,7 @@
           .map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
         if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
         const seen = new Set(), uniq = list.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
-        $("unbindList").innerHTML = uniq.map((x) =>
-          `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
+        renderUnbindSuggest();
         const liveList = session ? groupStudents() : uniq;
         $("liveUnbindList").innerHTML = liveList.map((x) =>
           `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
@@ -649,7 +667,7 @@
           ? `اتحفظ. الرقم بقى ${uid}، والطالب يكتبه من موبايله مرة واحدة.`
           : `اتحفظت بيانات ${name}.`, "ok");
       }
-      // قراءة ملف الكشف بأي نوع (PDF/Excel/Word/CSV) من import-file.js،
+      // قراءة ملف الكشف (PDF أو Excel بس) من import-file.js،
       // والمعاينة بتظهر الأول: مفيش طالب يدخل الكشف غير بضغطة الاستيراد.
       let pendingImport = [];
       RosterImport.bindTypeSelect("rosterFileType", "rosterFile", () => {
@@ -661,6 +679,7 @@
         $("importFileBtn").disabled = true;
         const f = $("rosterFile").files[0];
         if (!f) return;
+        if (!/\.(pdf|xlsx|xls)$/i.test(f.name)) return msg("rosterMsg", "الملف لازم يكون PDF أو Excel بس", "err");
         msg("rosterMsg", "جاري قراءة الملف…", "warn");
         let list;
         try {
@@ -692,14 +711,67 @@
         pendingImport = [];
         $("rosterFile").value = "";
       }
+      // فك الربط: البحث جوه الكلية/القسم/السنة/الترم/الجروب المختارين بس،
+      // بمطابقة صارمة (السنة هي cohort المتخزنة بالحرف، من غير +1 ولا
+      // بديل من قسم أو سنة تانية). الاسم بيتلاقى بأي جزء منه.
+      let unbindSelectedUid = "";
+      const normAr = (v) => String(v || "").replace(/[\u064B-\u0652\u0640]/g, "")
+        .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().toLowerCase();
+      function unbindPool() {
+        const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
+        const term = normTerm($("unbindTerm").value), group = $("unbindGroup").value;
+        const seen = new Set();
+        return students.filter((x) => {
+          const y = normScope(x);
+          return y.faculty === scope.faculty && y.department === scope.department &&
+            y.cohort === scope.cohort && normTerm(x.term) === term && y.group === group &&
+            !seen.has(x.uid) && seen.add(x.uid);
+        });
+      }
+      function unbindMatches(pool, q) {
+        const parts = normAr(q).split(/\s+/).filter(Boolean);
+        if (!parts.length) return pool.slice(0, 12);
+        return pool.filter((x) => {
+          const words = normAr(x.name).split(/\s+/).filter(Boolean);
+          return parts.every((part) => words.some((w) => w.includes(part)) || x.uid.includes(part));
+        }).sort((a, b) =>
+          (normAr(b.name).startsWith(parts[0]) - normAr(a.name).startsWith(parts[0])) ||
+          a.name.localeCompare(b.name, "ar")).slice(0, 12);
+      }
+      function renderUnbindSuggest() {
+        const box = $("unbindSuggest"); if (!box) return;
+        const q = $("unbindInput").value.trim();
+        const hits = unbindMatches(unbindPool(), q);
+        if (!hits.length) {
+          box.innerHTML = `<div class="past">مفيش طالب بالاسم ده في الاختيارات دي</div>`;
+          return;
+        }
+        box.innerHTML = hits.map((x) =>
+          `<div class="item"><span data-no-i18n>${escHtml(x.name)} (${escHtml(x.uid)})</span>` +
+          `<span class="t"><small data-no-i18n>${escHtml(x.department)} - ${escHtml(yearLabel(x.cohort))} - ${escHtml(termLabel(x.term))} - جروب ${escHtml(x.group)}</small> ` +
+          `<button type="button" class="btn btn-gray" style="margin:0" data-unbind-uid="${escHtml(x.uid)}">اختيار</button></span></div>`).join("");
+        box.querySelectorAll("[data-unbind-uid]").forEach((btn) => {
+          btn.onclick = () => {
+            const st = unbindPool().find((x) => x.uid === btn.dataset.unbindUid);
+            if (!st) return;
+            unbindSelectedUid = st.uid;
+            $("unbindInput").value = `${st.name} (${st.uid})`;
+            msg("unbindMsg", `اخترت ${st.name}. دوس فك ربط الموبايل.`, "ok");
+          };
+        });
+      }
+      $("unbindInput").addEventListener("input", () => { unbindSelectedUid = ""; renderUnbindSuggest(); });
+      $("unbindInput").addEventListener("focus", renderUnbindSuggest);
+      ["unbindFaculty","unbindDepartment","unbindCohort","unbindTerm","unbindGroup"].forEach((id) =>
+        $(id).addEventListener("change", () => { unbindSelectedUid = ""; renderUnbindSuggest(); }));
+
       // فك الربط: نمسح الربطين، والطالب يربط رقمه بموبايله الجديد
       let unbinding = false;
       async function unbind() {
         if (unbinding) return;
-        const id = (($("unbindInput").value.match(/\((\d{4,12})\)/) || [])[1] ||
-          ($("unbindInput").value.match(/\d{4,12}/) || [""])[0]);
-        const st = subjectStudents().find((x) => x.uid === id);
-        if (!st) return msg("unbindMsg", "اكتب اسم الطالب واختاره من اللي هيظهروا (اسمه ورقمه الجامعي)", "warn");
+        const st = unbindPool().find((x) => x.uid === unbindSelectedUid);
+        if (!st) return msg("unbindMsg", "اكتب أي جزء من الاسم واختار الطالب من الاقتراحات اللي هتظهر", "warn");
+        const id = st.uid;
         unbinding = true; busyBtn("unbindBtn", true, "جاري فك الربط…");
         try {
           const e = await db.collection("enrollments").doc(id).get();
@@ -1149,8 +1221,9 @@
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
             (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
-        if (!sessions.length)
-          throw `مفيش محاضرات منتهية لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}. التقرير المجمع بيتحسب من المحاضرات اللي خلصت.`;
+        const roster0 = students.filter((x) => x.courseKey === courseKey);
+        if (!sessions.length && !roster0.length)
+          throw `مفيش طلاب ولا محاضرات منتهية لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}.`;
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -1161,38 +1234,39 @@
           }));
           atts.push(...part);
         }
-        const roster = students.filter((x) => x.courseKey === courseKey);
+        // أسماء الكشف بس، بمطابقة courseKey الصارمة: مفيش طالب من مادة
+        // أو قسم أو سنة أو جروب تاني يدخل المجمع.
+        const roster = roster0;
         const byUid = new Map(roster.map((x) => [x.uid, x]));
-        atts.forEach((att) => Object.keys(att).forEach((id) => {
-          if (!byUid.has(id)) byUid.set(id, { uid: id, name: `طالب رقم ${id}`, group: scope.group });
-        }));
         const rows = [...byUid.values()]
           .sort((a,b) => a.name.localeCompare(b.name, "ar"))
           .map((st, i) => {
-            const per = sessions.map((sess, j) => effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
+            const slots = Math.max(12, sessions.length);
+            const per = Array.from({ length: slots }, (_, j) =>
+              j < sessions.length ? effStatus(atts[j][st.uid], tsMs(sessions[j].createdAt)) : null);
             const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
-            per.forEach((x) => cnt[x]++);
+            per.forEach((x) => { if (x) cnt[x]++; });
             const attended = cnt.present + cnt.late + cnt.excused;
             const pct = sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0;
             return { i: i + 1, uid: st.uid, name: st.name, per, ...cnt, attended,
               total: sessions.length, pct };
           });
-        return { subject, scope, term, sessions, rows };
+        return { subject, scope, term, sessions, slots: Math.max(12, sessions.length), rows };
       }
       async function printAggregate() {
         const btn = $("aggPdfBtn");
         if (btn.disabled) return;
-        btn.disabled = true; $("aggCsvBtn").disabled = true;
+        btn.disabled = true; $("aggExcelBtn").disabled = true;
         const printTab = openPrintTab();
         try {
           const en = attLang() === "en";
-          const { subject, scope, term, sessions, rows } = await fetchAggregate();
+          const { subject, scope, term, sessions, slots, rows } = await fetchAggregate();
           const mark = { present: "✓", late: "◐", excused: "ع", absent: "✗" };
-          const head = sessions.map((x) =>
-            `<th>${en ? "L" : "م"}${escHtml(x.lecture ?? "")}<br><small>${escHtml(x.date || "")}</small></th>`).join("");
+          const head = Array.from({ length: slots }, (_, j) =>
+            `<th>${en ? "L" : "م"}${j + 1}<br><small>${escHtml(sessions[j] ? (sessions[j].date || "") : (en ? "not yet" : "لسه"))}</small></th>`).join("");
           const trs = rows.map((r) => `<tr${r.pct < MIN_PCT ? ' class="absent"' : ""}>
             <td>${r.i}</td><td data-no-i18n>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td>
-            ${r.per.map((x) => `<td style="text-align:center" title="${en ? STATUS_EN[x] : STATUS_AR[x]}">${mark[x]}</td>`).join("")}
+            ${r.per.map((x) => x ? `<td style="text-align:center" title="${en ? STATUS_EN[x] : STATUS_AR[x]}">${mark[x]}</td>` : `<td style="text-align:center">—</td>`).join("")}
             <td>${r.present}</td><td>${r.late}</td><td>${r.excused}</td><td>${r.absent}</td>
             <td><b>${r.attended}/${r.total}</b></td><td><b>${r.pct}%</b></td></tr>`).join("");
           printInNewTab(`
@@ -1200,7 +1274,7 @@
           <div class="meta"><span>${escHtml(scope.faculty)}</span><span>${escHtml(scope.department)}</span>
             <span>${escHtml(yearLabel(scope.cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(scope.group)}</span>
             <span>${escHtml(termLabel(term, en))}</span>
-            <span>${en ? "Lectures" : "عدد المحاضرات"}: ${sessions.length}</span>
+            <span>${en ? "Lectures held" : "محاضرات اتعملت"}: ${sessions.length} ${en ? "of" : "من"} 12</span>
 </div>
           <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th>${head}
             <th>${en ? "Present" : "حاضر"}</th><th>${en ? "Late" : "متأخر"}</th><th>${en ? "Excused" : "بعذر"}</th><th>${en ? "Absent" : "غائب"}</th>
@@ -1213,31 +1287,40 @@
         } catch (e) {
           if (printTab && !printTab.closed) printTab.close();
           msg("aggMsg", typeof e === "string" ? e : "التقرير المجمع ما اتجهزش (النت؟). جرب تاني.", "err");
-        } finally { btn.disabled = false; $("aggCsvBtn").disabled = false; }
+        } finally { btn.disabled = false; $("aggExcelBtn").disabled = false; }
       }
-      async function csvAggregate() {
-        const btn = $("aggCsvBtn");
+      async function excelAggregate() {
+        const btn = $("aggExcelBtn");
         if (btn.disabled) return;
         btn.disabled = true; $("aggPdfBtn").disabled = true;
         try {
           const en = attLang() === "en";
-          const { subject, scope, term, sessions, rows } = await fetchAggregate();
+          const { subject, scope, term, sessions, slots, rows } = await fetchAggregate();
           const data = [[
             ...(en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Term", "Group"]
                    : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الترم", "الجروب"]),
-            ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""} (${x.date || ""})`),
+            ...Array.from({ length: slots }, (_, j) => `${en ? "Lecture" : "محاضرة"} ${j + 1}${sessions[j] && sessions[j].date ? " (" + sessions[j].date + ")" : ""}`),
             ...(en ? ["Present", "Late", "Excused", "Absent", "Attended", "Total lectures", "Rate %"]
                    : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"]),
           ]];
           rows.forEach((r) => data.push([
             r.i, r.uid, r.name, scope.faculty, scope.department, yearLabel(scope.cohort, en), termLabel(term, en), scope.group,
-            ...r.per.map((x) => en ? STATUS_EN[x] : STATUS_AR[x]),
+            ...r.per.map((x) => x ? (en ? STATUS_EN[x] : STATUS_AR[x]) : "—"),
             r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct,
           ]));
           data.push([]);
           data.push(en ? ["Subject", subject, "Note", "Late and excused count as attended in the rate"]
                        : ["المادة", subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة"]);
-          csvDownload(`حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}.csv`, data);
+          if (!window.XLSX) await new Promise((resolve, reject) => {
+            const sc = document.createElement("script");
+            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+            sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
+          });
+          const ws = XLSX.utils.aoa_to_sheet(data);
+          ws["!cols"] = data[0].map((_, i) => ({ wch: i === 2 ? 34 : 14 }));
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, en ? "Aggregate" : "المجمع");
+          XLSX.writeFile(wb, `حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}.xlsx`);
           msg("aggMsg", "ملف Excel المجمع اتنزّل ✅", "ok");
         } catch (e) {
           msg("aggMsg", typeof e === "string" ? e : "ملف Excel المجمع ما اتجهزش (النت؟). جرب تاني.", "err");
