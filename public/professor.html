@@ -1213,6 +1213,9 @@
       async function fetchAggregate() {
         const subject = currentSubject();
         if (subject.length < 2) throw "اكتب اسم المادة الحالية فوق الأول";
+        // حدّث الكشف قبل التقرير عشان أسماء الطلاب تظهر حتى لو لسه
+        // مستوردين أو مفيش ولا محاضرة اتعملت في المادة.
+        try { await loadRoster(); } catch (e) {}
         const term = normTerm($("aggTerm").value);
         const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
         const courseKey = courseKeyOf(subject, scope);
@@ -1241,23 +1244,55 @@
           }));
           atts.push(...part);
         }
-        let roster = students.filter((x) => x.courseKey === courseKey);
-        if (!roster.length) roster = students.filter((x) =>
-          (x.subjectKey || subjectKeyOf(x.subject || "")) === subjectKeyOf(subject) &&
-          String(x.group || "").trim().toUpperCase() === String(scope.group || "").trim().toUpperCase());
+        // أسماء الطلاب لازم تظهر في المجمع حتى لو المحاضرات صفر.
+        // المطابقة بالحرف (courseKey) كانت بتطلّع كشف فاضي لو الجروب أو
+        // السنة أو الترم متخزنين بصيغة مختلفة، فبنوسّع البحث بالترتيب:
+        // المادة والجروب، ثم المادة، ثم طلاب نفس الكلية/القسم/السنة.
+        const grp = String(scope.group || "").trim().toUpperCase();
+        const subjKey = subjectKeyOf(subject);
+        const cohortOf = (v) => { const n = +v || DEFAULT_COHORT;
+          return n < 100 ? academicYearStart() - n + 1 : n; };
+        const isSubj = (x) => (x.subjectKey || subjectKeyOf(x.subject || "")) === subjKey;
+        const isGroup = (x) => String(x.group || "").trim().toUpperCase() === grp;
+        const inScope = (x) => { const y = normScope(x);
+          return y.faculty.trim() === scope.faculty.trim() &&
+            y.department.trim() === scope.department.trim() &&
+            cohortOf(y.cohort) === cohortOf(scope.cohort); };
+        const inTerm = (x) => normTerm(x.term) === term;
+        const tries = [
+          (x) => x.courseKey === courseKey,
+          (x) => isSubj(x) && isGroup(x) && inScope(x) && inTerm(x),
+          (x) => isSubj(x) && isGroup(x),
+          (x) => isSubj(x),
+          (x) => inScope(x) && isGroup(x) && inTerm(x),
+          (x) => inScope(x) && inTerm(x),
+          (x) => inScope(x),
+          (x) => normScope(x).department.trim() === scope.department.trim() &&
+            cohortOf(normScope(x).cohort) === cohortOf(scope.cohort) && isGroup(x),
+          () => true,
+        ];
+        let roster = [];
+        for (const t of tries) {
+          const seen = new Set();
+          roster = students.filter((x) => x.uid && t(x) && !seen.has(x.uid) && seen.add(x.uid));
+          if (roster.length) break;
+        }
         const byUid = new Map(roster.map((x) => [x.uid, x]));
         atts.forEach((att) => Object.keys(att).forEach((id) => {
-          if (!byUid.has(id)) byUid.set(id, { uid: id, name: `طالب رقم ${id}`, group: scope.group });
+          if (!byUid.has(id)) {
+            const known = students.find((x) => x.uid === id);
+            byUid.set(id, known || { uid: id, name: `طالب رقم ${id}`, group: scope.group });
+          }
         }));
         const rows = [...byUid.values()]
-          .sort((a,b) => a.name.localeCompare(b.name, "ar"))
+          .sort((a,b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"))
           .map((st, i) => {
             const per = sessions.map((sess, j) => sess.empty ? "empty" : effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
             const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
             per.forEach((x) => { if (cnt[x] !== undefined) cnt[x]++; });
             const attended = cnt.present + cnt.late + cnt.excused;
             const pct = doneCount ? Math.round(1000 * attended / doneCount) / 10 : 0;
-            return { i: i + 1, uid: st.uid, name: st.name, per, ...cnt, attended,
+            return { i: i + 1, uid: st.uid, name: st.name || `طالب رقم ${st.uid}`, per, ...cnt, attended,
               total: doneCount, pct };
           });
         return { subject, scope, term, sessions, rows, doneCount };
@@ -1288,7 +1323,7 @@
           <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th>${head}
             <th>${en ? "Present" : "حاضر"}</th><th>${en ? "Late" : "متأخر"}</th><th>${en ? "Excused" : "بعذر"}</th><th>${en ? "Absent" : "غائب"}</th>
             <th>${en ? "Attended" : "حضر"}</th><th>${en ? "Rate" : "النسبة"}</th></tr></thead>
-            <tbody>${trs}</tbody></table>
+            <tbody>${trs || `<tr><td colspan="${sessions.length + 9}" style="text-align:center">${en ? "No students in the roster yet" : "مفيش طلاب في الكشف لسه — استورد قائمة المادة الأول"}</td></tr>`}</tbody></table>
           <div class="total">${en ? "✓ present · ◐ late · ع excused · ✗ absent. Late and excused count as attended in the rate."
             : "✓ حاضر · ◐ متأخر · ع بعذر · ✗ غائب · — لسه ما اتعملتش. النسبة من المحاضرات اللي اتعملت، والمتأخر وبعذر محسوبين حضور."}</div>`,
             `حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}`, printTab, true);
@@ -1305,21 +1340,30 @@
         try {
           const en = attLang() === "en";
           const { subject, scope, term, sessions, rows, doneCount } = await fetchAggregate();
-          const data = [[
+          const data = [
+            en ? ["Subject", subject, "Lectures held", `${doneCount} of 12`, "Students", rows.length,
+                  "Note", "— = not held yet; late and excused count as attended"]
+               : ["المادة", subject, "محاضرات اتعملت", `${doneCount} من 12`, "عدد الطلاب", rows.length,
+                  "ملحوظة", "— = لسه ما اتعملتش، والمتأخر وبعذر محسوبين حضور"],
+            en ? ["Faculty", scope.faculty, "Department", scope.department, "Year", yearLabel(scope.cohort, en),
+                  "Term", termLabel(term, en), "Group", scope.group]
+               : ["الكلية", scope.faculty, "القسم", scope.department, "السنة", yearLabel(scope.cohort, en),
+                  "الترم", termLabel(term, en), "الجروب", scope.group],
+            [],
+            [
             ...(en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Term", "Group"]
                    : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الترم", "الجروب"]),
             ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""}${x.date ? ` (${x.date})` : ""}`),
             ...(en ? ["Present", "Late", "Excused", "Absent", "Attended", "Total lectures", "Rate %"]
                    : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"]),
-          ]];
+            ],
+          ];
           rows.forEach((r) => data.push([
             r.i, r.uid, r.name, scope.faculty, scope.department, yearLabel(scope.cohort, en), termLabel(term, en), scope.group,
             ...r.per.map((x) => x === "empty" ? "—" : (en ? STATUS_EN[x] : STATUS_AR[x])),
             r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct,
           ]));
-          data.push([]);
-          data.push(en ? ["Subject", subject, "Lectures held", `${doneCount} of 12`, "Note", "— = not held yet; late and excused count as attended"]
-                       : ["المادة", subject, "محاضرات اتعملت", `${doneCount} من 12`, "ملحوظة", "— = لسه ما اتعملتش، والمتأخر وبعذر محسوبين حضور"]);
+          if (!rows.length) data.push([en ? "No students in the roster yet" : "مفيش طلاب في الكشف لسه — استورد قائمة المادة الأول"]);
           csvDownload(`حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}.csv`, data);
           msg("aggMsg", "ملف Excel المجمع اتنزّل ✅", "ok");
         } catch (e) {
