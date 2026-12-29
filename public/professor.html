@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
-    <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
+    <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}.ac-wrap{position:relative}.ac-list{position:absolute;top:calc(100% + 4px);right:0;left:0;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.18);z-index:50;overflow:hidden;max-height:280px;overflow-y:auto}.ac-list.hidden{display:none}.ac-item{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;background:#fff;border:0;border-bottom:1px solid #eef2f7;cursor:pointer;font:inherit;text-align:right}.ac-item:hover{background:#eef6ff}.ac-item b{color:#0b5fa5;white-space:nowrap}.ac-empty{padding:12px 14px;color:#64748b}</style>
     <link rel="stylesheet" href="style.css?v=20261224k" />
   </head>
   <body>
@@ -137,7 +137,7 @@
         <section class="prof-section" aria-labelledby="unbindTitle">
           <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
         <label for="unbindInput">الطالب</label>
-        <input id="unbindInput" list="unbindList" placeholder="اكتب اسم الطالب وهيظهر (رقمه الجامعي)" autocomplete="off" /><datalist id="unbindList"></datalist>
+        <div class="ac-wrap"><input id="unbindInput" placeholder="اكتب أول اسم الطالب وهيظهر جنبه" autocomplete="off" /><div id="unbindSuggest" class="ac-list hidden"></div></div>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
         <div class="msg" id="unbindMsg" aria-live="polite"></div>
         </section>
@@ -189,8 +189,7 @@
           <div class="prof-section-head"><span class="prof-step">!</span><div><h3 id="liveUnbindTitle">فك ربط موبايل طالب</h3><p>لو طالب واقف معاه مشكلة الربط، اكتب اسمه وهيظهر (رقمه الجامعي) وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p></div></div>
         <div class="row">
           <div style="flex:2">
-            <input id="liveUnbindUid" list="liveUnbindList" placeholder="اكتب اسم الطالب وهيظهر (رقمه الجامعي)" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" />
-            <datalist id="liveUnbindList"></datalist>
+            <div class="ac-wrap"><input id="liveUnbindUid" placeholder="اكتب أول اسم الطالب وهيظهر جنبه" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" /><div id="liveUnbindSuggest" class="ac-list hidden"></div></div>
           </div>
           <div style="display:flex;align-items:flex-start;gap:10px">
             <button class="btn btn-gray" id="unbindLiveBtn" style="margin:0" onclick="unbindLive()">فك ربط الموبايل</button>
@@ -458,6 +457,31 @@
         });
         renderStudentSelectors();
       }
+
+      let unbindStudents = [], liveUnbindStudents = [];
+      const normAr = (t) => String(t||"").replace(/[\u064B-\u0652]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").trim().toLowerCase();
+      function showSuggest(inputId, boxId, list) {
+        const q = normAr($(inputId).value), box = $(boxId);
+        if (!q) { box.classList.add("hidden"); box.innerHTML=""; return; }
+        const hits = list.filter(x => normAr(x.name).includes(q) || String(x.uid).includes(q)).slice(0,8);
+        box.innerHTML = hits.length ? hits.map(x =>
+          `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)}</span><b data-no-i18n>${escHtml(x.uid)}</b></button>`).join("")
+          : '<div class="ac-empty">مفيش طالب بالاسم ده</div>';
+        box.classList.remove("hidden");
+        box.querySelectorAll(".ac-item").forEach(btn => btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          $(inputId).value = btn.dataset.name + " (" + btn.dataset.uid + ")";
+          box.classList.add("hidden");
+        }));
+      }
+      document.addEventListener("DOMContentLoaded", () => {
+        [["unbindInput","unbindSuggest",()=>unbindStudents],["liveUnbindUid","liveUnbindSuggest",()=>liveUnbindStudents]].forEach(([i,b,get]) => {
+          const el=$(i); if(!el) return;
+          el.addEventListener("input", () => showSuggest(i,b,get()));
+          el.addEventListener("focus", () => showSuggest(i,b,get()));
+          el.addEventListener("blur", () => setTimeout(()=>$(b).classList.add("hidden"),150));
+        });
+      });
       function renderStudentSelectors() {
         const list = subjectStudents().slice().sort((a,b) =>
           scopeLabel(a).localeCompare(scopeLabel(b),"ar") || a.name.localeCompare(b.name,"ar"));
@@ -466,11 +490,9 @@
           .map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
         if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
         const seen = new Set(), uniq = list.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
-        $("unbindList").innerHTML = uniq.map((x) =>
-          `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
+        unbindStudents = uniq;
         const liveList = session ? groupStudents() : uniq;
-        $("liveUnbindList").innerHTML = liveList.map((x) =>
-          `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
+        liveUnbindStudents = liveList;
         fillStudentForm();
         const subj = currentSubject();
         $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
