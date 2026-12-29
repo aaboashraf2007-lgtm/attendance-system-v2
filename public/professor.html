@@ -479,6 +479,18 @@
 
       let unbindStudents = [], liveUnbindStudents = [];
       const normAr = (t) => String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
+      // cohort المتخزن ممكن يكون سنة الاستيراد (2026) لدفعة دخلت 2025،
+      // وهي في ديسمبر 2026 سنة ثانية. فلتر «ثانية» قيمته cohort=2025،
+      // فبنطابق المتخزن 2025 و2026 معاه، وبنعرض 2026 على إنها ثانية
+      // (قيمة الفلتر) مش أولى زي ما yearLabel(2026) بيحسبها.
+      const cohortOfValue = (v) => { const n = +v || DEFAULT_COHORT;
+        return n < 100 ? academicYearStart() - n + 1 : n; };
+      const cohortMatchesFilter = (stored, selected) => {
+        const c = cohortOfValue(stored), sel = cohortOfValue(selected);
+        return c === sel || c === sel + 1;
+      };
+      const displayCohort = (stored, selected) =>
+        cohortMatchesFilter(stored, selected) ? cohortOfValue(selected) : cohortOfValue(stored);
       function showSuggest(inputId, boxId, list, fallback) {
         const q = normAr($(inputId).value), box = $(boxId);
         if (!q) { box.classList.add("hidden"); box.innerHTML=""; return; }
@@ -505,8 +517,13 @@
           hits = pick(fallback.filter(x => !inList.has(x.uid)));
           outside = hits.length > 0;
         }
-        const item = (x) =>
-          `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)} <small style="color:${outside ? "#b45309" : "#64748b"}">(${escHtml(scopeLabel(x))} - ${escHtml(termLabel(x.term))})</small></span><b data-no-i18n>${escHtml(x.uid)}</b></button>`;
+        const selScope = inputId === "liveUnbindUid"
+          ? readScope("sessFaculty","sessDepartment","sessCohort")
+          : readScope("unbindFaculty","unbindDepartment","unbindCohort");
+        const item = (x) => {
+          const shown = outside ? x : { ...x, cohort: displayCohort(x.cohort, selScope.cohort) };
+          return `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)} <small style="color:${outside ? "#b45309" : "#64748b"}">(${escHtml(scopeLabel(shown))} - ${escHtml(termLabel(x.term))})</small></span><b data-no-i18n>${escHtml(x.uid)}</b></button>`;
+        };
         box.innerHTML = hits.length
           ? (outside ? '<div class="ac-empty">مش في القسم ده، بس موجود في كشوفاتك هنا:</div>' : "") + hits.map(item).join("")
           : '<div class="ac-empty">مفيش طالب بالاسم ده في كشوفاتك</div>';
@@ -535,8 +552,7 @@
         // فالفلترة الصارمة كانت بتخفي طلاب القسم نفسه وتطلّع طلاب قسم
         // تاني سنة أولى. الحل: طلاب نفس القسم دايمًا الأول، وجواهم
         // الأقرب للكلية/السنة/الترم المختارين، ومكان كل طالب مكتوب جنبه.
-        const cohortOf = (v) => { const n = +v || DEFAULT_COHORT;
-          return n < 100 ? academicYearStart() - n + 1 : n; };
+        const cohortOf = cohortOfValue;
         // الطلاب اتستوردوا وهم سنة أولى، فسنتهم المتخزنة (cohort) أكبر
         // بسنة من فلتر سنة تانية لنفس الدفعة. عشان كده اختلاف السنة ما
         // يخفيش طالب نفس القسم أبدًا: نفس القسم كله داخل البحث، والسنة
@@ -554,10 +570,15 @@
           if (normTerm(x.term) === term) n += 3;
           return n; };
         const seen = new Set();
-        unbindStudents = students
-          .filter(sameDept)
+        const deptStudents = students.filter(sameDept);
+        // فلتر السنة بيطابق cohort المختار واللي بعده بسنة (المتخزن وقت
+        // الاستيراد): ثانية = 2025 أو 2026، و2026 بتتعرض ثانية فوق.
+        const yearStudents = deptStudents.filter((x) =>
+          cohortMatchesFilter(x.cohort, scope.cohort));
+        unbindStudents = (yearStudents.length ? yearStudents : deptStudents)
           .sort((a, b) => score(b) - score(a) || String(a.name || "").localeCompare(String(b.name || ""), "ar"))
-          .filter((x) => x.uid && !seen.has(x.uid) && seen.add(x.uid));
+          .filter((x) => x.uid && !seen.has(x.uid) && seen.add(x.uid))
+          .map((x) => ({ ...x, cohort: displayCohort(x.cohort, scope.cohort) }));
       }
       function renderStudentSelectors() {
         const list = subjectStudents().slice().sort((a,b) =>
