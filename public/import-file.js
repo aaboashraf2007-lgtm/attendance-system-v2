@@ -14,7 +14,10 @@
   };
 
   function normalizeDigits(s) {
-    return String(s == null ? "" : s)
+    /* NFKC بيحوّل حروف العرض العربية (ﺃﺣﻤﺪ) اللي بتطلع من طبقة نص
+       ملفات PDF المولّدة لحروف عادية (أحمد)، وإلا فحص الاسم بيرفضها
+       والملف يطلع «مفيهوش طلاب» رغم إن الأسماء والأرقام موجودة. */
+    return String(s == null ? "" : s).normalize("NFKC")
       .replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
       .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x6f0); })
       .replace(/[‎‏‪-‮⁦-⁩﻿]/g, "");
