@@ -199,7 +199,7 @@
         <p class="sub" id="liveTitle"></p>
         <div class="msg err" id="liveWarn"></div>
         <div id="qrcode"></div>
-        <div class="timer-box">كود QR بيتغيّر كل 20 ثانية — فاضل <span id="timer">20</span> ثانية</div>
+        <div class="timer-box">كود QR بيتغيّر كل 30 ثانية — فاضل <span id="timer">30</span> ثانية</div>
         </section>
         <section class="prof-section" aria-labelledby="liveUnbindTitle">
           <div class="prof-section-head"><span class="prof-step">!</span><div><h3 id="liveUnbindTitle">فك ربط موبايل طالب</h3><p>لو طالب واقف معاه مشكلة الربط، اكتب اسمه وهيظهر (رقمه الجامعي) وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p></div></div>
@@ -275,7 +275,7 @@
     <script src="firebase-config.js?v=20261224k"></script>
     <script src="structure.js?v=20261229c"></script>
     <script src="import-file.js?v=20261229a"></script>
-    <script src="common.js?v=20261229nav"></script>
+    <script src="common.js?v=20261229audit"></script>
     <script src="monitor.js?v=20261224k"></script>
     <script>
       let students = [], session = null, sessionId = null, attendance = {};
@@ -576,7 +576,7 @@
           add.slice(i, i + 400).forEach((x) => b.set(db.collection("courseStudents").doc(x.docId), {
             ownerUid: x.ownerUid, subject: x.subject, subjectKey: x.subjectKey,
             courseKey: x.courseKey, studentId: x.studentId, name: x.name,
-            group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort }));
+            group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort, term: x.term }));
           await b.commit();
         }
         if (add.length) await loadRoster();
@@ -653,7 +653,7 @@
           const courseKey = courseKeyOf(subject, scope);
           const newDocId = courseDocId(meUid, courseKey, uid);
           const entry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
-            courseKey, studentId: uid, name, ...scope };
+            courseKey, studentId: uid, name, ...scope, term: normTerm(st.term) };
           if (changedId) {
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
@@ -1212,7 +1212,17 @@
         data.push([]);
         data.push(en ? ["Subject", sess.subject, "Lecture", sess.lecture, "Date", sess.date]
                      : ["المادة", sess.subject, "المحاضرة", sess.lecture, "التاريخ", sess.date]);
-        csvDownload(`حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}.csv`, data);
+        (async () => {
+          if (!window.XLSX) await new Promise((resolve, reject) => {
+            const sc = document.createElement("script");
+            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+            sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
+          });
+          const ws = XLSX.utils.aoa_to_sheet(data);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, en ? "Attendance" : "الحضور");
+          XLSX.writeFile(wb, `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}.xlsx`);
+        })();
       }
       const printCurrent = () => printReport(session, attendance);
 
@@ -1259,9 +1269,6 @@
           .filter((x) => x.status === "closed" && normTerm(x.term) === term);
         let sessions = allSessions.filter((x) =>
           (x.courseKey || courseKeyOf(x.subject, x)) === courseKey);
-        if (!sessions.length) // نفس المادة والسنة، أي جروب
-          sessions = allSessions.filter((x) => inAggScope(x) &&
-            (x.subjectKey || subjectKeyOf(x.subject)) === subjectKeyOf(subject));
         sessions = sessions
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
@@ -1269,12 +1276,7 @@
         // الكشف: نفس المادة والجروب، ولو فاضي نفس المادة أي جروب، ولو
         // فاضي طلاب نفس الكلية/القسم/السنة من أي مادة (نفس الطلاب).
         // المجمع بيطلع دايمًا حتى لو المحاضرات صفر.
-        let roster0 = students.filter((x) => x.courseKey === courseKey);
-        if (!roster0.length)
-          roster0 = students.filter((x) => inAggScope(x) &&
-            (x.subjectKey || subjectKeyOf(x.subject)) === subjectKeyOf(subject));
-        if (!roster0.length)
-          roster0 = students.filter((x) => inAggScope(x));
+        const roster0 = students.filter((x) => x.courseKey === courseKey);
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -1394,7 +1396,7 @@
           const s = d.data();
           const div = document.createElement("div");
           div.className = "past";
-          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}${escHtml(termLabel(s.term))} - ${escHtml(scopeLabel(s))} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button type="button" class="pdf">PDF</button> <button type="button" class="csv">CSV</button>${s.status === "open" ? ' <button type="button" class="resume">استكمال</button>' : ""} <button type="button" class="recs" title="سجلات الحضور">السجلات</button> <button type="button" class="del" title="حذف المحاضرة">حذف</button></span>`;
+          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}${escHtml(termLabel(s.term))} - ${escHtml(scopeLabel(s))} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button type="button" class="pdf">PDF</button> <button type="button" class="csv">Excel</button>${s.status === "open" ? ' <button type="button" class="resume">استكمال</button>' : ""} <button type="button" class="recs" title="سجلات الحضور">السجلات</button> <button type="button" class="del" title="حذف المحاضرة">حذف</button></span>`;
           const fetchAtt = async () => {
             const a = {};
             (await db.collection("sessions").doc(d.id).collection("attendance").get()).forEach((x) => (a[x.id] = x.data()));
@@ -1411,7 +1413,7 @@
           };
           div.querySelector(".csv").onclick = async () => {
             try { csvReport(s, await fetchAtt()); }
-            catch (e) { msg("pastMsg", "ملف CSV ما اتجهزش (النت؟). جرب تاني.", "err"); }
+            catch (e) { msg("pastMsg", "ملف Excel ما اتجهزش (النت؟). جرب تاني.", "err"); }
           };
           const r = div.querySelector(".resume");
           if (r) r.onclick = () => openLive(d.id, s);
