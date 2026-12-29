@@ -31,7 +31,12 @@
           <div><label for="sessCohort">السنة</label><select id="sessCohort"></select></div>
           <div><label for="sessTerm">الترم</label><select id="sessTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
         </div>
-        <label for="subject">المادة الحالية</label><input id="subject" list="subjectList" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" /><datalist id="subjectList"></datalist>
+        <label for="subject">المادة الحالية</label>
+        <div style="position:relative;display:flex;gap:6px">
+          <input id="subject" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" style="flex:1" />
+          <button type="button" id="subjectToggle" class="btn btn-gray" style="margin:0;padding:0 18px" aria-label="عرض المواد">▼</button>
+          <div id="subjectMenu" class="list hidden" style="position:absolute;top:100%;right:0;left:0;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.18)"></div>
+        </div>
         <p class="sub" style="margin-top:-6px">اختار الكلية والقسم والسنة والترم، وبعدين اختار المادة من القائمة (مواد الترم ده بس) أو اكتبها وعدّلها بإيدك. كل اللي تحت خاص بالمادة دي وطلابها بس.</p>
 
         <div class="row">
@@ -134,7 +139,7 @@
 
         <section class="prof-section" aria-labelledby="unbindTitle">
           <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
-        <p class="sub">اختار الكلية والقسم والسنة والترم والجروب الأول، وبعدين اكتب أي جزء من اسم الطالب. البحث جوه الاختيارات دي بس.</p>
+        <p class="sub">اختار الكلية والقسم والسنة والترم الأول، وبعدين اكتب أي جزء من اسم الطالب. الجروب اختياري: البحث في كل الجروبات، وجروب الطالب الحقيقي بيظهر جنب اسمه.</p>
         <div class="row scope-row">
           <div><label for="unbindFaculty">الكلية</label><select id="unbindFaculty"></select></div>
           <div><label for="unbindDepartment">القسم</label><select id="unbindDepartment"></select></div>
@@ -143,7 +148,7 @@
         </div>
         <div class="row">
           <div><label for="unbindGroup">الجروب</label>
-            <select id="unbindGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
+            <select id="unbindGroup"><option value="" selected>كل الجروبات</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
           </div>
         </div>
         <label for="unbindInput">الطالب</label>
@@ -317,14 +322,42 @@
         try { localStorage.setItem("att_subject", currentSubject()); } catch (e) {}
         renderStudentSelectors();
       });
+      let subjectOptions = [];
+      const renderSubjectMenu = () => {
+        // القائمة بتظهر كل المواد دايمًا، حتى لو خانة المادة مليانة،
+        // عشان تغيير المادة ما يحتاجش مسح النص الأول.
+        $("subjectMenu").innerHTML = subjectOptions.length
+          ? subjectOptions.map((x) => `<div class="item" data-subject="${escHtml(x)}" style="cursor:pointer"><span data-no-i18n>${escHtml(x)}</span></div>`).join("")
+          : `<div class="past">مفيش مواد مسجلة للاختيارات دي، اكتب اسم المادة بإيدك</div>`;
+        $("subjectMenu").querySelectorAll("[data-subject]").forEach((el) => {
+          el.onclick = () => {
+            $("subject").value = el.dataset.subject;
+            $("subjectMenu").classList.add("hidden");
+            $("subject").dispatchEvent(new Event("input", { bubbles: true }));
+          };
+        });
+      };
+      $("subjectToggle").addEventListener("click", () => {
+        refreshSubjectList(); renderSubjectMenu();
+        $("subjectMenu").classList.toggle("hidden");
+      });
+      document.addEventListener("click", (e) => {
+        if (!$("subjectMenu").contains(e.target) && e.target !== $("subjectToggle"))
+          $("subjectMenu").classList.add("hidden");
+      });
       const refreshSubjectList = () => {
         const scope = readScope("sessFaculty","sessDepartment","sessCohort"), term = currentTerm();
         const inScope = (x) => { const y = normScope(x);
           return y.faculty === scope.faculty && y.department === scope.department &&
             y.cohort === scope.cohort && normTerm(x.term) === term; };
-        fillSubjectOptions($("subjectList"), scope,
-          [...students.filter(inScope).map((x) => x.subject),
-           ...mySessions.filter(inScope).map((x) => x.subject)], term);
+        const seen = new Set(); subjectOptions = [];
+        [...subjectsForScope(scope, term),
+         ...students.filter(inScope).map((x) => x.subject),
+         ...mySessions.filter(inScope).map((x) => x.subject)].forEach((x) => {
+          const name = normSubject(x), key = name.toLowerCase();
+          if (name && !isLegacySubject(name) && !seen.has(key)) { seen.add(key); subjectOptions.push(name); }
+        });
+        renderSubjectMenu();
       };
       ["sessFaculty","sessDepartment","sessCohort"].forEach((id) =>
         $(id).addEventListener("change", refreshSubjectList));
@@ -352,7 +385,7 @@
       syncAggregate();
       const syncUnbind = () => {
         setScope("unbindFaculty","unbindDepartment","unbindCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
-        $("unbindGroup").value = $("group").value;
+        $("unbindGroup").value = "";
         $("unbindTerm").value = currentTerm();
       };
       ["sessFaculty","sessDepartment","sessCohort","group","sessTerm"].forEach((id) =>
@@ -470,7 +503,7 @@
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         refreshSubjectList();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((x) => x.group).filter(Boolean)])].sort();
-        ["group","addGroup","editGroup","aggGroup","unbindGroup"].forEach((id) => {
+        ["group","addGroup","editGroup","aggGroup"].forEach((id) => {
           const el = $(id), cur = el.value;
           el.innerHTML = groups.map((g) => `<option data-no-i18n value="${escHtml(g)}">${escHtml(g)}</option>`).join("");
           el.value = groups.includes(cur) ? cur : mainGroup();
@@ -719,12 +752,16 @@
         .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().toLowerCase();
       function unbindPool() {
         const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
-        const term = normTerm($("unbindTerm").value), group = $("unbindGroup").value;
+        const term = normTerm($("unbindTerm").value);
         const seen = new Set();
+        // الجروب مش شرط في البحث: الطالب ممكن يكون متسجل في جروب غير
+        // المختار في الجلسة، فالبحث جوه كلية/قسم/سنة/ترم بس، والجروب
+        // الحقيقي بيظهر جنب الاسم في الاقتراحات.
         return students.filter((x) => {
           const y = normScope(x);
-          return y.faculty === scope.faculty && y.department === scope.department &&
-            y.cohort === scope.cohort && normTerm(x.term) === term && y.group === group &&
+          return y.faculty.trim() === scope.faculty.trim() &&
+            y.department.trim() === scope.department.trim() &&
+            y.cohort === scope.cohort && normTerm(x.term) === term &&
             !seen.has(x.uid) && seen.add(x.uid);
         });
       }
@@ -1215,15 +1252,29 @@
         const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
         const courseKey = courseKeyOf(subject, scope);
         const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
-        const sessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-          .filter((x) => x.status === "closed" && normTerm(x.term) === term &&
-            (x.courseKey || courseKeyOf(x.subject, x)) === courseKey)
+        const inAggScope = (x) => { const y = normScope(x);
+          return y.faculty.trim() === scope.faculty.trim() &&
+            y.department.trim() === scope.department.trim() && y.cohort === scope.cohort; };
+        const allSessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .filter((x) => x.status === "closed" && normTerm(x.term) === term);
+        let sessions = allSessions.filter((x) =>
+          (x.courseKey || courseKeyOf(x.subject, x)) === courseKey);
+        if (!sessions.length) // نفس المادة والسنة، أي جروب
+          sessions = allSessions.filter((x) => inAggScope(x) &&
+            (x.subjectKey || subjectKeyOf(x.subject)) === subjectKeyOf(subject));
+        sessions = sessions
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
             (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
-        const roster0 = students.filter((x) => x.courseKey === courseKey);
-        if (!sessions.length && !roster0.length)
-          throw `مفيش طلاب ولا محاضرات منتهية لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}.`;
+        // الكشف: نفس المادة والجروب، ولو فاضي نفس المادة أي جروب، ولو
+        // فاضي طلاب نفس الكلية/القسم/السنة من أي مادة (نفس الطلاب).
+        // المجمع بيطلع دايمًا حتى لو المحاضرات صفر.
+        let roster0 = students.filter((x) => x.courseKey === courseKey);
+        if (!roster0.length)
+          roster0 = students.filter((x) => inAggScope(x) &&
+            (x.subjectKey || subjectKeyOf(x.subject)) === subjectKeyOf(subject));
+        if (!roster0.length)
+          roster0 = students.filter((x) => inAggScope(x));
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -1243,13 +1294,15 @@
           .map((st, i) => {
             const slots = Math.max(12, sessions.length);
             const per = Array.from({ length: slots }, (_, j) =>
-              j < sessions.length ? effStatus(atts[j][st.uid], tsMs(sessions[j].createdAt)) : null);
+              sessions.length === 0 ? "absent"
+              : j < sessions.length ? effStatus(atts[j][st.uid], tsMs(sessions[j].createdAt)) : null);
             const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
             per.forEach((x) => { if (x) cnt[x]++; });
             const attended = cnt.present + cnt.late + cnt.excused;
-            const pct = sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0;
+            const total = sessions.length || 12;
+            const pct = Math.round(1000 * attended / total) / 10;
             return { i: i + 1, uid: st.uid, name: st.name, per, ...cnt, attended,
-              total: sessions.length, pct };
+              total, pct };
           });
         return { subject, scope, term, sessions, slots: Math.max(12, sessions.length), rows };
       }
