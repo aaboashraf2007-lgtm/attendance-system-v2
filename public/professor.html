@@ -1165,14 +1165,17 @@
         const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
         const courseKey = courseKeyOf(subject, scope);
         const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
+        // المجمع بيجمع كل محاضرات المادة والجروب والترم (منتهية أو لسه مفتوحة)،
+        // مش محاضرة واحدة ومش مربوط باختيارات الكلية/القسم/السنة لو اختلفت عن المادة الحالية
         const sessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-          .filter((x) => x.status === "closed" && normTerm(x.term) === term &&
-            (x.courseKey || courseKeyOf(x.subject, x)) === courseKey)
+          .filter((x) => normTerm(x.term) === term &&
+            (x.subjectKey || subjectKeyOf(x.subject || "")) === subjectKeyOf(subject) &&
+            String(x.group || "").trim().toUpperCase() === String(scope.group || "").trim().toUpperCase())
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
             (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
         if (!sessions.length)
-          throw `مفيش محاضرات منتهية لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}. التقرير المجمع بيتحسب من المحاضرات اللي خلصت.`;
+          throw `مفيش محاضرات لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}. التقرير المجمع بيتحسب من المحاضرات اللي خلصت.`;
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -1183,7 +1186,10 @@
           }));
           atts.push(...part);
         }
-        const roster = students.filter((x) => x.courseKey === courseKey);
+        let roster = students.filter((x) => x.courseKey === courseKey);
+        if (!roster.length) roster = students.filter((x) =>
+          (x.subjectKey || subjectKeyOf(x.subject || "")) === subjectKeyOf(subject) &&
+          String(x.group || "").trim().toUpperCase() === String(scope.group || "").trim().toUpperCase());
         const byUid = new Map(roster.map((x) => [x.uid, x]));
         atts.forEach((att) => Object.keys(att).forEach((id) => {
           if (!byUid.has(id)) byUid.set(id, { uid: id, name: `طالب رقم ${id}`, group: scope.group });
