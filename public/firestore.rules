@@ -30,7 +30,7 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/courseStudents/$(ownerUid + '_' + courseKey + '_' + id)).data;
     }
     function validCourseStudent(id) {
-      return request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','name','group','faculty','department','cohort'])
+      return request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','name','group','faculty','department','cohort','term'])
         && request.resource.data.ownerUid is string && request.resource.data.ownerUid.size() >= 1
         && request.resource.data.subject is string && request.resource.data.subject.size() >= 2
         && request.resource.data.subject.size() <= 120
@@ -46,7 +46,8 @@ service cloud.firestore {
         && request.resource.data.faculty is string && request.resource.data.faculty.size() <= 100
         && request.resource.data.department is string && request.resource.data.department.size() <= 100
         && request.resource.data.cohort is int
-        && request.resource.data.cohort >= 2020 && request.resource.data.cohort <= 2040;
+        && request.resource.data.cohort >= 2020 && request.resource.data.cohort <= 2040
+        && request.resource.data.get('term', '1') in ['1', '2'];
     }
 
     // الأدمن: الأدمن الحالي يضيف أدمن تاني بالإيميل من صفحة admin.html

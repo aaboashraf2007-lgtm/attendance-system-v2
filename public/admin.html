@@ -937,7 +937,7 @@
             add.push({ docId: courseDocId(ownerUid, courseKey, uid), ownerUid: ownerUid,
               subject: subject, subjectKey: subjectKey, courseKey: courseKey,
               studentId: uid, name: name.slice(0, 80), group: group,
-              faculty: scope.faculty, department: scope.department, cohort: scope.cohort, term: "1" });
+              faculty: scope.faculty, department: scope.department, cohort: scope.cohort });
           });
           for (var i = 0; i < add.length; i += 400) {
             var b = db.batch();
@@ -957,7 +957,7 @@
           loadHealth();
         } catch (e) {
           $("importRosterBtn").disabled = false;
-          rosterMsg("الاستيراد ماحصلش (النت؟). جرب تاني.", "err");
+          rosterMsg("الاستيراد ماحصلش (" + ((e && e.code) || "النت؟") + "). جرب تاني.", "err");
         } finally { busy = false; }
       }
 

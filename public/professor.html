@@ -576,7 +576,7 @@
           add.slice(i, i + 400).forEach((x) => b.set(db.collection("courseStudents").doc(x.docId), {
             ownerUid: x.ownerUid, subject: x.subject, subjectKey: x.subjectKey,
             courseKey: x.courseKey, studentId: x.studentId, name: x.name,
-            group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort, term: x.term }));
+            group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort }));
           await b.commit();
         }
         if (add.length) await loadRoster();
@@ -653,7 +653,7 @@
           const courseKey = courseKeyOf(subject, scope);
           const newDocId = courseDocId(meUid, courseKey, uid);
           const entry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
-            courseKey, studentId: uid, name, ...scope, term: normTerm(st.term) };
+            courseKey, studentId: uid, name, ...scope };
           if (changedId) {
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
