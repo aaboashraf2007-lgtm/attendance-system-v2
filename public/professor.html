@@ -485,13 +485,24 @@
         const words = q.split(" ").filter(Boolean);
         const match = (x) => { const n = normAr(x.name);
           return words.every(w => n.includes(w)) || String(x.uid).includes(q); };
-        let hits = list.filter(match).slice(0,8), outside = false;
+        // اللي اسمه بيبدأ باللي اتكتب يظهر الأول: كتابة "محمد" كانت بتطلّع
+        // "أحمد محمد..." قبل "محمد أشرف" نفسه، والقطع عند 8 كان بيخفيه.
+        // الترتيب الأصلي للقائمة (نفس القسم والسنة الأقرب) بيتحفظ جوه كل درجة.
+        const rank = (x) => { const n = normAr(x.name);
+          if (n.startsWith(q)) return 0;
+          if (n.split(" ").some(w => w.startsWith(words[0]))) return 1;
+          return 2; };
+        const pick = (arr) => arr.filter(match)
+          .map((x, i) => [rank(x), i, x])
+          .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+          .slice(0, 12).map((t) => t[2]);
+        let hits = pick(list), outside = false;
         // الطالب ممكن يكون في كشف مادة تانية بسنة/ترم/قسم مختلف عن
         // الفلاتر المختارة (أو بياناته القديمة مختلفة)، فبدل "مش موجود"
         // بنوريه من باقي كشوفات الدكتور مع مكانه مكتوب جنبه.
         if (!hits.length && fallback) {
           const inList = new Set(list.map(x => x.uid));
-          hits = fallback.filter(x => !inList.has(x.uid) && match(x)).slice(0,8);
+          hits = pick(fallback.filter(x => !inList.has(x.uid)));
           outside = hits.length > 0;
         }
         const item = (x) =>
@@ -526,16 +537,25 @@
         // الأقرب للكلية/السنة/الترم المختارين، ومكان كل طالب مكتوب جنبه.
         const cohortOf = (v) => { const n = +v || DEFAULT_COHORT;
           return n < 100 ? academicYearStart() - n + 1 : n; };
+        // الطلاب اتستوردوا وهم سنة أولى، فسنتهم المتخزنة (cohort) أكبر
+        // بسنة من فلتر سنة تانية لنفس الدفعة. عشان كده اختلاف السنة ما
+        // يخفيش طالب نفس القسم أبدًا: نفس القسم كله داخل البحث، والسنة
+        // المختارة أو اللي بعدها بسنة (المتخزنة وقت الاستيراد) الأول،
+        // وسنة كل طالب المتخزنة باينة جنب اسمه في الاقتراحات.
+        // مقارنة القسم/الكلية بعد تطبيع عربي، عشان مسافة زيادة أو ة/ه
+        // في الاستيراد ما تطلّعش القسم كله برا البحث.
+        const sameDept = (x) => normAr(normScope(x).department) === normAr(scope.department);
         const score = (x) => { const y = normScope(x); let n = 0;
-          if (y.department.trim() === scope.department.trim()) n += 100;
-          if (y.faculty.trim() === scope.faculty.trim()) n += 10;
-          if (cohortOf(y.cohort) === cohortOf(scope.cohort)) n += 20;
-          else if (Math.abs(cohortOf(y.cohort) - cohortOf(scope.cohort)) === 1) n += 5;
+          if (sameDept(x)) n += 100;
+          if (normAr(y.faculty) === normAr(scope.faculty)) n += 10;
+          const c = cohortOf(y.cohort), sel = cohortOf(scope.cohort);
+          if (c === sel || c === sel + 1) n += 20;
+          else if (Math.abs(c - sel) === 1) n += 5;
           if (normTerm(x.term) === term) n += 3;
           return n; };
         const seen = new Set();
         unbindStudents = students
-          .filter((x) => normScope(x).department.trim() === scope.department.trim())
+          .filter(sameDept)
           .sort((a, b) => score(b) - score(a) || String(a.name || "").localeCompare(String(b.name || ""), "ar"))
           .filter((x) => x.uid && !seen.has(x.uid) && seen.add(x.uid));
       }
