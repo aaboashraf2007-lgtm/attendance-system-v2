@@ -153,7 +153,7 @@
           <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>محاضراتك انت بس في المادة الحالية وكل موادك، وتقاريرها وسجلاتها.</p></div></div>
         <div class="inner-box" id="aggregateSection">
           <h4 style="margin:4px 0 8px">التقرير المجمع لكل المحاضرات (لآخر السنة)</h4>
-          <p class="sub">بيجمع المحاضرات المنتهية للمادة الحالية في الترم المختار في جدول واحد: حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
+          <p class="sub">بيجمع محاضرات الترم الـ12 للمادة الحالية في جدول واحد: حالة كل طالب في كل محاضرة (م1 لحد م12)، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه. المحاضرة اللي لسه ما اتعملتش بتظهر فاضية (—).</p>
           <div class="row scope-row">
             <div><label for="aggFaculty">الكلية</label><select id="aggFaculty"></select></div>
             <div><label for="aggDepartment">القسم</label><select id="aggDepartment"></select></div>
@@ -1208,12 +1208,15 @@
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
             (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
-        if (!sessions.length)
-          throw `مفيش محاضرات لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}. التقرير المجمع بيتحسب من المحاضرات اللي خلصت.`;
+        const doneCount = sessions.length;
+        // دايمًا 12 عمود محاضرة للترم، حتى لو لسه مفيش محاضرات اتعملت
+        while (sessions.length < 12)
+          sessions.push({ lecture: sessions.length + 1, date: "", empty: true });
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
             const att = {};
+            if (sess.empty) return att;
             (await db.collection("sessions").doc(sess.id).collection("attendance").get())
               .forEach((x) => (att[x.id] = x.data()));
             return att;
@@ -1231,15 +1234,15 @@
         const rows = [...byUid.values()]
           .sort((a,b) => a.name.localeCompare(b.name, "ar"))
           .map((st, i) => {
-            const per = sessions.map((sess, j) => effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
+            const per = sessions.map((sess, j) => sess.empty ? "empty" : effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
             const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
-            per.forEach((x) => cnt[x]++);
+            per.forEach((x) => { if (cnt[x] !== undefined) cnt[x]++; });
             const attended = cnt.present + cnt.late + cnt.excused;
-            const pct = sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0;
+            const pct = doneCount ? Math.round(1000 * attended / doneCount) / 10 : 0;
             return { i: i + 1, uid: st.uid, name: st.name, per, ...cnt, attended,
-              total: sessions.length, pct };
+              total: doneCount, pct };
           });
-        return { subject, scope, term, sessions, rows };
+        return { subject, scope, term, sessions, rows, doneCount };
       }
       async function printAggregate() {
         const btn = $("aggPdfBtn");
@@ -1248,13 +1251,13 @@
         const printTab = openPrintTab();
         try {
           const en = attLang() === "en";
-          const { subject, scope, term, sessions, rows } = await fetchAggregate();
-          const mark = { present: "✓", late: "◐", excused: "ع", absent: "✗" };
+          const { subject, scope, term, sessions, rows, doneCount } = await fetchAggregate();
+          const mark = { present: "✓", late: "◐", excused: "ع", absent: "✗", empty: "—" };
           const head = sessions.map((x) =>
-            `<th>${en ? "L" : "م"}${escHtml(x.lecture ?? "")}<br><small>${escHtml(x.date || "")}</small></th>`).join("");
+            `<th>${en ? "L" : "م"}${escHtml(x.lecture ?? "")}<br><small>${escHtml(x.date || (en ? "not yet" : "لسه"))}</small></th>`).join("");
           const trs = rows.map((r) => `<tr${r.pct < MIN_PCT ? ' class="absent"' : ""}>
             <td>${r.i}</td><td data-no-i18n>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td>
-            ${r.per.map((x) => `<td style="text-align:center" title="${en ? STATUS_EN[x] : STATUS_AR[x]}">${mark[x]}</td>`).join("")}
+            ${r.per.map((x) => `<td style="text-align:center" title="${x === "empty" ? (en ? "Not held yet" : "لسه ما اتعملتش") : (en ? STATUS_EN[x] : STATUS_AR[x])}">${mark[x]}</td>`).join("")}
             <td>${r.present}</td><td>${r.late}</td><td>${r.excused}</td><td>${r.absent}</td>
             <td><b>${r.attended}/${r.total}</b></td><td><b>${r.pct}%</b></td></tr>`).join("");
           printInNewTab(`
@@ -1262,14 +1265,14 @@
           <div class="meta"><span>${escHtml(scope.faculty)}</span><span>${escHtml(scope.department)}</span>
             <span>${escHtml(yearLabel(scope.cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(scope.group)}</span>
             <span>${escHtml(termLabel(term, en))}</span>
-            <span>${en ? "Lectures" : "عدد المحاضرات"}: ${sessions.length}</span>
+            <span>${en ? "Lectures held" : "محاضرات اتعملت"}: ${doneCount} ${en ? "of" : "من"} 12</span>
 </div>
           <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th>${head}
             <th>${en ? "Present" : "حاضر"}</th><th>${en ? "Late" : "متأخر"}</th><th>${en ? "Excused" : "بعذر"}</th><th>${en ? "Absent" : "غائب"}</th>
             <th>${en ? "Attended" : "حضر"}</th><th>${en ? "Rate" : "النسبة"}</th></tr></thead>
             <tbody>${trs}</tbody></table>
           <div class="total">${en ? "✓ present · ◐ late · ع excused · ✗ absent. Late and excused count as attended in the rate."
-            : "✓ حاضر · ◐ متأخر · ع بعذر · ✗ غائب. المتأخر وبعذر محسوبين حضور في النسبة."}</div>`,
+            : "✓ حاضر · ◐ متأخر · ع بعذر · ✗ غائب · — لسه ما اتعملتش. النسبة من المحاضرات اللي اتعملت، والمتأخر وبعذر محسوبين حضور."}</div>`,
             `حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}`, printTab, true);
           msg("aggMsg", "التقرير المجمع اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
         } catch (e) {
@@ -1283,22 +1286,22 @@
         btn.disabled = true; $("aggPdfBtn").disabled = true;
         try {
           const en = attLang() === "en";
-          const { subject, scope, term, sessions, rows } = await fetchAggregate();
+          const { subject, scope, term, sessions, rows, doneCount } = await fetchAggregate();
           const data = [[
             ...(en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Term", "Group"]
                    : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الترم", "الجروب"]),
-            ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""} (${x.date || ""})`),
+            ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""}${x.date ? ` (${x.date})` : ""}`),
             ...(en ? ["Present", "Late", "Excused", "Absent", "Attended", "Total lectures", "Rate %"]
                    : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"]),
           ]];
           rows.forEach((r) => data.push([
             r.i, r.uid, r.name, scope.faculty, scope.department, yearLabel(scope.cohort, en), termLabel(term, en), scope.group,
-            ...r.per.map((x) => en ? STATUS_EN[x] : STATUS_AR[x]),
+            ...r.per.map((x) => x === "empty" ? "—" : (en ? STATUS_EN[x] : STATUS_AR[x])),
             r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct,
           ]));
           data.push([]);
-          data.push(en ? ["Subject", subject, "Note", "Late and excused count as attended in the rate"]
-                       : ["المادة", subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة"]);
+          data.push(en ? ["Subject", subject, "Lectures held", `${doneCount} of 12`, "Note", "— = not held yet; late and excused count as attended"]
+                       : ["المادة", subject, "محاضرات اتعملت", `${doneCount} من 12`, "ملحوظة", "— = لسه ما اتعملتش، والمتأخر وبعذر محسوبين حضور"]);
           csvDownload(`حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}.csv`, data);
           msg("aggMsg", "ملف Excel المجمع اتنزّل ✅", "ok");
         } catch (e) {
