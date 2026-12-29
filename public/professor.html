@@ -136,6 +136,13 @@
 
         <section class="prof-section" aria-labelledby="unbindTitle">
           <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
+        <p class="sub">اختار الكلية والقسم والسنة والترم الأول عشان البحث ما يتلخبطش بين الطلاب.</p>
+        <div class="row scope-row">
+          <div><label for="unbindFaculty">الكلية</label><select id="unbindFaculty"></select></div>
+          <div><label for="unbindDepartment">القسم</label><select id="unbindDepartment"></select></div>
+          <div><label for="unbindCohort">السنة</label><select id="unbindCohort"></select></div>
+          <div><label for="unbindTerm">الترم</label><select id="unbindTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
+        </div>
         <label for="unbindInput">الطالب</label>
         <div class="ac-wrap"><input id="unbindInput" placeholder="اكتب أول اسم الطالب وهيظهر جنبه" autocomplete="off" /><div id="unbindSuggest" class="ac-list hidden"></div></div>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
@@ -274,7 +281,7 @@
         throw new Error("attendance common.js not ready");
       }
       const tabId = randToken(8);
-      ["sess","add","import","edit","agg"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
+      ["sess","add","import","edit","agg","unbind"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
       // اختيار السنة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
       // أو ضغط اللوجو، بدل ما يرجع للسنة الافتراضية كل مرة. قسم التعديل بس
       // بيتبع الطالب المختار، فمش بيتحفظ.
@@ -338,6 +345,18 @@
       ["sessFaculty","sessDepartment","sessCohort","group"].forEach((id) =>
         $(id).addEventListener("change", syncAggregate));
       syncAggregate();
+      const syncUnbind = () => {
+        setScope("unbindFaculty","unbindDepartment","unbindCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
+        $("unbindTerm").value = currentTerm();
+        if (typeof refreshUnbindStudents === "function") refreshUnbindStudents();
+      };
+      ["sessFaculty","sessDepartment","sessCohort"].forEach((id) =>
+        $(id).addEventListener("change", syncUnbind));
+      $("sessTerm").addEventListener("change", syncUnbind);
+      ["unbindFaculty","unbindDepartment","unbindCohort","unbindTerm"].forEach((id) =>
+        $(id).addEventListener("change", () => { $("unbindInput").value=""; refreshUnbindStudents(); }));
+      setScope("unbindFaculty","unbindDepartment","unbindCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
+      $("unbindTerm").value = currentTerm();
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
@@ -468,7 +487,7 @@
           return words.every(w => n.includes(w)) || String(x.uid).includes(q); }).slice(0,8);
         box.innerHTML = hits.length ? hits.map(x =>
           `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)}</span><b data-no-i18n>${escHtml(x.uid)}</b></button>`).join("")
-          : '<div class="ac-empty">مفيش طالب بالاسم ده</div>';
+          : '<div class="ac-empty">مفيش طالب بالاسم ده في الاختيارات دي</div>';
         box.classList.remove("hidden");
         box.querySelectorAll(".ac-item").forEach(btn => btn.addEventListener("mousedown", (e) => {
           e.preventDefault();
@@ -484,6 +503,17 @@
           el.addEventListener("blur", () => setTimeout(()=>$(b).classList.add("hidden"),150));
         });
       });
+      function refreshUnbindStudents() {
+        const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
+        const term = normTerm($("unbindTerm").value);
+        const seen = new Set();
+        unbindStudents = students.filter((x) => {
+          const y = normScope(x);
+          return y.faculty === scope.faculty && y.department === scope.department &&
+            y.cohort === scope.cohort && normTerm(x.term) === term &&
+            !seen.has(x.uid) && seen.add(x.uid);
+        });
+      }
       function renderStudentSelectors() {
         const list = subjectStudents().slice().sort((a,b) =>
           scopeLabel(a).localeCompare(scopeLabel(b),"ar") || a.name.localeCompare(b.name,"ar"));
@@ -491,10 +521,10 @@
         $("editStudentList").innerHTML = [...editLabels.keys()]
           .map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
         if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
-        // فك الربط بيدوّر في كل طلاب الدكتور في كل المواد، مش المادة الحالية بس
-        // (لو المادة الحالية اتغيرت، الطالب لسه يظهر باسمه)
+        // فك الربط بيدوّر حسب الكلية/القسم/السنة/الترم المختارين فوق،
+        // في كل مواد الدكتور، عشان الأسماء المتشابهة ما تتلخبطش.
         const seen = new Set(), uniq = students.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
-        unbindStudents = uniq;
+        refreshUnbindStudents();
         const liveList = session ? groupStudents() : uniq;
         liveUnbindStudents = liveList.length ? liveList : uniq;
         fillStudentForm();
