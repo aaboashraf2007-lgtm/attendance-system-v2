@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
-    <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}.ac-wrap{position:relative}.ac-list{position:absolute;top:calc(100% + 4px);right:0;left:0;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.18);z-index:50;overflow:hidden;max-height:280px;overflow-y:auto}.ac-list.hidden{display:none}.ac-item{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;background:#fff;border:0;border-bottom:1px solid #eef2f7;cursor:pointer;font:inherit;text-align:right}.ac-item:hover{background:#eef6ff}.ac-item b{color:#0b5fa5;white-space:nowrap}.ac-empty{padding:12px 14px;color:#64748b}</style>
+    <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
     <link rel="stylesheet" href="style.css?v=20261224k" />
   </head>
   <body>
@@ -136,15 +136,8 @@
 
         <section class="prof-section" aria-labelledby="unbindTitle">
           <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
-        <p class="sub">اختار الكلية والقسم والسنة والترم الأول عشان البحث ما يتلخبطش بين الطلاب.</p>
-        <div class="row scope-row">
-          <div><label for="unbindFaculty">الكلية</label><select id="unbindFaculty"></select></div>
-          <div><label for="unbindDepartment">القسم</label><select id="unbindDepartment"></select></div>
-          <div><label for="unbindCohort">السنة</label><select id="unbindCohort"></select></div>
-          <div><label for="unbindTerm">الترم</label><select id="unbindTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
-        </div>
         <label for="unbindInput">الطالب</label>
-        <div class="ac-wrap"><input id="unbindInput" placeholder="اكتب أول اسم الطالب وهيظهر جنبه" autocomplete="off" /><div id="unbindSuggest" class="ac-list hidden"></div></div>
+        <input id="unbindInput" list="unbindList" placeholder="اكتب اسم الطالب وهيظهر (رقمه الجامعي)" autocomplete="off" /><datalist id="unbindList"></datalist>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
         <div class="msg" id="unbindMsg" aria-live="polite"></div>
         </section>
@@ -153,7 +146,7 @@
           <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>محاضراتك انت بس في المادة الحالية وكل موادك، وتقاريرها وسجلاتها.</p></div></div>
         <div class="inner-box" id="aggregateSection">
           <h4 style="margin:4px 0 8px">التقرير المجمع لكل المحاضرات (لآخر السنة)</h4>
-          <p class="sub">بيجمع محاضرات الترم الـ12 للمادة الحالية في جدول واحد: حالة كل طالب في كل محاضرة (م1 لحد م12)، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه. المحاضرة اللي لسه ما اتعملتش بتظهر فاضية (—).</p>
+          <p class="sub">بيجمع المحاضرات المنتهية للمادة الحالية في الترم المختار في جدول واحد: حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
           <div class="row scope-row">
             <div><label for="aggFaculty">الكلية</label><select id="aggFaculty"></select></div>
             <div><label for="aggDepartment">القسم</label><select id="aggDepartment"></select></div>
@@ -196,7 +189,8 @@
           <div class="prof-section-head"><span class="prof-step">!</span><div><h3 id="liveUnbindTitle">فك ربط موبايل طالب</h3><p>لو طالب واقف معاه مشكلة الربط، اكتب اسمه وهيظهر (رقمه الجامعي) وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p></div></div>
         <div class="row">
           <div style="flex:2">
-            <div class="ac-wrap"><input id="liveUnbindUid" placeholder="اكتب أول اسم الطالب وهيظهر جنبه" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" /><div id="liveUnbindSuggest" class="ac-list hidden"></div></div>
+            <input id="liveUnbindUid" list="liveUnbindList" placeholder="اكتب اسم الطالب وهيظهر (رقمه الجامعي)" autocomplete="off" onkeydown="if(event.key==='Enter')unbindLive()" />
+            <datalist id="liveUnbindList"></datalist>
           </div>
           <div style="display:flex;align-items:flex-start;gap:10px">
             <button class="btn btn-gray" id="unbindLiveBtn" style="margin:0" onclick="unbindLive()">فك ربط الموبايل</button>
@@ -281,7 +275,7 @@
         throw new Error("attendance common.js not ready");
       }
       const tabId = randToken(8);
-      ["sess","add","import","edit","agg","unbind"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
+      ["sess","add","import","edit","agg"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
       // اختيار السنة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
       // أو ضغط اللوجو، بدل ما يرجع للسنة الافتراضية كل مرة. قسم التعديل بس
       // بيتبع الطالب المختار، فمش بيتحفظ.
@@ -345,18 +339,6 @@
       ["sessFaculty","sessDepartment","sessCohort","group"].forEach((id) =>
         $(id).addEventListener("change", syncAggregate));
       syncAggregate();
-      const syncUnbind = () => {
-        setScope("unbindFaculty","unbindDepartment","unbindCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
-        $("unbindTerm").value = currentTerm();
-        if (typeof refreshUnbindStudents === "function") refreshUnbindStudents();
-      };
-      ["sessFaculty","sessDepartment","sessCohort"].forEach((id) =>
-        $(id).addEventListener("change", syncUnbind));
-      $("sessTerm").addEventListener("change", syncUnbind);
-      ["unbindFaculty","unbindDepartment","unbindCohort","unbindTerm"].forEach((id) =>
-        $(id).addEventListener("change", () => { $("unbindInput").value=""; refreshUnbindStudents(); }));
-      setScope("unbindFaculty","unbindDepartment","unbindCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
-      $("unbindTerm").value = currentTerm();
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
@@ -476,110 +458,6 @@
         });
         renderStudentSelectors();
       }
-
-      let unbindStudents = [], liveUnbindStudents = [];
-      const normAr = (t) => String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
-      // cohort المتخزن ممكن يكون سنة الاستيراد (2026) لدفعة دخلت 2025،
-      // وهي في ديسمبر 2026 سنة ثانية. فلتر «ثانية» قيمته cohort=2025،
-      // فبنطابق المتخزن 2025 و2026 معاه، وبنعرض 2026 على إنها ثانية
-      // (قيمة الفلتر) مش أولى زي ما yearLabel(2026) بيحسبها.
-      const cohortOfValue = (v) => { const n = +v || DEFAULT_COHORT;
-        return n < 100 ? academicYearStart() - n + 1 : n; };
-      const cohortMatchesFilter = (stored, selected) => {
-        const c = cohortOfValue(stored), sel = cohortOfValue(selected);
-        return c === sel || c === sel + 1;
-      };
-      const displayCohort = (stored, selected) =>
-        cohortMatchesFilter(stored, selected) ? cohortOfValue(selected) : cohortOfValue(stored);
-      function showSuggest(inputId, boxId, list, fallback) {
-        const q = normAr($(inputId).value), box = $(boxId);
-        if (!q) { box.classList.add("hidden"); box.innerHTML=""; return; }
-        const words = q.split(" ").filter(Boolean);
-        const match = (x) => { const n = normAr(x.name);
-          return words.every(w => n.includes(w)) || String(x.uid).includes(q); };
-        // اللي اسمه بيبدأ باللي اتكتب يظهر الأول: كتابة "محمد" كانت بتطلّع
-        // "أحمد محمد..." قبل "محمد أشرف" نفسه، والقطع عند 8 كان بيخفيه.
-        // الترتيب الأصلي للقائمة (نفس القسم والسنة الأقرب) بيتحفظ جوه كل درجة.
-        const rank = (x) => { const n = normAr(x.name);
-          if (n.startsWith(q)) return 0;
-          if (n.split(" ").some(w => w.startsWith(words[0]))) return 1;
-          return 2; };
-        const pick = (arr) => arr.filter(match)
-          .map((x, i) => [rank(x), i, x])
-          .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-          .slice(0, 12).map((t) => t[2]);
-        let hits = pick(list), outside = false;
-        // الطالب ممكن يكون في كشف مادة تانية بسنة/ترم/قسم مختلف عن
-        // الفلاتر المختارة (أو بياناته القديمة مختلفة)، فبدل "مش موجود"
-        // بنوريه من باقي كشوفات الدكتور مع مكانه مكتوب جنبه.
-        if (!hits.length && fallback) {
-          const inList = new Set(list.map(x => x.uid));
-          hits = pick(fallback.filter(x => !inList.has(x.uid)));
-          outside = hits.length > 0;
-        }
-        const selScope = inputId === "liveUnbindUid"
-          ? readScope("sessFaculty","sessDepartment","sessCohort")
-          : readScope("unbindFaculty","unbindDepartment","unbindCohort");
-        const item = (x) => {
-          const shown = outside ? x : { ...x, cohort: displayCohort(x.cohort, selScope.cohort) };
-          return `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)} <small style="color:${outside ? "#b45309" : "#64748b"}">(${escHtml(scopeLabel(shown))} - ${escHtml(termLabel(x.term))})</small></span><b data-no-i18n>${escHtml(x.uid)}</b></button>`;
-        };
-        box.innerHTML = hits.length
-          ? (outside ? '<div class="ac-empty">مش في القسم ده، بس موجود في كشوفاتك هنا:</div>' : "") + hits.map(item).join("")
-          : '<div class="ac-empty">مفيش طالب بالاسم ده في كشوفاتك</div>';
-        box.classList.remove("hidden");
-        box.querySelectorAll(".ac-item").forEach(btn => btn.addEventListener("mousedown", (e) => {
-          e.preventDefault();
-          $(inputId).value = btn.dataset.name + " (" + btn.dataset.uid + ")";
-          box.classList.add("hidden");
-        }));
-      }
-      document.addEventListener("DOMContentLoaded", () => {
-        [["unbindInput","unbindSuggest",()=>unbindStudents],["liveUnbindUid","liveUnbindSuggest",()=>liveUnbindStudents]].forEach(([i,b,get]) => {
-          const el=$(i); if(!el) return;
-          const all = () => { const seen=new Set();
-            return students.filter(x => !seen.has(x.uid) && seen.add(x.uid)); };
-          el.addEventListener("input", () => showSuggest(i,b,get(),all()));
-          el.addEventListener("focus", () => showSuggest(i,b,get(),all()));
-          el.addEventListener("blur", () => setTimeout(()=>$(b).classList.add("hidden"),150));
-        });
-      });
-      function refreshUnbindStudents() {
-        const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
-        const term = normTerm($("unbindTerm").value);
-        // سنة الالتحاق ممكن تكون متخزنة بصيغة مختلفة عن الفلتر (رقم سنة
-        // 2، أو سنة الاستيراد 2026 لدفعة 2025 اللي هي سنة تانية دلوقتي)،
-        // فالفلترة الصارمة كانت بتخفي طلاب القسم نفسه وتطلّع طلاب قسم
-        // تاني سنة أولى. الحل: طلاب نفس القسم دايمًا الأول، وجواهم
-        // الأقرب للكلية/السنة/الترم المختارين، ومكان كل طالب مكتوب جنبه.
-        const cohortOf = cohortOfValue;
-        // الطلاب اتستوردوا وهم سنة أولى، فسنتهم المتخزنة (cohort) أكبر
-        // بسنة من فلتر سنة تانية لنفس الدفعة. عشان كده اختلاف السنة ما
-        // يخفيش طالب نفس القسم أبدًا: نفس القسم كله داخل البحث، والسنة
-        // المختارة أو اللي بعدها بسنة (المتخزنة وقت الاستيراد) الأول،
-        // وسنة كل طالب المتخزنة باينة جنب اسمه في الاقتراحات.
-        // مقارنة القسم/الكلية بعد تطبيع عربي، عشان مسافة زيادة أو ة/ه
-        // في الاستيراد ما تطلّعش القسم كله برا البحث.
-        const sameDept = (x) => normAr(normScope(x).department) === normAr(scope.department);
-        const score = (x) => { const y = normScope(x); let n = 0;
-          if (sameDept(x)) n += 100;
-          if (normAr(y.faculty) === normAr(scope.faculty)) n += 10;
-          const c = cohortOf(y.cohort), sel = cohortOf(scope.cohort);
-          if (c === sel || c === sel + 1) n += 20;
-          else if (Math.abs(c - sel) === 1) n += 5;
-          if (normTerm(x.term) === term) n += 3;
-          return n; };
-        const seen = new Set();
-        const deptStudents = students.filter(sameDept);
-        // فلتر السنة بيطابق cohort المختار واللي بعده بسنة (المتخزن وقت
-        // الاستيراد): ثانية = 2025 أو 2026، و2026 بتتعرض ثانية فوق.
-        const yearStudents = deptStudents.filter((x) =>
-          cohortMatchesFilter(x.cohort, scope.cohort));
-        unbindStudents = (yearStudents.length ? yearStudents : deptStudents)
-          .sort((a, b) => score(b) - score(a) || String(a.name || "").localeCompare(String(b.name || ""), "ar"))
-          .filter((x) => x.uid && !seen.has(x.uid) && seen.add(x.uid))
-          .map((x) => ({ ...x, cohort: displayCohort(x.cohort, scope.cohort) }));
-      }
       function renderStudentSelectors() {
         const list = subjectStudents().slice().sort((a,b) =>
           scopeLabel(a).localeCompare(scopeLabel(b),"ar") || a.name.localeCompare(b.name,"ar"));
@@ -587,12 +465,12 @@
         $("editStudentList").innerHTML = [...editLabels.keys()]
           .map((x) => `<option data-no-i18n value="${escHtml(x)}"></option>`).join("");
         if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
-        // فك الربط بيدوّر حسب الكلية/القسم/السنة/الترم المختارين فوق،
-        // في كل مواد الدكتور، عشان الأسماء المتشابهة ما تتلخبطش.
-        const seen = new Set(), uniq = students.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
-        refreshUnbindStudents();
+        const seen = new Set(), uniq = list.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
+        $("unbindList").innerHTML = uniq.map((x) =>
+          `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
         const liveList = session ? groupStudents() : uniq;
-        liveUnbindStudents = liveList.length ? liveList : uniq;
+        $("liveUnbindList").innerHTML = liveList.map((x) =>
+          `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
         fillStudentForm();
         const subj = currentSubject();
         $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
@@ -1261,91 +1139,45 @@
       async function fetchAggregate() {
         const subject = currentSubject();
         if (subject.length < 2) throw "اكتب اسم المادة الحالية فوق الأول";
-        // حدّث الكشف قبل التقرير عشان أسماء الطلاب تظهر حتى لو لسه
-        // مستوردين أو مفيش ولا محاضرة اتعملت في المادة.
-        try { await loadRoster(); } catch (e) {}
         const term = normTerm($("aggTerm").value);
         const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
         const courseKey = courseKeyOf(subject, scope);
         const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
-        // المجمع بيجمع كل محاضرات المادة والجروب والترم (منتهية أو لسه مفتوحة)،
-        // مش محاضرة واحدة ومش مربوط باختيارات الكلية/القسم/السنة لو اختلفت عن المادة الحالية
         const sessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-          .filter((x) => normTerm(x.term) === term &&
-            (x.subjectKey || subjectKeyOf(x.subject || "")) === subjectKeyOf(subject) &&
-            String(x.group || "").trim().toUpperCase() === String(scope.group || "").trim().toUpperCase())
+          .filter((x) => x.status === "closed" && normTerm(x.term) === term &&
+            (x.courseKey || courseKeyOf(x.subject, x)) === courseKey)
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
             (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
-        const doneCount = sessions.length;
-        // دايمًا 12 عمود محاضرة للترم، حتى لو لسه مفيش محاضرات اتعملت
-        while (sessions.length < 12)
-          sessions.push({ lecture: sessions.length + 1, date: "", empty: true });
+        if (!sessions.length)
+          throw `مفيش محاضرات منتهية لسه في ${subject} - ${termLabel(term)} - ${scopeLabel(scope)}. التقرير المجمع بيتحسب من المحاضرات اللي خلصت.`;
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
             const att = {};
-            if (sess.empty) return att;
             (await db.collection("sessions").doc(sess.id).collection("attendance").get())
               .forEach((x) => (att[x.id] = x.data()));
             return att;
           }));
           atts.push(...part);
         }
-        // أسماء الطلاب لازم تظهر في المجمع حتى لو المحاضرات صفر.
-        // المطابقة بالحرف (courseKey) كانت بتطلّع كشف فاضي لو الجروب أو
-        // السنة أو الترم متخزنين بصيغة مختلفة، فبنوسّع البحث بالترتيب:
-        // المادة والجروب، ثم المادة، ثم طلاب نفس الكلية/القسم/السنة.
-        const grp = String(scope.group || "").trim().toUpperCase();
-        const subjKey = subjectKeyOf(subject);
-        const cohortOf = (v) => { const n = +v || DEFAULT_COHORT;
-          return n < 100 ? academicYearStart() - n + 1 : n; };
-        const isSubj = (x) => (x.subjectKey || subjectKeyOf(x.subject || "")) === subjKey;
-        const isGroup = (x) => String(x.group || "").trim().toUpperCase() === grp;
-        const inScope = (x) => { const y = normScope(x);
-          return y.faculty.trim() === scope.faculty.trim() &&
-            y.department.trim() === scope.department.trim() &&
-            cohortOf(y.cohort) === cohortOf(scope.cohort); };
-        const inTerm = (x) => normTerm(x.term) === term;
-        const tries = [
-          (x) => x.courseKey === courseKey,
-          (x) => isSubj(x) && isGroup(x) && inScope(x) && inTerm(x),
-          (x) => isSubj(x) && isGroup(x),
-          (x) => isSubj(x),
-          (x) => inScope(x) && isGroup(x) && inTerm(x),
-          (x) => inScope(x) && inTerm(x),
-          (x) => inScope(x),
-          (x) => normScope(x).department.trim() === scope.department.trim() &&
-            cohortOf(normScope(x).cohort) === cohortOf(scope.cohort) && isGroup(x),
-          (x) => normScope(x).department.trim() === scope.department.trim() && isGroup(x),
-          (x) => normScope(x).department.trim() === scope.department.trim(),
-          () => true,
-        ];
-        let roster = [];
-        for (const t of tries) {
-          const seen = new Set();
-          roster = students.filter((x) => x.uid && t(x) && !seen.has(x.uid) && seen.add(x.uid));
-          if (roster.length) break;
-        }
+        const roster = students.filter((x) => x.courseKey === courseKey);
         const byUid = new Map(roster.map((x) => [x.uid, x]));
         atts.forEach((att) => Object.keys(att).forEach((id) => {
-          if (!byUid.has(id)) {
-            const known = students.find((x) => x.uid === id);
-            byUid.set(id, known || { uid: id, name: `طالب رقم ${id}`, group: scope.group });
-          }
+          if (!byUid.has(id)) byUid.set(id, { uid: id, name: `طالب رقم ${id}`, group: scope.group });
         }));
         const rows = [...byUid.values()]
-          .sort((a,b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"))
+          .sort((a,b) => a.name.localeCompare(b.name, "ar"))
           .map((st, i) => {
-            const per = sessions.map((sess, j) => sess.empty ? "empty" : effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
+            const per = sessions.map((sess, j) => effStatus(atts[j][st.uid], tsMs(sess.createdAt)));
             const cnt = { present: 0, late: 0, excused: 0, absent: 0 };
-            per.forEach((x) => { if (cnt[x] !== undefined) cnt[x]++; });
+            per.forEach((x) => cnt[x]++);
             const attended = cnt.present + cnt.late + cnt.excused;
-            const pct = doneCount ? Math.round(1000 * attended / doneCount) / 10 : 0;
-            return { i: i + 1, uid: st.uid, name: st.name || `طالب رقم ${st.uid}`, per, ...cnt, attended,
-              total: doneCount, pct };
+            const pct = sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0;
+            return { i: i + 1, uid: st.uid, name: st.name, per, ...cnt, attended,
+              total: sessions.length, pct };
           });
-        return { subject, scope, term, sessions, rows, doneCount };
+        return { subject, scope, term, sessions, rows };
       }
       async function printAggregate() {
         const btn = $("aggPdfBtn");
@@ -1354,13 +1186,13 @@
         const printTab = openPrintTab();
         try {
           const en = attLang() === "en";
-          const { subject, scope, term, sessions, rows, doneCount } = await fetchAggregate();
-          const mark = { present: "✓", late: "◐", excused: "ع", absent: "✗", empty: "—" };
+          const { subject, scope, term, sessions, rows } = await fetchAggregate();
+          const mark = { present: "✓", late: "◐", excused: "ع", absent: "✗" };
           const head = sessions.map((x) =>
-            `<th>${en ? "L" : "م"}${escHtml(x.lecture ?? "")}<br><small>${escHtml(x.date || (en ? "not yet" : "لسه"))}</small></th>`).join("");
+            `<th>${en ? "L" : "م"}${escHtml(x.lecture ?? "")}<br><small>${escHtml(x.date || "")}</small></th>`).join("");
           const trs = rows.map((r) => `<tr${r.pct < MIN_PCT ? ' class="absent"' : ""}>
             <td>${r.i}</td><td data-no-i18n>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td>
-            ${r.per.map((x) => `<td style="text-align:center" title="${x === "empty" ? (en ? "Not held yet" : "لسه ما اتعملتش") : (en ? STATUS_EN[x] : STATUS_AR[x])}">${mark[x]}</td>`).join("")}
+            ${r.per.map((x) => `<td style="text-align:center" title="${en ? STATUS_EN[x] : STATUS_AR[x]}">${mark[x]}</td>`).join("")}
             <td>${r.present}</td><td>${r.late}</td><td>${r.excused}</td><td>${r.absent}</td>
             <td><b>${r.attended}/${r.total}</b></td><td><b>${r.pct}%</b></td></tr>`).join("");
           printInNewTab(`
@@ -1368,14 +1200,14 @@
           <div class="meta"><span>${escHtml(scope.faculty)}</span><span>${escHtml(scope.department)}</span>
             <span>${escHtml(yearLabel(scope.cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(scope.group)}</span>
             <span>${escHtml(termLabel(term, en))}</span>
-            <span>${en ? "Lectures held" : "محاضرات اتعملت"}: ${doneCount} ${en ? "of" : "من"} 12</span>
+            <span>${en ? "Lectures" : "عدد المحاضرات"}: ${sessions.length}</span>
 </div>
           <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th>${head}
             <th>${en ? "Present" : "حاضر"}</th><th>${en ? "Late" : "متأخر"}</th><th>${en ? "Excused" : "بعذر"}</th><th>${en ? "Absent" : "غائب"}</th>
             <th>${en ? "Attended" : "حضر"}</th><th>${en ? "Rate" : "النسبة"}</th></tr></thead>
-            <tbody>${trs || `<tr><td colspan="${sessions.length + 9}" style="text-align:center">${en ? "No students in the roster yet" : "مفيش طلاب في الكشف لسه — استورد قائمة المادة الأول"}</td></tr>`}</tbody></table>
+            <tbody>${trs}</tbody></table>
           <div class="total">${en ? "✓ present · ◐ late · ع excused · ✗ absent. Late and excused count as attended in the rate."
-            : "✓ حاضر · ◐ متأخر · ع بعذر · ✗ غائب · — لسه ما اتعملتش. النسبة من المحاضرات اللي اتعملت، والمتأخر وبعذر محسوبين حضور."}</div>`,
+            : "✓ حاضر · ◐ متأخر · ع بعذر · ✗ غائب. المتأخر وبعذر محسوبين حضور في النسبة."}</div>`,
             `حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}`, printTab, true);
           msg("aggMsg", "التقرير المجمع اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
         } catch (e) {
@@ -1389,31 +1221,22 @@
         btn.disabled = true; $("aggPdfBtn").disabled = true;
         try {
           const en = attLang() === "en";
-          const { subject, scope, term, sessions, rows, doneCount } = await fetchAggregate();
-          const data = [
-            en ? ["Subject", subject, "Lectures held", `${doneCount} of 12`, "Students", rows.length,
-                  "Note", "— = not held yet; late and excused count as attended"]
-               : ["المادة", subject, "محاضرات اتعملت", `${doneCount} من 12`, "عدد الطلاب", rows.length,
-                  "ملحوظة", "— = لسه ما اتعملتش، والمتأخر وبعذر محسوبين حضور"],
-            en ? ["Faculty", scope.faculty, "Department", scope.department, "Year", yearLabel(scope.cohort, en),
-                  "Term", termLabel(term, en), "Group", scope.group]
-               : ["الكلية", scope.faculty, "القسم", scope.department, "السنة", yearLabel(scope.cohort, en),
-                  "الترم", termLabel(term, en), "الجروب", scope.group],
-            [],
-            [
+          const { subject, scope, term, sessions, rows } = await fetchAggregate();
+          const data = [[
             ...(en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Term", "Group"]
                    : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الترم", "الجروب"]),
-            ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""}${x.date ? ` (${x.date})` : ""}`),
+            ...sessions.map((x) => `${en ? "Lecture" : "محاضرة"} ${x.lecture ?? ""} (${x.date || ""})`),
             ...(en ? ["Present", "Late", "Excused", "Absent", "Attended", "Total lectures", "Rate %"]
                    : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"]),
-            ],
-          ];
+          ]];
           rows.forEach((r) => data.push([
             r.i, r.uid, r.name, scope.faculty, scope.department, yearLabel(scope.cohort, en), termLabel(term, en), scope.group,
-            ...r.per.map((x) => x === "empty" ? "—" : (en ? STATUS_EN[x] : STATUS_AR[x])),
+            ...r.per.map((x) => en ? STATUS_EN[x] : STATUS_AR[x]),
             r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct,
           ]));
-          if (!rows.length) data.push([en ? "No students in the roster yet" : "مفيش طلاب في الكشف لسه — استورد قائمة المادة الأول"]);
+          data.push([]);
+          data.push(en ? ["Subject", subject, "Note", "Late and excused count as attended in the rate"]
+                       : ["المادة", subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة"]);
           csvDownload(`حضور_مجمع_${subject}_ترم${term}_جروب${scope.group}.csv`, data);
           msg("aggMsg", "ملف Excel المجمع اتنزّل ✅", "ok");
         } catch (e) {
