@@ -479,15 +479,26 @@
 
       let unbindStudents = [], liveUnbindStudents = [];
       const normAr = (t) => String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
-      function showSuggest(inputId, boxId, list) {
+      function showSuggest(inputId, boxId, list, fallback) {
         const q = normAr($(inputId).value), box = $(boxId);
         if (!q) { box.classList.add("hidden"); box.innerHTML=""; return; }
         const words = q.split(" ").filter(Boolean);
-        const hits = list.filter(x => { const n = normAr(x.name);
-          return words.every(w => n.includes(w)) || String(x.uid).includes(q); }).slice(0,8);
-        box.innerHTML = hits.length ? hits.map(x =>
-          `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)}</span><b data-no-i18n>${escHtml(x.uid)}</b></button>`).join("")
-          : '<div class="ac-empty">مفيش طالب بالاسم ده في الاختيارات دي</div>';
+        const match = (x) => { const n = normAr(x.name);
+          return words.every(w => n.includes(w)) || String(x.uid).includes(q); };
+        let hits = list.filter(match).slice(0,8), outside = false;
+        // الطالب ممكن يكون في كشف مادة تانية بسنة/ترم/قسم مختلف عن
+        // الفلاتر المختارة (أو بياناته القديمة مختلفة)، فبدل "مش موجود"
+        // بنوريه من باقي كشوفات الدكتور مع مكانه مكتوب جنبه.
+        if (!hits.length && fallback) {
+          const inList = new Set(list.map(x => x.uid));
+          hits = fallback.filter(x => !inList.has(x.uid) && match(x)).slice(0,8);
+          outside = hits.length > 0;
+        }
+        const item = (x) =>
+          `<button type="button" class="ac-item" data-name="${escHtml(x.name)}" data-uid="${escHtml(x.uid)}"><span data-no-i18n>${escHtml(x.name)}${outside ? ` <small style="color:#b45309">(${escHtml(scopeLabel(x))} - ${escHtml(termLabel(x.term))})</small>` : ""}</span><b data-no-i18n>${escHtml(x.uid)}</b></button>`;
+        box.innerHTML = hits.length
+          ? (outside ? '<div class="ac-empty">مش في الاختيارات دي، بس موجود في كشوفاتك هنا:</div>' : "") + hits.map(item).join("")
+          : '<div class="ac-empty">مفيش طالب بالاسم ده في كشوفاتك</div>';
         box.classList.remove("hidden");
         box.querySelectorAll(".ac-item").forEach(btn => btn.addEventListener("mousedown", (e) => {
           e.preventDefault();
@@ -498,8 +509,10 @@
       document.addEventListener("DOMContentLoaded", () => {
         [["unbindInput","unbindSuggest",()=>unbindStudents],["liveUnbindUid","liveUnbindSuggest",()=>liveUnbindStudents]].forEach(([i,b,get]) => {
           const el=$(i); if(!el) return;
-          el.addEventListener("input", () => showSuggest(i,b,get()));
-          el.addEventListener("focus", () => showSuggest(i,b,get()));
+          const all = () => { const seen=new Set();
+            return students.filter(x => !seen.has(x.uid) && seen.add(x.uid)); };
+          el.addEventListener("input", () => showSuggest(i,b,get(),all()));
+          el.addEventListener("focus", () => showSuggest(i,b,get(),all()));
           el.addEventListener("blur", () => setTimeout(()=>$(b).classList.add("hidden"),150));
         });
       });
@@ -507,10 +520,15 @@
         const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
         const term = normTerm($("unbindTerm").value);
         const seen = new Set();
+        // سنة ممكن تكون متخزنة قديمًا كرقم سنة (2) مش سنة التحاق (2025)،
+        // والكلية/القسم ممكن فيهم مسافات زيادة من الاستيراد.
+        const cohortOf = (v) => { const n = +v || DEFAULT_COHORT;
+          return n < 100 ? academicYearStart() - n + 1 : n; };
         unbindStudents = students.filter((x) => {
           const y = normScope(x);
-          return y.faculty === scope.faculty && y.department === scope.department &&
-            y.cohort === scope.cohort && normTerm(x.term) === term &&
+          return y.faculty.trim() === scope.faculty.trim() &&
+            y.department.trim() === scope.department.trim() &&
+            cohortOf(y.cohort) === cohortOf(scope.cohort) && normTerm(x.term) === term &&
             !seen.has(x.uid) && seen.add(x.uid);
         });
       }
