@@ -151,7 +151,7 @@
       <div class="admin-top">
         <div class="grow">
           <h1>لوحة الأدمن</h1>
-          <p id="adminEmail"></p>
+          <p id="adminName"></p>
         </div>
         <button class="ghost small" id="toggleAdminBtn" type="button" aria-expanded="false" aria-controls="adminPanel">+ إضافة أدمن</button>
         <button class="ghost" id="refreshBtn" type="button">تحديث</button>
@@ -171,7 +171,7 @@
         <div id="adminList"><div class="empty">جاري التحميل…</div></div>
       </section>
 
-      <input class="searchbox" id="searchBox" placeholder="ابحث عن دكتور بالاسم أو الإيميل أو الكلية…" aria-label="البحث عن دكتور" />
+      <input class="searchbox" id="searchBox" placeholder="ابحث عن دكتور بالاسم أو الكلية…" aria-label="البحث عن دكتور" />
 
       <div class="admin-grid">
         <section class="panel">
@@ -392,7 +392,7 @@
         currentUser = user;
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
-        $("adminEmail").textContent = user.email || "";
+        $("adminName").textContent = user.displayName || "أدمن";
         loadAll(); loadAdmins(); loadHealth(); loadSubjects().catch(function () { subjectsMsg("مش قادر أقرأ المحاضرات (النت؟). جرب تحديث.", "err"); }); loadRosterExisting().catch(function () { rosterMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       }
 
@@ -418,7 +418,7 @@
         return ((p.name || "") + " " + (p.email || "") + " " + (p.faculty || "")).toLowerCase().indexOf(q) !== -1;
       }
       function personHtml(p, kind) {
-        var initial = esc((p.name || p.email || "؟").trim().charAt(0) || "؟");
+        var initial = esc((p.name || "؟").trim().charAt(0) || "؟");
         var date = fmtDate(kind === "req" ? p.at : p.approvedAt);
         var acts = kind === "req"
           ? '<button class="mini-btn ok" data-act="approve" data-id="' + esc(p.id) + '">موافقة</button>' +
@@ -426,7 +426,6 @@
           : '<button class="mini-btn no" data-act="remove" data-id="' + esc(p.id) + '">إزالة</button>';
         return '<div class="person"><div class="avatar">' + initial + '</div>' +
           '<div class="info"><b>' + esc(p.name || "من غير اسم") + '</b>' +
-          '<small dir="ltr" style="text-align:right">' + esc(p.email || "") + '</small>' +
           '<small>' + esc(p.faculty || "كلية غير مذكورة") + (date ? " — " + esc(date) : "") + '</small></div>' +
           '<div class="acts">' + acts + '</div></div>';
       }
@@ -434,14 +433,20 @@
       function renderImportDoctors() {
         var sel = $("importDoctor"), cur = sel.value;
         var opts = doctors.map(function (d) {
-          return '<option data-no-i18n value="' + esc(d.id) + '">' + esc(d.name || d.email || d.id) + '</option>';
+          return '<option data-no-i18n value="' + esc(d.id) + '">' + esc(d.name || "دكتور من غير اسم") + '</option>';
         });
         if (currentUser && !doctors.some(function (d) { return d.id === currentUser.uid; }))
           opts.unshift('<option data-no-i18n value="' + esc(currentUser.uid) + '">حسابي (أدمن / دكتور)</option>');
         sel.innerHTML = opts.join("");
         if (opts.length && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
       }
+      function renderAdminName() {
+        if (!currentUser) return;
+        var me = doctors.filter(function (d) { return d.id === currentUser.uid; })[0];
+        $("adminName").textContent = (me && me.name) || currentUser.displayName || "أدمن";
+      }
       function render() {
+        renderAdminName();
         var q = $("searchBox").value.trim().toLowerCase();
         var req = requests.filter(function (p) { return matches(p, q); });
         var doc = doctors.filter(function (p) { return matches(p, q); });
@@ -461,19 +466,21 @@
           (currentUser.email && (a.id === currentUser.email || a.email === currentUser.email)));
       }
       function adminLabel(a) {
-        if (a.email) return a.email;
-        if (a.id.indexOf("@") !== -1) return a.id;
-        var known = doctors.concat(requests).filter(function (x) { return x.id === a.id; })[0];
-        return known && known.email ? known.email : "أدمن أساسي";
+        var known = doctors.concat(requests).filter(function (x) {
+          return x.id === a.id || (a.email && x.email === a.email) || x.email === a.id;
+        })[0];
+        if (known && known.name) return known.name;
+        if (a.name) return a.name;
+        return "أدمن";
       }
       function renderAdmins() {
         $("adminBadge").textContent = admins.length;
         $("adminList").innerHTML = admins.length ? admins.map(function (a) {
           var self = isSelfAdmin(a), last = admins.length <= 1;
           var date = fmtDate(a.addedAt);
-          var sub = (self ? "ده انت" : "أدمن") + (a.addedBy ? " — ضافه " + a.addedBy : "") + (date ? " — " + date : "");
+          var sub = (self ? "ده انت" : "أدمن") + (date ? " — " + date : "");
           return '<div class="person"><div class="avatar">' + esc((adminLabel(a) || "؟").charAt(0)) + '</div>' +
-            '<div class="info"><b dir="ltr" style="text-align:right">' + esc(adminLabel(a)) + '</b>' +
+            '<div class="info"><b>' + esc(adminLabel(a)) + '</b>' +
             '<small>' + esc(sub) + '</small></div>' +
             '<div class="acts"><button class="mini-btn no" data-admin-remove="' + esc(a.id) + '"' +
             (self || last ? ' disabled title="' + (self ? "مش هتقدر تشيل نفسك" : "ده آخر أدمن") + '"' : "") +
@@ -532,8 +539,13 @@
         if (busy) return;
         var p = (kind === "remove" ? doctors : requests).filter(function (x) { return x.id === id; })[0];
         if (!p) return;
-        if (kind === "reject" && !confirm("ترفض طلب " + (p.name || p.email) + "؟")) return;
-        if (kind === "remove" && !confirm("تشيل " + (p.name || p.email) + " من الدكاترة؟ مش هيقدر يدخل النظام تاني.")) return;
+        if (kind === "reject" && !confirm("ترفض طلب " + (p.name || "الدكتور") + "؟")) return;
+        if (kind === "remove" && !confirm("تشيل " + (p.name || "الدكتور") + " من الدكاترة؟ مش هيقدر يدخل النظام تاني.")) return;
+        if (kind === "approve" && !p.name) {
+          var written = prompt("الطلب ده من غير اسم. اكتب اسم الدكتور:");
+          if (!written || written.trim().length < 3) return showDash("اكتب اسم الدكتور عشان توافق على الطلب");
+          p = Object.assign({}, p, { name: written.trim().slice(0, 60) });
+        }
         busy = true; if (btn) btn.disabled = true;
         try {
           if (kind === "approve") {
@@ -544,7 +556,7 @@
             });
             b.delete(db.collection("doctorRequests").doc(id));
             await b.commit();
-            showDash("اتوافق على " + (p.name || p.email) + " ✅", true);
+            showDash("اتوافق على " + (p.name || "الدكتور") + " ✅", true);
           } else if (kind === "reject") {
             await db.collection("doctorRequests").doc(id).delete();
             showDash("اترفض الطلب", true);
@@ -604,7 +616,7 @@
       }
       function doctorName(uid) {
         var d = doctors.filter(function (x) { return x.id === uid; })[0];
-        if (d) return d.name || d.email || "دكتور";
+        if (d) return d.name || "دكتور من غير اسم";
         if (currentUser && uid === currentUser.uid) return "حسابي (أدمن / دكتور)";
         return uid ? "دكتور" : "غير منسوب لدكتور (قبل الترحيل)";
       }
