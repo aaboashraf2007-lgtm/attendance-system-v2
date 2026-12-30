@@ -157,7 +157,7 @@
     <!-- لوحة الأدمن بعد الدخول -->
     <div id="dashView" class="admin-wrap hidden">
       <div class="uni-bar">
-        <a class="uni-home" href="admin.html" title="لوحة الأدمن" aria-label="لوحة الأدمن">
+        <a class="uni-home" href="admin.html" title="لوحة الأدمن" aria-label="لوحة الأدمن" onclick="event.preventDefault();location.reload();">
           <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="52" height="52" />
           <div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام الحضور — لوحة الأدمن</span></div>
         </a>
@@ -319,6 +319,8 @@
       if (typeof firebase !== "undefined") {
         firebase.initializeApp(FIREBASE_CONFIG);
         auth = firebase.auth(); db = firebase.firestore();
+        // الجلسة تفضل محفوظة بعد تحديث الصفحة (اللوجو/refresh)
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
       }
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
@@ -1777,8 +1779,17 @@
 
       // لو الأدمن مسجّل دخول أصلًا، افتح اللوحة على طول
       if (auth) auth.onAuthStateChanged(async function (user) {
-        if (!user) return;
-        try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
+        if (!user || user.isAnonymous) return;
+        // فشل شبكي بعد التحديث مش معناه خروج: نحاول تاني مرة، ولو فشل نقول السبب
+        for (var attempt = 0; attempt < 2; attempt++) {
+          try {
+            if (await checkAdmin(user)) { openDash(user); return; }
+            return; // مسجّل بس مش أدمن: خليه على صفحة دخول الأدمن
+          } catch (e) {
+            if (attempt === 0) { await new Promise(function (r) { setTimeout(r, 1500); }); continue; }
+            showLogin("جلستك موجودة بس مش قادر أتحقق من الأدمن دلوقتي (النت؟). دوس تحديث الصفحة.");
+          }
+        }
       });
     </script>
       <script src="lang.js?v=20261228a"></script>
