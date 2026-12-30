@@ -95,12 +95,10 @@
         margin-top:10px;background:#EEF5FC;border:1px solid #DCE6F1;
         border-radius:14px;padding:14px}
       .student-path .subject-cell,.student-path .student-cell{grid-column:span 2}
-      .student-path .wide{grid-column:1/-1}
-      .student-path select,.student-path input{margin:0;background:#F4F8FC;width:100%;
+      .student-path select{margin:0;background:#F4F8FC;width:100%;
         min-height:46px;border:1.5px solid #DCE6F1;border-radius:12px;padding:10px 12px;
         font:inherit;color:#1D2B3A;text-align:center;cursor:pointer;box-sizing:border-box}
-      .student-path input{cursor:text;background:#fff}
-      .student-path select:focus,.student-path input:focus{border-color:#1280CE;background:#fff;outline:0}
+      .student-path select:focus{border-color:#1280CE;background:#fff;outline:0}
       .student-path select:disabled{opacity:.55;cursor:not-allowed}
       @media(max-width:760px){.student-path{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
         .student-path .subject-cell,.student-path .student-cell{grid-column:span 2}}
@@ -159,7 +157,7 @@
     <!-- لوحة الأدمن بعد الدخول -->
     <div id="dashView" class="admin-wrap hidden">
       <div class="uni-bar">
-        <a class="uni-home" href="admin.html" title="لوحة الأدمن" aria-label="لوحة الأدمن" onclick="event.preventDefault();location.reload();">
+        <a class="uni-home" href="admin.html" title="لوحة الأدمن" aria-label="لوحة الأدمن">
           <img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="52" height="52" />
           <div class="uni-name"><b>جامعة دمنهور الأهلية</b><span>نظام الحضور — لوحة الأدمن</span></div>
         </a>
@@ -267,7 +265,6 @@
             <div class="subject-cell"><label for="toolSubject">المادة</label><select id="toolSubject"></select></div>
             <div><label for="toolGroup">الجروب</label><select id="toolGroup"></select></div>
             <div class="student-cell"><label for="studentSel">الطالب</label><select id="studentSel"></select></div>
-            <div class="wide"><label for="toolStudentSearch">ابحث في الطلاب</label><input id="toolStudentSearch" placeholder="اكتب أي جزء من الاسم أو الرقم الجامعي" autocomplete="off" /></div>
           </div>
           <div class="student-acts">
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
@@ -322,8 +319,6 @@
       if (typeof firebase !== "undefined") {
         firebase.initializeApp(FIREBASE_CONFIG);
         auth = firebase.auth(); db = firebase.firestore();
-        // الجلسة تفضل محفوظة بعد تحديث الصفحة (اللوجو/refresh)
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
       }
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
@@ -1361,9 +1356,7 @@
           years.map(function (y) { return { value: String(y), label: yearLabel(y) }; }),
           toolPath.cohort, "مفيش سنين");
         toolPath.term = fillToolSelect("toolTerm", [1, 2].map(function (t) {
-          var cnt = subjectsForScope(toolScope(), t).length;
-          return { value: String(t),
-            label: termLabel(t) + (cnt ? " (" + cnt + " مادة)" : "") };
+          return { value: String(t), label: termLabel(t) };
         }), toolPath.term, "مفيش ترم");
         var subjects = toolSubjects();
         // أول فتح أو تغيير مكان: المادة اللي ليها كشف فعلًا هي اللي
@@ -1402,15 +1395,7 @@
           return adminDisplayName(a.name).localeCompare(adminDisplayName(b.name), "ar") ||
             String(a.uid).localeCompare(String(b.uid), "ar");
         });
-        var q = $("toolStudentSearch") ? $("toolStudentSearch").value.trim() : "";
-        var parts = adminNormAr(q).split(/\s+/).filter(Boolean);
-        var shown = parts.length ? display.filter(function (x) {
-          var words = adminNormAr(adminDisplayName(x.name)).split(/\s+/).filter(Boolean);
-          return parts.every(function (part) {
-            return words.some(function (w) { return w.indexOf(part) !== -1; }) ||
-              String(x.uid).indexOf(part) !== -1;
-          });
-        }) : display;
+        var shown = display;
         toolPath.student = fillToolSelect("studentSel",
           shown.map(function (x) {
             return { value: x.docId,
@@ -1779,9 +1764,6 @@
           onToolPathChange(pair[1], this.value);
         });
       });
-      $("toolStudentSearch").addEventListener("input", function () {
-        toolPath.student = ""; renderStudentOptions();
-      });
       $("unbindStudentBtn").onclick = unbindStudent;
       $("deleteStudentBtn").onclick = deleteStudentAdmin;
       renderStudentOptions();
@@ -1795,17 +1777,8 @@
 
       // لو الأدمن مسجّل دخول أصلًا، افتح اللوحة على طول
       if (auth) auth.onAuthStateChanged(async function (user) {
-        if (!user || user.isAnonymous) return;
-        // فشل شبكي بعد التحديث مش معناه خروج: نحاول تاني مرة، ولو فشل نقول السبب
-        for (var attempt = 0; attempt < 2; attempt++) {
-          try {
-            if (await checkAdmin(user)) { openDash(user); return; }
-            return; // مسجّل بس مش أدمن: خليه على صفحة دخول الأدمن
-          } catch (e) {
-            if (attempt === 0) { await new Promise(function (r) { setTimeout(r, 1500); }); continue; }
-            showLogin("جلستك موجودة بس مش قادر أتحقق من الأدمن دلوقتي (النت؟). دوس تحديث الصفحة.");
-          }
-        }
+        if (!user) return;
+        try { if (await checkAdmin(user)) openDash(user); } catch (e) {}
       });
     </script>
       <script src="lang.js?v=20261228a"></script>
