@@ -70,6 +70,8 @@
       if (typeof firebase !== "undefined") {
         firebase.initializeApp(EMU ? { apiKey: "emu", authDomain: "demo-att.firebaseapp.com", projectId: "demo-att", appId: "emu" } : FIREBASE_CONFIG);
         auth = firebase.auth(); db = firebase.firestore();
+        // الجلسة تفضل محفوظة بعد تحديث الصفحة وما تطلعش لصفحة الدخول
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
         if (EMU) { auth.useEmulator("http://127.0.0.1:9099", { disableWarnings: true }); db.useEmulator("127.0.0.1", 8181); }
       }
 
@@ -94,6 +96,23 @@
       } catch (err) {}
 
       var busy = false;
+      // لو فيه جلسة دكتور/أدمن معتمدة أصلًا (مثلًا بعد تحديث أو رجوع لصفحة الدخول)،
+      // نروح للوحة على طول بدل ما يبان إنه خرج. الحساب المجهول وطلبات الدكاترة الجداد لأ.
+      var autoChecked = false;
+      if (auth) auth.onAuthStateChanged(async function (user) {
+        if (autoChecked) return; autoChecked = true;
+        if (!user || user.isAnonymous || busy) return;
+        try {
+          var checks = await Promise.all([
+            db.collection("doctors").doc(user.uid).get().catch(function () { return { exists: false }; }),
+            db.collection("admins").doc(user.uid).get().catch(function () { return { exists: false }; }),
+          ]);
+          if (!checks[1].exists && user.email) {
+            try { checks[1] = await db.collection("admins").doc(user.email).get(); } catch (e) {}
+          }
+          if ((checks[0].exists || checks[1].exists) && !busy) location.replace("professor.html");
+        } catch (e) {}
+      });
       function doLogin() {
         return doLoginWith(
           document.getElementById("loginEmail").value.trim(),

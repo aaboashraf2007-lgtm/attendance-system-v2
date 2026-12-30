@@ -4,6 +4,8 @@ const EMU = ["localhost", "127.0.0.1"].includes(location.hostname) && /[?&]emu=1
 firebase.initializeApp(EMU ? { apiKey: "emu", authDomain: "demo-att.firebaseapp.com", projectId: "demo-att", appId: "emu" } : FIREBASE_CONFIG);
 const db = firebase.firestore();
 const auth = firebase.auth();
+// الجلسة تفضل محفوظة بعد تحديث الصفحة (اللوجو/refresh) وما تطلعش لصفحة الدخول
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
 if (EMU) {
   auth.useEmulator("http://127.0.0.1:9099", { disableWarnings: true });
   db.useEmulator("127.0.0.1", 8181);
@@ -120,6 +122,9 @@ function uniHeader() {
       : brand) +
     '<nav><a href="#" id="uniOut" class="uni-out">خروج</a></nav>';
   document.body.prepend(bar);
+  // الضغط على اللوجو = تحديث نفس الصفحة والجلسة زي ما هي، مش تنقّل ممكن يبان كخروج
+  const home = bar.querySelector(".uni-home");
+  if (home) home.onclick = function (e) { e.preventDefault(); location.reload(); };
   const fav = document.querySelector("link[rel=icon]");
   if (fav) fav.href = UNI_LOGO;
   document.getElementById("uniOut").onclick = function (e) {
