@@ -89,6 +89,9 @@
       .year-btn.active{background:#0B5FA5;color:#fff;border-color:#0B5FA5;box-shadow:0 4px 12px rgba(11,95,165,.25)}
       .year-btn .cnt{background:#E8F2FB;color:#084A82;border-radius:99px;padding:0 9px;font-size:.8rem;line-height:1.7}
       .year-btn.active .cnt{background:rgba(255,255,255,.25);color:#fff}
+      .subject-pick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;align-items:flex-end}
+      .subject-pick .grow{flex:1;min-width:220px}
+      .subject-pick select{margin:0;background:#fff;width:100%;min-height:46px;border:1px solid #B9D2EA;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;color:#0B5FA5;cursor:pointer}
       .dept-head{margin:16px 0 8px;color:#084A82;font-size:.98rem;display:flex;align-items:center;gap:8px}
       .dept-head .cnt{background:#e6f6ec;color:#067647;border-radius:99px;padding:0 9px;font-size:.78rem;line-height:1.8}
       .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -179,11 +182,13 @@
 
       <section class="panel">
         <h2>الدكاترة وموادهم — متابعة الحضور <span class="badge green" id="subjectsBadge">0</span></h2>
-        <p class="hint">اختار الكلية الأول، وبعدين السنة، هتظهر موادها بس مرتبة حسب القسم. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
+        <p class="hint">اختار الكلية الأول، وبعدين السنة والترم، وبعدين المادة من السهم، هتظهر المادة اللي اخترتها بس تحت. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:200px"><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
         </div>
         <div class="year-tabs" id="subjectYearTabs" role="tablist" aria-label="السنة الدراسية"></div>
+        <div class="year-tabs" id="subjectTermTabs" role="tablist" aria-label="الترم"></div>
+        <div class="subject-pick"><div class="grow"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">كل المواد</option></select></div></div>
         <div id="subjectsList"><div class="empty">جاري تحميل المواد…</div></div>
         <div class="msg" id="subjectsMsg" aria-live="polite" style="text-align:right"></div>
       </section>
@@ -542,6 +547,7 @@
       /* ===== متابعة الأدمن: كل دكتور ومواده، PDF النهاردة + مجمع من غير درجة ===== */
       var allSessions = null, adminCourses = [];
       var selectedSubjectYear = null, subjectYearTouched = false, subjectFacultyInit = false;
+      var selectedSubjectTerm = 1, selectedSubjectPick = "";
       function subjectsMsg(text, kind) {
         var e = $("subjectsMsg"); e.textContent = text;
         e.className = "msg " + (kind || "");
@@ -567,16 +573,20 @@
           if (!map[key]) map[key] = { key: key, ownerUid: ownerUid || "",
             subject: normSubject(subject) || "مادة", courseKey: courseKey,
             faculty: scope.faculty, department: scope.department,
-            cohort: scope.cohort, group: scope.group, students: [], sessions: [] };
+            cohort: scope.cohort, group: scope.group, term: scope.term || 0, students: [], sessions: [] };
           return map[key];
         }
         (rosterExisting || []).forEach(function (x) {
-          ensure(x.ownerUid, x.subject, normScope(x),
+          var sc = normScope(x); sc.term = +x.term || 0;
+          ensure(x.ownerUid, x.subject, sc,
             x.courseKey || courseKeyOf(x.subject, x)).students.push(x);
         });
         (allSessions || []).forEach(function (x) {
-          ensure(x.ownerUid, x.subject, normScope(x),
-            x.courseKey || courseKeyOf(x.subject, x)).sessions.push(x);
+          var sc = normScope(x); sc.term = +x.term || 0;
+          var c = ensure(x.ownerUid, x.subject, sc,
+            x.courseKey || courseKeyOf(x.subject, x));
+          if (!c.term && sc.term) c.term = sc.term;
+          c.sessions.push(x);
         });
         return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
           return a.faculty.localeCompare(b.faculty, "ar") ||
@@ -586,6 +596,16 @@
             a.subject.localeCompare(b.subject, "ar") ||
             String(a.group).localeCompare(String(b.group), "ar");
         });
+      }
+      function courseTerm(c) {
+        if (+c.term === 2) return 2;
+        if (+c.term === 1) return 1;
+        var scope = { faculty: c.faculty, department: c.department, cohort: c.cohort };
+        var t2 = subjectsForScope(scope, 2), t1 = subjectsForScope(scope, 1);
+        var key = normSubject(c.subject).toLowerCase();
+        var inList = function (list) { return list.some(function (x) { return normSubject(x).toLowerCase() === key; }); };
+        if (inList(t2) && !inList(t1)) return 2;
+        return 1;
       }
       function renderSubjects() {
         refreshImportSubjectList();
@@ -635,13 +655,35 @@
             '" data-year="' + n + '"><span>' + esc(label) + '</span><span class="cnt">' +
             (yearCounts[n] || 0) + "</span></button>";
         }).join("");
-        adminCourses = inFaculty.filter(function (c) {
+        var inYear = inFaculty.filter(function (c) {
           return yearNumber(c.cohort) === selectedSubjectYear;
         });
+        var termCounts = { 1: 0, 2: 0 };
+        inYear.forEach(function (c) { termCounts[courseTerm(c)]++; });
+        $("subjectTermTabs").innerHTML = [1, 2].map(function (t) {
+          return '<button class="year-btn' + (t === selectedSubjectTerm ? " active" : "") +
+            '" type="button" role="tab" aria-selected="' + (t === selectedSubjectTerm) +
+            '" data-term="' + t + '"><span>' + (t === 1 ? "ترم أول" : "ترم تاني") +
+            '</span><span class="cnt">' + termCounts[t] + "</span></button>";
+        }).join("");
+        var inTerm = inYear.filter(function (c) { return courseTerm(c) === selectedSubjectTerm; });
+        var pickNames = [];
+        inTerm.forEach(function (c) { if (pickNames.indexOf(c.subject) === -1) pickNames.push(c.subject); });
+        pickNames.sort(function (a, b) { return a.localeCompare(b, "ar"); });
+        if (pickNames.indexOf(selectedSubjectPick) === -1) selectedSubjectPick = "";
+        var pickSel = $("subjectPickFilter");
+        pickSel.innerHTML = '<option value="">كل المواد</option>' + pickNames.map(function (n) {
+          var cnt = inTerm.filter(function (c) { return c.subject === n; }).length;
+          return '<option value="' + esc(n) + '">' + esc(n) + " (" + cnt + ")</option>";
+        }).join("");
+        pickSel.value = selectedSubjectPick;
+        adminCourses = selectedSubjectPick
+          ? inTerm.filter(function (c) { return c.subject === selectedSubjectPick; })
+          : inTerm;
         $("subjectsBadge").textContent = adminCourses.length;
         if (!adminCourses.length) {
           $("subjectsList").innerHTML = '<div class="empty">' + (inFaculty.length
-            ? "مفيش مواد في السنة دي لسه. اختار سنة تانية من فوق."
+            ? "مفيش مواد في السنة والترم دول لسه. اختار سنة أو ترم تاني من فوق."
             : "لسه مفيش مواد. أول ما دكتور يستورد كشف مادة أو يبدأ محاضرة هتظهر هنا تحت سنتها.") + "</div>";
           return;
         }
@@ -1405,13 +1447,24 @@
       $("clearErrBtn").onclick = clearErrors;
       $("searchBox").addEventListener("input", render);
       $("subjectFacultyFilter").addEventListener("change", function () {
-        subjectYearTouched = false; renderSubjects();
+        subjectYearTouched = false; selectedSubjectPick = ""; renderSubjects();
+      });
+      $("subjectTermTabs").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-term]");
+        if (!btn) return;
+        selectedSubjectTerm = +btn.getAttribute("data-term");
+        selectedSubjectPick = "";
+        renderSubjects();
+      });
+      $("subjectPickFilter").addEventListener("change", function () {
+        selectedSubjectPick = this.value;
+        renderSubjects();
       });
       $("subjectYearTabs").addEventListener("click", function (e) {
         var btn = e.target.closest("[data-year]");
         if (!btn) return;
         selectedSubjectYear = +btn.getAttribute("data-year");
-        subjectYearTouched = true;
+        subjectYearTouched = true; selectedSubjectPick = "";
         renderSubjects();
       });
       $("logoutBtn").onclick = async function () {
