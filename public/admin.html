@@ -292,11 +292,22 @@
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
       function refreshImportSubjectList() {
+        // اقتراحات مادة الاستيراد من نفس الكلية/القسم/السنة المختارة بس،
+        // مش كل الكشوفات والمحاضرات، وإلا مواد أقسام وسنين تانية تظهر
+        // هنا وهي مش تبع الاختيار. الأسماء المختصرة المتخزنة («تحاليل»)
+        // بتتوحد بالاسم الرسمي قبل المقارنة. قسم الاستيراد مفيهوش اختيار
+        // ترم، فمواد الجدول بتتاخد من الترمين لنفس القسم والسنة.
+        var scope = readScope("importFaculty","importDepartment","importCohort");
         var existing = (typeof rosterExisting !== "undefined" && rosterExisting ? rosterExisting : [])
           .concat(typeof allSessions !== "undefined" && allSessions ? allSessions : [])
+          .filter(function (x) {
+            var sc = normScope(x);
+            return sc.faculty === scope.faculty &&
+              sc.department === scope.department && sc.cohort === scope.cohort;
+          })
           .map(function (x) { return x.subject; });
-        fillSubjectOptions($("importSubjectList"),
-          readScope("importFaculty","importDepartment","importCohort"), existing);
+        fillSubjectOptions($("importSubjectList"), scope,
+          subjectsForScope(scope, 2).concat(existing), 1);
       }
       ["importFaculty","importDepartment","importCohort"].forEach(function (id) {
         $(id).addEventListener("change", refreshImportSubjectList);
@@ -664,8 +675,7 @@
         // غريب في البيانات القديمة بيتزود عشان كشوفاته ما تضيعش.
         var departments = [];
         (fSel.value ? [fSel.value] : faculties).forEach(function (fac) {
-          (selectedSubjectDepartment ? [selectedSubjectDepartment]
-            : (UNI_STRUCTURE[fac] || [])).forEach(function (dept) {
+          (UNI_STRUCTURE[fac] || []).forEach(function (dept) {
             if (departments.indexOf(dept) === -1) departments.push(dept);
           });
         });
@@ -719,9 +729,11 @@
         }).join("");
         tSel.value = String(selectedSubjectTerm);
         var inTerm = inYear.filter(function (c) { return courseTerm(c) === selectedSubjectTerm; });
-        // السهم يعرض كل مواد السنة والترم من جدول المواد (كل أقسام الكلية
-        // المختارة)، مش بس اللي اتستورد كشفها، وإلا السنة اللي فيها كشف
-        // واحد هتظهر مادة واحدة. المواد المسجلة فعلًا بتتزود الأول، ومادة
+        // السهم يعرض كل مواد السنة والترم من جدول المواد للقسم المختار
+        // بس (ولو «كل الأقسام» يبقى كل أقسام الكلية المختارة)، مش بس اللي
+        // اتستورد كشفها، وإلا السنة اللي فيها كشف واحد هتظهر مادة واحدة،
+        // ومواد قسم تاني ما تظهرش وهي مش تبع الاختيار. المواد المسجلة
+        // فعلًا بتتزود الأول، ومادة
         // الجدول اللي اسمها بيحتوي اسم مادة مسجلة (Probability جوه
         // Introduction to Probability) ما تتكررش جنبها.
         var pickNames = [];
@@ -730,6 +742,7 @@
         var pickCohort = academicYearStart() - selectedSubjectYear + 1;
         (fSel.value ? [fSel.value] : faculties).forEach(function (fac) {
           (UNI_STRUCTURE[fac] || []).forEach(function (dept) {
+            if (selectedSubjectDepartment && dept !== selectedSubjectDepartment) return;
             subjectsForScope({ faculty: fac, department: dept, cohort: pickCohort },
               selectedSubjectTerm).forEach(function (n) {
               var key = normSubject(n).toLowerCase();
