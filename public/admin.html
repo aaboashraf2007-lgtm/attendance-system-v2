@@ -45,6 +45,21 @@
       .badge{display:inline-block;background:#FFF6E0;color:#b54708;border-radius:99px;padding:1px 10px;font-size:.78rem;font-weight:800}
       .badge.green{background:#e6f6ec;color:#067647}
       .searchbox{margin:0 0 12px;text-align:right;background:#fff}
+      /* الدكاترة: أول اتنين باينين مرقّمين، وسهم في الجنب يفتح الباقي تحتهم */
+      .person .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+        background:#0B5FA5;color:#fff;font-weight:800;font-size:.85rem}
+      .expand-row{display:flex;justify-content:flex-end;padding:8px 0 2px}
+      .expand-btn{border:1.5px solid #DCE6F1;background:#EEF5FC;color:#084A82;border-radius:99px;
+        padding:7px 16px;min-height:38px;cursor:pointer;font:inherit;font-weight:800;font-size:.88rem}
+      .expand-btn:hover{border-color:#1280CE;background:#fff}
+      /* فلاتر الدكاترة المعتمدين: كلية/قسم، سنة/ترم، والمادة بالعرض */
+      .doctor-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+        margin-top:10px;background:#EEF5FC;border:1px solid #DCE6F1;border-radius:14px;padding:14px}
+      .doctor-filters .subject-cell{grid-column:1/-1}
+      .doctor-filters select{margin:0;background:#F4F8FC;width:100%;min-height:46px;
+        border:1.5px solid #DCE6F1;border-radius:12px;padding:10px 12px;
+        font:inherit;color:#1D2B3A;text-align:center;cursor:pointer;box-sizing:border-box}
+      .doctor-filters select:focus{border-color:#1280CE;background:#fff;outline:0}
       .admin-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
       .admin-add .grow{flex:1;min-width:220px}
       .admin-add input{margin:0;background:#fff}
@@ -179,6 +194,13 @@
         </section>
         <section class="panel">
           <h2>الدكاترة المعتمدين <span class="badge green" id="docBadge">0</span></h2>
+          <div class="doctor-filters">
+            <div><label for="docFacultyFilter">الكلية</label><select id="docFacultyFilter"><option value="">كل الكليات</option></select></div>
+            <div><label for="docDepartmentFilter">القسم</label><select id="docDepartmentFilter"><option value="">كل الأقسام</option></select></div>
+            <div><label for="docYearFilter">السنة</label><select id="docYearFilter"><option value="">كل السنين</option></select></div>
+            <div><label for="docTermFilter">الترم</label><select id="docTermFilter"><option value="">كل الترمين</option><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
+            <div class="subject-cell"><label for="docSubjectFilter">المادة</label><select id="docSubjectFilter"><option value="">كل المواد</option></select></div>
+          </div>
           <div id="docList"><div class="empty">جاري التحميل…</div></div>
         </section>
       </div>
@@ -313,6 +335,8 @@
       });
       refreshImportSubjectList();
       var requests = [], doctors = [], admins = [], busy = false, currentUser = null;
+      var expandedReq = false, expandedDoc = false;
+      var docFilter = { faculty: "", department: "", year: "", term: "", subject: "" };
 
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -416,14 +440,15 @@
         if (!q) return true;
         return ((p.name || "") + " " + (p.email || "") + " " + (p.faculty || "")).toLowerCase().indexOf(q) !== -1;
       }
-      function personHtml(p, kind) {
+      function personHtml(p, kind, num) {
         var initial = esc((p.name || "؟").trim().charAt(0) || "؟");
         var date = fmtDate(kind === "req" ? p.at : p.approvedAt);
         var acts = kind === "req"
           ? '<button class="mini-btn ok" data-act="approve" data-id="' + esc(p.id) + '">موافقة</button>' +
             '<button class="mini-btn no" data-act="reject" data-id="' + esc(p.id) + '">رفض</button>'
           : '<button class="mini-btn no" data-act="remove" data-id="' + esc(p.id) + '">إزالة</button>';
-        return '<div class="person"><div class="avatar">' + initial + '</div>' +
+        return '<div class="person">' + (num ? '<div class="num">' + num + '</div>' : '') +
+          '<div class="avatar">' + initial + '</div>' +
           '<div class="info"><b>' + esc(p.name || "من غير اسم") + '</b>' +
           '<small>' + esc(p.faculty || "كلية غير مذكورة") + (date ? " — " + esc(date) : "") + '</small></div>' +
           '<div class="acts">' + acts + '</div></div>';
@@ -444,6 +469,127 @@
         var me = doctors.filter(function (d) { return d.id === currentUser.uid; })[0];
         $("adminName").textContent = (me && me.name) || currentUser.displayName || "أدمن";
       }
+      /* فلاتر الدكاترة المعتمدين: كلية/قسم/سنة/ترم/مادة، وبعدها
+         سهم الدكاترة. الدكتور بيظهر لو عنده كشف أو محاضرة مطابقة
+         للاختيارات، ولو الاختيار كلية بس بيظهر كمان لو كليته
+         المسجلة هي دي حتى لو لسه مالوش كشف. من غير اختيارات
+         بيظهر كل المعتمدين. */
+      function subjectNameMatches(a, b) {
+        var x = normSubject(a).toLowerCase(), y = normSubject(b).toLowerCase();
+        return !!x && !!y && (x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1);
+      }
+      function courseMatchesDocFilter(c, ignoreSubject) {
+        if (docFilter.faculty && c.faculty !== docFilter.faculty) return false;
+        if (docFilter.department && c.department !== docFilter.department) return false;
+        if (docFilter.year && yearNumber(c.cohort) !== +docFilter.year) return false;
+        if (docFilter.term && courseTerm(c) !== +docFilter.term) return false;
+        if (!ignoreSubject && docFilter.subject &&
+            !subjectNameMatches(c.subject, docFilter.subject)) return false;
+        return true;
+      }
+      function renderDoctorFilterOptions(courses) {
+        var faculties = Object.keys(UNI_STRUCTURE);
+        courses.forEach(function (c) {
+          if (faculties.indexOf(c.faculty) === -1) faculties.push(c.faculty);
+        });
+        if (faculties.indexOf(docFilter.faculty) === -1) docFilter.faculty = "";
+        var fSel = $("docFacultyFilter");
+        fSel.innerHTML = '<option value="">كل الكليات</option>' + faculties.map(function (f) {
+          return '<option value="' + esc(f) + '">' + esc(f) + "</option>";
+        }).join("");
+        fSel.value = docFilter.faculty;
+        var departments = [];
+        (docFilter.faculty ? [docFilter.faculty] : faculties).forEach(function (fac) {
+          (UNI_STRUCTURE[fac] || []).forEach(function (dept) {
+            if (departments.indexOf(dept) === -1) departments.push(dept);
+          });
+        });
+        courses.forEach(function (c) {
+          if ((!docFilter.faculty || c.faculty === docFilter.faculty) &&
+              departments.indexOf(c.department) === -1) departments.push(c.department);
+        });
+        if (departments.indexOf(docFilter.department) === -1) docFilter.department = "";
+        var dSel = $("docDepartmentFilter");
+        dSel.innerHTML = '<option value="">كل الأقسام</option>' + departments.map(function (dept) {
+          return '<option value="' + esc(dept) + '">' + esc(dept) + "</option>";
+        }).join("");
+        dSel.value = docFilter.department;
+        var maxYear = docFilter.faculty ? facultyYears(docFilter.faculty) : 6;
+        if (+docFilter.year > maxYear) docFilter.year = "";
+        var ySel = $("docYearFilter"), yearOpts = '<option value="">كل السنين</option>';
+        for (var yn = 1; yn <= maxYear; yn++)
+          yearOpts += '<option value="' + yn + '">سنة ' + esc(YEAR_NAMES[yn - 1] || yn) + "</option>";
+        ySel.innerHTML = yearOpts;
+        ySel.value = docFilter.year;
+        $("docTermFilter").value = docFilter.term;
+        // مواد السهم: المسجلة فعلًا الأول، وبعدها مواد الجدول
+        // للكلية/القسم/السنة/الترم المختارين، من غير تكرار.
+        var names = [];
+        courses.forEach(function (c) {
+          if (courseMatchesDocFilter(c, true) && names.indexOf(c.subject) === -1)
+            names.push(c.subject);
+        });
+        var actual = names.slice();
+        (docFilter.faculty ? [docFilter.faculty] : faculties).forEach(function (fac) {
+          (docFilter.department ? [docFilter.department]
+            : (UNI_STRUCTURE[fac] || [])).forEach(function (dept) {
+            (docFilter.year ? [+docFilter.year] : [1, 2]).forEach(function (yr) {
+              (docFilter.term ? [+docFilter.term] : [1, 2]).forEach(function (tm) {
+                subjectsForScope({ faculty: fac, department: dept,
+                  cohort: academicYearStart() - yr + 1 }, tm).forEach(function (n) {
+                  var dup = names.some(function (x) {
+                    return normSubject(x).toLowerCase() === normSubject(n).toLowerCase();
+                  }) || actual.some(function (x) { return subjectNameMatches(x, n); });
+                  if (!dup) names.push(n);
+                });
+              });
+            });
+          });
+        });
+        names.sort(function (a, b) { return a.localeCompare(b, "ar"); });
+        if (names.indexOf(docFilter.subject) === -1) docFilter.subject = "";
+        var sSel = $("docSubjectFilter");
+        sSel.innerHTML = '<option value="">كل المواد</option>' + names.map(function (n) {
+          return '<option value="' + esc(n) + '">' + esc(n) + "</option>";
+        }).join("");
+        sSel.value = docFilter.subject;
+      }
+      function doctorMatchesFilter(p, courses) {
+        var mine = courses.filter(function (c) { return c.ownerUid === p.id; });
+        if (docFilter.department || docFilter.year || docFilter.term || docFilter.subject)
+          return mine.some(function (c) { return courseMatchesDocFilter(c, false); });
+        if (docFilter.faculty) {
+          var own = p.faculty ? normScope({ faculty: p.faculty }).faculty : "";
+          return own === docFilter.faculty ||
+            mine.some(function (c) { return c.faculty === docFilter.faculty; });
+        }
+        return true;
+      }
+      /* أول اتنين باينين مرقّمين 1، 2، وسهم في الجنب يفتح
+         الباقي تحتهم مرقّمين بنفس ترتيبهم، بدل قائمة طويلة
+         تكبّر الصفحة من الأول. */
+      function renderPeople(kind, all, filtered, emptyText) {
+        var list = $(kind === "req" ? "reqList" : "docList");
+        if (!filtered.length) {
+          list.innerHTML = '<div class="empty">' + esc(emptyText) + "</div>";
+          return;
+        }
+        var expanded = kind === "req" ? expandedReq : expandedDoc;
+        var shown = expanded ? filtered : filtered.slice(0, 2);
+        var html = shown.slice(0, 2).map(function (p) {
+          return personHtml(p, kind, all.indexOf(p) + 1);
+        }).join("");
+        if (filtered.length > 2) {
+          html += '<div class="expand-row"><button class="expand-btn" data-expand="' + kind + '">' +
+            (expanded ? "إخفاء الباقي ⌃" : "عرض الباقي (" + (filtered.length - 2) + ") ⌄") +
+            "</button></div>";
+          if (expanded)
+            html += shown.slice(2).map(function (p) {
+              return personHtml(p, kind, all.indexOf(p) + 1);
+            }).join("");
+        }
+        list.innerHTML = html;
+      }
       function render() {
         renderAdminName();
         var q = $("searchBox").value.trim().toLowerCase();
@@ -451,10 +597,17 @@
         var doc = doctors.filter(function (p) { return matches(p, q); });
         $("reqBadge").textContent = requests.length;
         $("docBadge").textContent = doctors.length;
-        $("reqList").innerHTML = req.length ? req.map(function (p) { return personHtml(p, "req"); }).join("")
-          : '<div class="empty">مفيش طلبات جديدة مستنية</div>';
-        $("docList").innerHTML = doc.length ? doc.map(function (p) { return personHtml(p, "doc"); }).join("")
-          : '<div class="empty">لسه مفيش دكاترة معتمدين</div>';
+        renderPeople("req", requests, req, q ? "مفيش طلب بالبحث ده" : "مفيش طلبات جديدة مستنية");
+        var courses = (typeof rosterExisting !== "undefined" && rosterExisting) ||
+          (typeof allSessions !== "undefined" && allSessions) ? buildCourses() : [];
+        renderDoctorFilterOptions(courses);
+        var docFiltered = doc.filter(function (p) {
+          return doctorMatchesFilter(p, courses);
+        });
+        var docFilterOn = docFilter.faculty || docFilter.department ||
+          docFilter.year || docFilter.term || docFilter.subject;
+        renderPeople("doc", doctors, docFiltered,
+          q || docFilterOn ? "مفيش دكتور بالاختيارات دي" : "لسه مفيش دكاترة معتمدين");
         renderImportDoctors();
         renderSubjects();
       }
@@ -819,7 +972,7 @@
       async function loadSubjects() {
         var snap = await db.collection("sessions").get();
         allSessions = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderSubjects();
+        render();
       }
       var ADMIN_STATUS_AR = { present: "حاضر", late: "متأخر", excused: "بعذر", absent: "غائب" };
       var ADMIN_STATUS_EN = { present: "Present", late: "Late", excused: "Excused", absent: "Absent" };
@@ -1020,7 +1173,7 @@
         });
         $("rosterBadge").textContent = rosterExisting.length;
         renderStudentOptions();
-        renderSubjects();
+        render();
         return rosterExisting;
       }
       async function onRosterFile() {
@@ -1538,6 +1691,12 @@
           +repBtn.getAttribute("data-course"), repBtn);
         var rm = e.target.closest ? e.target.closest("[data-admin-remove]") : null;
         if (rm) return removeAdmin(rm.getAttribute("data-admin-remove"), rm);
+        var expBtn = e.target.closest ? e.target.closest("[data-expand]") : null;
+        if (expBtn) {
+          if (expBtn.getAttribute("data-expand") === "req") expandedReq = !expandedReq;
+          else expandedDoc = !expandedDoc;
+          render(); return;
+        }
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
         if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
       });
@@ -1579,6 +1738,22 @@
       $("healthBtn").onclick = loadHealth;
       $("clearErrBtn").onclick = clearErrors;
       $("searchBox").addEventListener("input", render);
+      $("docFacultyFilter").addEventListener("change", function () {
+        docFilter.faculty = this.value;
+        docFilter.department = ""; docFilter.subject = ""; render();
+      });
+      $("docDepartmentFilter").addEventListener("change", function () {
+        docFilter.department = this.value; docFilter.subject = ""; render();
+      });
+      $("docYearFilter").addEventListener("change", function () {
+        docFilter.year = this.value; docFilter.subject = ""; render();
+      });
+      $("docTermFilter").addEventListener("change", function () {
+        docFilter.term = this.value; docFilter.subject = ""; render();
+      });
+      $("docSubjectFilter").addEventListener("change", function () {
+        docFilter.subject = this.value; render();
+      });
       $("subjectFacultyFilter").addEventListener("change", function () {
         subjectYearTouched = false; selectedSubjectDepartment = "";
         selectedSubjectPick = ""; renderSubjects();
