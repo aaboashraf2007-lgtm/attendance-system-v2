@@ -32,8 +32,8 @@
         <summary class="sub" style="cursor:pointer">دكتور جديد؟ إنشاء حساب</summary>
         <p class="sub">املأ بياناتك هنا واضغط إرسال الطلب. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.</p>
         <div class="login-error" id="signupMsg" role="alert" aria-live="polite"></div>
-        <label for="dname">الاسم</label>
-        <div class="login-field"><span>👤</span><input id="dname" placeholder="الاسم الكامل" autocomplete="name" /></div>
+        <label for="dname">اسم الدكتور</label>
+        <div class="login-field"><span>👤</span><input id="dname" placeholder="اكتب اسم الدكتور الكامل" autocomplete="name" maxlength="60" required /></div>
         <label for="signupEmail">الإيميل</label>
         <div class="login-field"><span>✉️</span><input id="signupEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="email" /></div>
         <label for="signupFaculty">الكلية</label>
@@ -172,6 +172,7 @@
         btn.disabled = true; btn.textContent = "جاري إرسال الطلب…";
         try {
           var c = await auth.createUserWithEmailAndPassword(email, pass);
+          try { await c.user.updateProfile({ displayName: name.slice(0, 60) }); } catch (e) {}
           await db.collection("doctorRequests").doc(c.user.uid).set({
             email: email, name: name.slice(0, 60), faculty: faculty,
             at: firebase.firestore.FieldValue.serverTimestamp(),
@@ -183,6 +184,7 @@
           if (e && e.code === "auth/email-already-in-use") {
             try {
               var c2 = await auth.signInWithEmailAndPassword(email, pass);
+              if (!c2.user.displayName) { try { await c2.user.updateProfile({ displayName: name.slice(0, 60) }); } catch (e) {} }
               var rq = await db.collection("doctorRequests").doc(c2.user.uid).get();
               var roleChecks = await Promise.all([
                 db.collection("doctors").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
