@@ -73,19 +73,17 @@
          scope-row، والمادة (أو الجروب) تحتها بعرض كامل زي «المادة
          الحالية» عند الدكتور. على الشاشة الضيقة اتنين جنب بعض،
          مش واحدة تحت واحدة. */
-      .subject-filters,.unbind-filters{display:grid;gap:10px;margin:10px 0 14px;
+      .subject-filters{display:grid;gap:10px;margin:10px 0 14px;
         grid-template-columns:repeat(4,minmax(0,1fr));
         background:#EEF5FC;border:1px solid #DCE6F1;border-radius:14px;padding:14px}
-      .subject-filters .subject-cell,.unbind-filters .group-cell{grid-column:1/-1}
-      .subject-filters select,.unbind-filters select{margin:0;background:#F4F8FC;width:100%;
+      .subject-filters .subject-cell{grid-column:1/-1}
+      .subject-filters select{margin:0;background:#F4F8FC;width:100%;
         min-height:46px;border:1.5px solid #DCE6F1;border-radius:12px;padding:10px 12px;
         font:inherit;color:#1D2B3A;text-align:center;cursor:pointer}
-      .subject-filters select:focus,.unbind-filters select:focus{border-color:#1280CE;background:#fff}
-      @media(max-width:760px){.subject-filters,.unbind-filters{
+      .subject-filters select:focus{border-color:#1280CE;background:#fff}
+      @media(max-width:760px){.subject-filters{
           grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
-        .subject-filters .subject-cell,.unbind-filters .group-cell{grid-column:span 2}}
-      .unbind-suggest{margin-top:10px}
-      .unbind-suggest:empty{display:none}
+        .subject-filters .subject-cell{grid-column:span 2}}
       /* فك ربط أو حذف طالب تحت الاستيراد: الكلية والقسم والسنة جنب بعض،
          وبعدها الترم والمادة بالعرض، والجروب والطالب بالعرض، زي الشكل
          اللي كان موجود. على الموبايل اتنين جنب بعض مش واحدة تحت واحدة. */
@@ -153,7 +151,7 @@
       <div class="admin-top">
         <div class="grow">
           <h1>لوحة الأدمن</h1>
-          <p id="adminName"></p>
+          <p id="adminEmail"></p>
         </div>
         <button class="ghost small" id="toggleAdminBtn" type="button" aria-expanded="false" aria-controls="adminPanel">+ إضافة أدمن</button>
         <button class="ghost" id="refreshBtn" type="button">تحديث</button>
@@ -173,7 +171,7 @@
         <div id="adminList"><div class="empty">جاري التحميل…</div></div>
       </section>
 
-      <input class="searchbox" id="searchBox" placeholder="ابحث عن دكتور بالاسم أو الكلية…" aria-label="البحث عن دكتور" />
+      <input class="searchbox" id="searchBox" placeholder="ابحث عن دكتور بالاسم أو الإيميل أو الكلية…" aria-label="البحث عن دكتور" />
 
       <div class="admin-grid">
         <section class="panel">
@@ -200,23 +198,6 @@
         <div class="msg" id="subjectsMsg" aria-live="polite" style="text-align:right"></div>
       </section>
 
-      <section class="panel">
-        <h2>فك ربط موبايل طالب</h2>
-        <div class="unbind-filters">
-          <div><label for="adminUnbindFaculty">الكلية</label><select id="adminUnbindFaculty"></select></div>
-          <div><label for="adminUnbindDepartment">القسم</label><select id="adminUnbindDepartment"></select></div>
-          <div><label for="adminUnbindCohort">السنة</label><select id="adminUnbindCohort"></select></div>
-          <div><label for="adminUnbindTerm">الترم</label><select id="adminUnbindTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
-          <div class="group-cell"><label for="adminUnbindGroup">الجروب</label><select id="adminUnbindGroup"><option value="" selected>كل الجروبات</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select></div>
-        </div>
-        <label for="adminUnbindInput">الطالب</label>
-        <input id="adminUnbindInput" placeholder="اكتب أي جزء من الاسم، مثال: احمد أو محمد" autocomplete="off" />
-        <div id="adminUnbindSuggest" class="list unbind-suggest" aria-live="polite"></div>
-        <div class="student-acts">
-          <button class="ghost" id="adminUnbindBtn" type="button">فك ربط الموبايل</button>
-        </div>
-        <div class="msg" id="adminUnbindMsg" aria-live="polite" style="text-align:right"></div>
-      </section>
 
       <section class="panel">
         <h2>كشوفات الدكاترة وموادهم <span class="badge green" id="rosterBadge">0</span></h2>
@@ -310,7 +291,6 @@
       }
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
-      initScopeSelects("adminUnbindFaculty","adminUnbindDepartment","adminUnbindCohort");
       function refreshImportSubjectList() {
         var existing = (typeof rosterExisting !== "undefined" && rosterExisting ? rosterExisting : [])
           .concat(typeof allSessions !== "undefined" && allSessions ? allSessions : [])
@@ -401,7 +381,7 @@
         currentUser = user;
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
-        $("adminName").textContent = user.displayName || "أدمن";
+        $("adminEmail").textContent = user.email || "";
         loadAll(); loadAdmins(); loadHealth(); loadSubjects().catch(function () { subjectsMsg("مش قادر أقرأ المحاضرات (النت؟). جرب تحديث.", "err"); }); loadRosterExisting().catch(function () { rosterMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       }
 
@@ -427,7 +407,7 @@
         return ((p.name || "") + " " + (p.email || "") + " " + (p.faculty || "")).toLowerCase().indexOf(q) !== -1;
       }
       function personHtml(p, kind) {
-        var initial = esc((p.name || "؟").trim().charAt(0) || "؟");
+        var initial = esc((p.name || p.email || "؟").trim().charAt(0) || "؟");
         var date = fmtDate(kind === "req" ? p.at : p.approvedAt);
         var acts = kind === "req"
           ? '<button class="mini-btn ok" data-act="approve" data-id="' + esc(p.id) + '">موافقة</button>' +
@@ -435,6 +415,7 @@
           : '<button class="mini-btn no" data-act="remove" data-id="' + esc(p.id) + '">إزالة</button>';
         return '<div class="person"><div class="avatar">' + initial + '</div>' +
           '<div class="info"><b>' + esc(p.name || "من غير اسم") + '</b>' +
+          '<small dir="ltr" style="text-align:right">' + esc(p.email || "") + '</small>' +
           '<small>' + esc(p.faculty || "كلية غير مذكورة") + (date ? " — " + esc(date) : "") + '</small></div>' +
           '<div class="acts">' + acts + '</div></div>';
       }
@@ -442,20 +423,14 @@
       function renderImportDoctors() {
         var sel = $("importDoctor"), cur = sel.value;
         var opts = doctors.map(function (d) {
-          return '<option data-no-i18n value="' + esc(d.id) + '">' + esc(d.name || "دكتور من غير اسم") + '</option>';
+          return '<option data-no-i18n value="' + esc(d.id) + '">' + esc(d.name || d.email || d.id) + '</option>';
         });
         if (currentUser && !doctors.some(function (d) { return d.id === currentUser.uid; }))
           opts.unshift('<option data-no-i18n value="' + esc(currentUser.uid) + '">حسابي (أدمن / دكتور)</option>');
         sel.innerHTML = opts.join("");
         if (opts.length && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
       }
-      function renderAdminName() {
-        if (!currentUser) return;
-        var me = doctors.filter(function (d) { return d.id === currentUser.uid; })[0];
-        $("adminName").textContent = (me && me.name) || currentUser.displayName || "أدمن";
-      }
       function render() {
-        renderAdminName();
         var q = $("searchBox").value.trim().toLowerCase();
         var req = requests.filter(function (p) { return matches(p, q); });
         var doc = doctors.filter(function (p) { return matches(p, q); });
@@ -475,21 +450,19 @@
           (currentUser.email && (a.id === currentUser.email || a.email === currentUser.email)));
       }
       function adminLabel(a) {
-        var known = doctors.concat(requests).filter(function (x) {
-          return x.id === a.id || (a.email && x.email === a.email) || x.email === a.id;
-        })[0];
-        if (known && known.name) return known.name;
-        if (a.name) return a.name;
-        return "أدمن";
+        if (a.email) return a.email;
+        if (a.id.indexOf("@") !== -1) return a.id;
+        var known = doctors.concat(requests).filter(function (x) { return x.id === a.id; })[0];
+        return known && known.email ? known.email : "أدمن أساسي";
       }
       function renderAdmins() {
         $("adminBadge").textContent = admins.length;
         $("adminList").innerHTML = admins.length ? admins.map(function (a) {
           var self = isSelfAdmin(a), last = admins.length <= 1;
           var date = fmtDate(a.addedAt);
-          var sub = (self ? "ده انت" : "أدمن") + (date ? " — " + date : "");
+          var sub = (self ? "ده انت" : "أدمن") + (a.addedBy ? " — ضافه " + a.addedBy : "") + (date ? " — " + date : "");
           return '<div class="person"><div class="avatar">' + esc((adminLabel(a) || "؟").charAt(0)) + '</div>' +
-            '<div class="info"><b>' + esc(adminLabel(a)) + '</b>' +
+            '<div class="info"><b dir="ltr" style="text-align:right">' + esc(adminLabel(a)) + '</b>' +
             '<small>' + esc(sub) + '</small></div>' +
             '<div class="acts"><button class="mini-btn no" data-admin-remove="' + esc(a.id) + '"' +
             (self || last ? ' disabled title="' + (self ? "مش هتقدر تشيل نفسك" : "ده آخر أدمن") + '"' : "") +
@@ -548,13 +521,8 @@
         if (busy) return;
         var p = (kind === "remove" ? doctors : requests).filter(function (x) { return x.id === id; })[0];
         if (!p) return;
-        if (kind === "reject" && !confirm("ترفض طلب " + (p.name || "الدكتور") + "؟")) return;
-        if (kind === "remove" && !confirm("تشيل " + (p.name || "الدكتور") + " من الدكاترة؟ مش هيقدر يدخل النظام تاني.")) return;
-        if (kind === "approve" && !p.name) {
-          var written = prompt("الطلب ده من غير اسم. اكتب اسم الدكتور:");
-          if (!written || written.trim().length < 3) return showDash("اكتب اسم الدكتور عشان توافق على الطلب");
-          p = Object.assign({}, p, { name: written.trim().slice(0, 60) });
-        }
+        if (kind === "reject" && !confirm("ترفض طلب " + (p.name || p.email) + "؟")) return;
+        if (kind === "remove" && !confirm("تشيل " + (p.name || p.email) + " من الدكاترة؟ مش هيقدر يدخل النظام تاني.")) return;
         busy = true; if (btn) btn.disabled = true;
         try {
           if (kind === "approve") {
@@ -565,7 +533,7 @@
             });
             b.delete(db.collection("doctorRequests").doc(id));
             await b.commit();
-            showDash("اتوافق على " + (p.name || "الدكتور") + " ✅", true);
+            showDash("اتوافق على " + (p.name || p.email) + " ✅", true);
           } else if (kind === "reject") {
             await db.collection("doctorRequests").doc(id).delete();
             showDash("اترفض الطلب", true);
@@ -625,7 +593,7 @@
       }
       function doctorName(uid) {
         var d = doctors.filter(function (x) { return x.id === uid; })[0];
-        if (d) return d.name || "دكتور من غير اسم";
+        if (d) return d.name || d.email || "دكتور";
         if (currentUser && uid === currentUser.uid) return "حسابي (أدمن / دكتور)";
         return uid ? "دكتور" : "غير منسوب لدكتور (قبل الترحيل)";
       }
@@ -1027,7 +995,6 @@
           return Object.assign({ docId: d.id, uid: String(x.studentId) }, x);
         });
         $("rosterBadge").textContent = rosterExisting.length;
-        renderAdminUnbindSuggest();
         renderStudentOptions();
         renderSubjects();
         return rosterExisting;
@@ -1110,10 +1077,8 @@
         } finally { busy = false; }
       }
 
-      /* ===== فك ربط بالبحث بالاسم (زي صفحة الدكتور) =====
-         بحث صارم جوه كلية/قسم/سنة/ترم/جروب مختارين، في كل الكشوفات
-         المستوردة، والمقارنة بتتسامح مع اختلاف كتابة نفس الاختيار. */
-      var adminUnbindSelectedUid = "";
+      /* أدوات مقارنة بتتسامح مع اختلاف كتابة نفس الاختيار،
+         بيستخدمها قسم «فك ربط أو حذف طالب» اللي تحت. */
       function adminNormAr(v) {
         return String(v || "").normalize("NFKC")
           .replace(/[\u064B-\u0652\u0640]/g, "")
@@ -1143,119 +1108,12 @@
       function adminGroupOf(v) {
         return String(v || "").trim().toUpperCase().replace(/^جروب\s*/, "").trim();
       }
-      function adminUnbindPool(override) {
-        var scope = (override && override.scope) ||
-          readScope("adminUnbindFaculty", "adminUnbindDepartment", "adminUnbindCohort");
-        var term = adminTermOf(override && override.term != null ? override.term : $("adminUnbindTerm").value);
-        var group = adminGroupOf(override && override.group != null ? override.group : $("adminUnbindGroup").value);
-        var seen = {};
-        return (rosterExisting || []).filter(function (x) {
-          var y = normScope(x), uid = String(x.uid || x.studentId || "");
-          if (!uid || seen[uid]) return false;
-          var ok = adminNormScopeText(y.faculty) === adminNormScopeText(scope.faculty) &&
-            adminNormScopeText(y.department) === adminNormScopeText(scope.department) &&
-            adminCohortOf(x.cohort) === adminCohortOf(scope.cohort) &&
-            adminTermOf(x.term) === term &&
-            (!group || adminGroupOf(x.group) === group);
-          if (ok) seen[uid] = true;
-          return ok;
-        }).map(function (x) {
-          return Object.assign({}, x, { uid: String(x.uid || x.studentId || "") });
-        });
-      }
       var ADMIN_REVERSED_TOKENS = { "دمحا":1,"دمحم":1,"دملم":1,"ملمد":1,"ملمود":1,"ديس":1,"نيسح":1,"يلع":1,"نسح":1,"ميهاربا":1,"فسوي":1,"ركب":1,"دلاخ":1,"دعس":1,"رمع":1,"دومحم":1,"هللادبع":1 };
       function adminDisplayName(name) {
         var t = String(name || "").normalize("NFKC").trim();
         var hit = adminNormAr(t).split(/\s+/).some(function (w) { return ADMIN_REVERSED_TOKENS[w]; });
         return hit ? Array.from(t).reverse().join("").replace(/\s+/g, " ").trim() : t;
       }
-      function adminUnbindMatches(pool, q) {
-        var parts = adminNormAr(q).split(/\s+/).filter(Boolean);
-        if (!parts.length) return pool.slice(0, 12);
-        return pool.filter(function (x) {
-          var words = adminNormAr(adminDisplayName(x.name)).split(/\s+/).filter(Boolean);
-          return parts.every(function (part) {
-            return words.some(function (w) { return w.indexOf(part) !== -1; }) ||
-              String(x.uid).indexOf(part) !== -1;
-          });
-        }).sort(function (a, b) {
-          return (adminNormAr(adminDisplayName(b.name)).indexOf(parts[0]) === 0) -
-            (adminNormAr(adminDisplayName(a.name)).indexOf(parts[0]) === 0) ||
-            String(a.name).localeCompare(String(b.name), "ar");
-        }).slice(0, 12);
-      }
-      function adminUnbindMsg(text, kind) {
-        var e = $("adminUnbindMsg"); e.textContent = text;
-        e.className = "msg " + (kind || "");
-      }
-      function renderAdminUnbindSuggest() {
-        var box = $("adminUnbindSuggest"); if (!box) return;
-        var q = $("adminUnbindInput").value.trim();
-        var pool = adminUnbindPool();
-        var hits = adminUnbindMatches(pool, q);
-        if (!hits.length) {
-          var availMsg = "";
-          if (!pool.length) {
-            var scopeNow = readScope("adminUnbindFaculty", "adminUnbindDepartment", "adminUnbindCohort");
-            var seenScope = {}, avail = [];
-            (rosterExisting || []).forEach(function (x) {
-              var y = normScope(x);
-              if (y.faculty !== scopeNow.faculty) return;
-              var key = y.department + "|" + y.cohort;
-              if (!seenScope[key]) { seenScope[key] = 0; avail.push({ label: y.department + " - " + yearLabel(y.cohort), key: key }); }
-              seenScope[key]++;
-            });
-            if (avail.length) availMsg = " الكشوفات الموجودة في " + scopeNow.faculty + ": " +
-              avail.map(function (a) { return a.label + " (" + seenScope[a.key] + ")"; }).join(" · ");
-          }
-          box.innerHTML = '<div class="past">' + esc(pool.length
-            ? "مفيش طالب بالاسم ده في الاختيارات دي (الكشف فيه " + pool.length + " طالب)"
-            : "مفيش كشف طلاب في الاختيارات دي أصلًا." + availMsg) + "</div>";
-          return;
-        }
-        box.innerHTML = hits.map(function (x) {
-          var y = normScope(x);
-          return '<div class="item"><span data-no-i18n>' + esc(adminDisplayName(x.name)) + " (" + esc(x.uid) + ")</span>" +
-            '<span class="t"><small data-no-i18n>' + esc(y.department) + " - " +
-            esc(yearLabel(adminCohortOf(x.cohort))) + " - " + esc(termLabel(adminTermOf(x.term))) +
-            " - جروب " + esc(x.group) + "</small> " +
-            '<button type="button" class="ghost small" data-admin-unbind-uid="' + esc(x.uid) + '">اختيار</button></span></div>';
-        }).join("");
-        box.querySelectorAll("[data-admin-unbind-uid]").forEach(function (btn) {
-          btn.onclick = function () {
-            var st = adminUnbindPool().filter(function (x) {
-              return x.uid === btn.getAttribute("data-admin-unbind-uid");
-            })[0];
-            if (!st) return;
-            adminUnbindSelectedUid = st.uid;
-            $("adminUnbindInput").value = adminDisplayName(st.name) + " (" + st.uid + ")";
-            adminUnbindMsg("اخترت " + adminDisplayName(st.name) + ". دوس فك ربط الموبايل.", "ok");
-          };
-        });
-      }
-      async function adminUnbind() {
-        if (busy) return;
-        var st = adminUnbindPool().filter(function (x) {
-          return x.uid === adminUnbindSelectedUid;
-        })[0];
-        if (!st) return adminUnbindMsg("اكتب أي جزء من الاسم واختار الطالب من الاقتراحات اللي هتظهر", "warn");
-        busy = true; $("adminUnbindBtn").disabled = true;
-        try {
-          var e = await db.collection("enrollments").doc(st.uid).get();
-          if (!e.exists) return adminUnbindMsg("الطالب ده مش مفعّل أصلًا", "warn");
-          if (!confirm("هيتفك ربط " + st.name + ". الطالب هيكتب رقمه من الموبايل الجديد، وأول موبايل يكتب الرقم هو اللي بيتربط.")) return;
-          var b = db.batch();
-          b.delete(db.collection("enrollments").doc(st.uid));
-          if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
-          await b.commit();
-          adminUnbindMsg("تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
-        } catch (err) {
-          adminUnbindMsg("فك الربط ماحصلش (النت؟). جرب تاني.", "err");
-        } finally {
-          busy = false; $("adminUnbindBtn").disabled = false;
-        }
-      }
-
       /* ===== فك ربط أو حذف طالب (تحت استيراد الكشوفات) =====
          القوائم بتتبني من هيكل الجامعة وجدول المواد، مش من الكشوفات
          المستوردة بس، فكل الكليات والأقسام والسنين ومواد السنة والترم
@@ -1722,17 +1580,6 @@
         selectedSubjectPick = this.value;
         renderSubjects();
       });
-      $("adminUnbindInput").addEventListener("input", function () {
-        adminUnbindSelectedUid = ""; renderAdminUnbindSuggest();
-      });
-      $("adminUnbindInput").addEventListener("focus", renderAdminUnbindSuggest);
-      ["adminUnbindFaculty", "adminUnbindDepartment", "adminUnbindCohort",
-       "adminUnbindTerm", "adminUnbindGroup"].forEach(function (id) {
-        $(id).addEventListener("change", function () {
-          adminUnbindSelectedUid = ""; renderAdminUnbindSuggest();
-        });
-      });
-      $("adminUnbindBtn").onclick = adminUnbind;
       [["toolFaculty", "faculty"], ["toolDepartment", "department"],
        ["toolYear", "cohort"], ["toolTerm", "term"],
        ["toolSubject", "subject"], ["toolGroup", "group"],
