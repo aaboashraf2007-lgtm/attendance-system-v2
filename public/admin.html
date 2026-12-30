@@ -26,7 +26,6 @@
       .panel{background:#fff;border:1px solid #DCE6F1;border-radius:16px;padding:20px 22px;
         margin:12px 0;box-shadow:0 6px 18px rgba(11,95,165,.06);text-align:right}
       .panel h2{font-size:1.02rem;color:#084A82;margin:0 0 6px;display:flex;align-items:center;gap:8px}
-      .panel .hint{color:#52657A;font-size:.86rem;line-height:1.7;margin-bottom:12px}
       .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
       .admin-grid .panel{margin:0}
       @media(max-width:760px){.admin-grid{grid-template-columns:1fr}
@@ -103,9 +102,6 @@
       .student-path input{cursor:text;background:#fff}
       .student-path select:focus,.student-path input:focus{border-color:#1280CE;background:#fff;outline:0}
       .student-path select:disabled{opacity:.55;cursor:not-allowed}
-      .student-summary{background:#E8F2FB;border:1px solid #DCE6F1;border-radius:10px;
-        padding:9px 12px;color:#084A82;font-size:.86rem;line-height:1.7;margin:10px 0 0}
-      .student-summary:empty{display:none}
       @media(max-width:760px){.student-path{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
         .student-path .subject-cell,.student-path .student-cell{grid-column:span 2}}
       .dept-head{margin:16px 0 8px;color:#084A82;font-size:.98rem;display:flex;align-items:center;gap:8px}
@@ -113,9 +109,6 @@
       .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
       .subject-card{border:1px solid #DCE6F1;border-radius:14px;padding:14px;background:#F8FBFE;text-align:right}
       .subject-card h3{margin:0 0 4px;color:#084A82;font-size:1rem}
-      .subject-card small{display:block;color:#52657A;line-height:1.7}
-      .subject-card .today{font-weight:800;color:#067647}
-      .subject-card .today.none{color:#8A97A5;font-weight:600}
       .subject-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
       .subject-acts .mini-btn{flex:1;min-width:118px;background:#0B5FA5;color:#fff}
       .subject-acts .mini-btn.alt{background:#fff;color:#0B5FA5;border:1px solid #B9D2EA}
@@ -186,7 +179,6 @@
 
       <section class="panel hidden" id="adminPanel">
         <h2>الأدمن <span class="badge green" id="adminBadge">0</span><button class="ghost small" id="closeAdminBtn" type="button">إغلاق</button></h2>
-        <p class="hint">ضيف أدمن تاني بإيميله عشان تسلّم المشروع للكلية. يعمل حساب بنفس الإيميل من صفحة الدخول، وبعدين يدخل من هنا. الأدمن له صلاحيات كاملة، فمتضيفش غير حد موثوق.</p>
         <div class="admin-add">
           <div class="grow">
             <label for="newAdminEmail">إيميل الأدمن الجديد</label>
@@ -213,7 +205,6 @@
 
       <section class="panel">
         <h2>الدكاترة وموادهم — متابعة الحضور <span class="badge green" id="subjectsBadge">0</span></h2>
-        <p class="hint">اختار الكلية والقسم والسنة والترم والمادة، وتحت تظهر المادة دي بس: كشفها، وحضور النهاردة، والمجمع PDF وExcel.</p>
         <div class="subject-filters">
           <div><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
           <div><label for="subjectDepartmentFilter">القسم</label><select id="subjectDepartmentFilter"><option value="">كل الأقسام</option></select></div>
@@ -227,7 +218,6 @@
 
       <section class="panel">
         <h2>فك ربط موبايل طالب</h2>
-        <p class="hint">لو الطالب غيّر موبايله: اختار مكانه، اكتب أي جزء من اسمه، اختاره، ودوس فك الربط.</p>
         <div class="unbind-filters">
           <div><label for="adminUnbindFaculty">الكلية</label><select id="adminUnbindFaculty"></select></div>
           <div><label for="adminUnbindDepartment">القسم</label><select id="adminUnbindDepartment"></select></div>
@@ -246,7 +236,6 @@
 
       <section class="panel">
         <h2>كشوفات الدكاترة وموادهم <span class="badge green" id="rosterBadge">0</span></h2>
-        <p class="hint">اختار الدكتور ومكانه والمادة، وارفع ملف الكشف PDF أو Excel. هيدخل في كشف الدكتور والمادة دول بس.</p>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:180px"><label for="importDoctor">الدكتور صاحب الكشف</label><select id="importDoctor"></select></div>
           <div style="flex:1;min-width:180px"><label for="importSubject">المادة</label><input id="importSubject" list="importSubjectList" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" /><datalist id="importSubjectList"></datalist></div>
@@ -270,7 +259,6 @@
         <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
         <div class="student-tools">
           <h3>فك ربط أو حذف طالب</h3>
-          <p class="hint" style="margin:0">اختار بالترتيب: الكلية ← القسم ← السنة ← الترم ← المادة ← الجروب، وبعدين الطالب. سهم المادة فيه كل مواد القسم والسنة والترم من جدول المواد، مش بس اللي اتستورد كشفها. فك الربط لو الطالب غيّر موبايله، والحذف يشيله من كشف المادة المختارة بس.</p>
           <div class="student-path">
             <div><label for="toolFaculty">الكلية</label><select id="toolFaculty"></select></div>
             <div><label for="toolDepartment">القسم</label><select id="toolDepartment"></select></div>
@@ -281,7 +269,6 @@
             <div class="student-cell"><label for="studentSel">الطالب</label><select id="studentSel"></select></div>
             <div class="wide"><label for="toolStudentSearch">ابحث في الطلاب</label><input id="toolStudentSearch" placeholder="اكتب أي جزء من الاسم أو الرقم الجامعي" autocomplete="off" /></div>
           </div>
-          <p class="student-summary" id="studentPathSummary" data-no-i18n></p>
           <div class="student-acts">
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
             <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف من كشف المادة</button>
@@ -820,13 +807,8 @@
           }
           var todayCount = c.sessions.filter(function (x) { return sessionDay(x) === today; }).length;
           var closedCount = c.sessions.filter(function (x) { return x.status === "closed"; }).length;
-          html += '<article class="subject-card"><h3 data-no-i18n>' + esc(c.subject) + "</h3>" +
-            "<small data-no-i18n>" + esc(doctorName(c.ownerUid)) + "</small>" +
-            "<small>" + esc(c.faculty) + " · " + esc(scopeLabel(c)) + "</small>" +
-            "<small>" + c.students.length + " طالب في الكشف · " + closedCount + " محاضرة خلصت</small>" +
-            (todayCount
-              ? '<small class="today">فيه ' + todayCount + " محاضرة النهاردة</small>"
-              : '<small class="today none">مفيش محاضرة النهاردة</small>') +
+          html += '<article class="subject-card"><h3 data-no-i18n>' + esc(c.subject) +
+            (c.group ? " — جروب " + esc(c.group) : "") + "</h3>" +
             '<div class="subject-acts">' +
             '<button class="mini-btn open-roster" type="button" data-open-roster="' + i +
               '" aria-expanded="' + (openRosterKey === c.key ? "true" : "false") + '">' +
@@ -1434,22 +1416,6 @@
                 (x.group ? " · جروب " + x.group : "") };
           }), toolPath.student,
           scopeRows.length ? "مفيش طالب بالاختيارات دي" : "لسه مفيش كشف طلاب في المكان ده");
-        var chosen = subjects.filter(function (x) {
-          return x.value === toolPath.subject;
-        })[0];
-        $("studentPathSummary").textContent = toolPath.subject
-          ? toolPath.faculty + " ← " + toolPath.department + " ← " +
-            yearLabel(+toolPath.cohort) + " ← " + termLabel(+toolPath.term) + " ← " +
-            toolPath.subject + " ← " +
-            (toolPath.group ? "جروب " + toolPath.group : "كل الجروبات") +
-            " · " + display.length + " طالب" +
-            (hasSubjectRoster ? ""
-              : " · المادة دي لسه مفيش كشف ليها" +
-                (display.length
-                  ? "، والطلاب دول من كشف نفس القسم والسنة لفك الربط بس، والحذف هيتفتح لما كشفها يتستورد"
-                  : ""))
-          : "لسه مفيش مواد في جدول " + toolPath.department + " " +
-            yearLabel(+toolPath.cohort) + "، فمفيش مادة تختار منها.";
         var st = selectedToolStudent();
         $("unbindStudentBtn").disabled = !st;
         $("deleteStudentBtn").disabled = !st ||
