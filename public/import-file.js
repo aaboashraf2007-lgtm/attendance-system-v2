@@ -186,6 +186,10 @@
         return true;
       });
       var name = tokens.join(" ").trim();
+      /* طبقة نص بعض PDF بتطلع الاسم معكوس الحروف (دمحا بدل احمد):
+         بنرجّعه صح قبل ما يدخل الكشف. */
+      if (/(دمحا|دمحم|دملم|ملمد|ملمود|نيسح|ميهاربا)/.test(name))
+        name = Array.from(name).reverse().join("").replace(/\s+/g, " ").trim();
       if (name && /[A-Za-z؀-ۿ]/.test(name))
         out.push({ name: name, uid: uid, group: group || currentGroup || "" });
     });

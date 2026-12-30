@@ -808,14 +808,22 @@
             !seen.has(x.uid) && seen.add(x.uid);
         });
       }
+      // أسماء مستوردة من PDF ممكن تتخزن معكوسة الحروف (دمحا بدل احمد).
+      // بنعرفها من كلمات معكوسة مشهورة، ونعرضها صح ونبحث فيها بالاسم الصح.
+      const REVERSED_TOKENS = new Set(["دمحا","دمحم","دملم","ملمد","ملمود","ديس","نيسح","يلع","نسح","ميهاربا","فسوي","ركب","دلاخ","يرمس","دعس","رمع","قوراف","دومحم","ميحرلا","هللادبع"]);
+      const displayName = (name) => {
+        const t = String(name || "").normalize("NFKC").trim();
+        const hit = normAr(t).split(/\s+/).some((w) => REVERSED_TOKENS.has(w));
+        return hit ? [...t].reverse().join("").replace(/\s+/g, " ").trim() : t;
+      };
       function unbindMatches(pool, q) {
         const parts = normAr(q).split(/\s+/).filter(Boolean);
         if (!parts.length) return pool.slice(0, 12);
         return pool.filter((x) => {
-          const words = normAr(x.name).split(/\s+/).filter(Boolean);
+          const words = normAr(displayName(x.name)).split(/\s+/).filter(Boolean);
           return parts.every((part) => words.some((w) => w.includes(part)) || String(x.uid).includes(part));
         }).sort((a, b) =>
-          (normAr(b.name).startsWith(parts[0]) - normAr(a.name).startsWith(parts[0])) ||
+          (normAr(displayName(b.name)).startsWith(parts[0]) - normAr(displayName(a.name)).startsWith(parts[0])) ||
           String(a.name).localeCompare(String(b.name), "ar")).slice(0, 12);
       }
       // لو الاختيارات مفيهاش كشف أصلًا، نقول الكشوفات الموجودة في نفس
@@ -852,7 +860,7 @@
           return;
         }
         box.innerHTML = hits.map((x) =>
-          `<div class="item"><span data-no-i18n>${escHtml(x.name)} (${escHtml(x.uid)})</span>` +
+          `<div class="item"><span data-no-i18n>${escHtml(displayName(x.name))} (${escHtml(x.uid)})</span>` +
           `<span class="t"><small data-no-i18n>${escHtml(x.department)} - ${escHtml(yearLabel(cohortOf(x.cohort)))} - ${escHtml(termLabel(termOf(x.term)))} - جروب ${escHtml(x.group)}</small> ` +
           `<button type="button" class="btn btn-gray" style="margin:0" data-unbind-uid="${escHtml(x.uid)}">اختيار</button></span></div>`).join("");
         box.querySelectorAll("[data-unbind-uid]").forEach((btn) => {
@@ -860,8 +868,8 @@
             const st = unbindPool().find((x) => x.uid === btn.dataset.unbindUid);
             if (!st) return;
             unbindSelectedUid = st.uid;
-            $("unbindInput").value = `${st.name} (${st.uid})`;
-            msg("unbindMsg", `اخترت ${st.name}. دوس فك ربط الموبايل.`, "ok");
+            $("unbindInput").value = `${displayName(st.name)} (${st.uid})`;
+            msg("unbindMsg", `اخترت ${displayName(st.name)}. دوس فك ربط الموبايل.`, "ok");
           };
         });
       }

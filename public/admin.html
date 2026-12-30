@@ -112,6 +112,21 @@
       .subject-acts .mini-btn{flex:1;min-width:118px;background:#0B5FA5;color:#fff}
       .subject-acts .mini-btn.alt{background:#fff;color:#0B5FA5;border:1px solid #B9D2EA}
       .subject-acts .mini-btn:disabled{background:#E6EDF5;color:#8A97A5;border:0}
+      .subject-acts .mini-btn.open-roster{flex-basis:100%;background:#067647;color:#fff}
+      .roster-view{margin-top:10px;border-top:1px solid #DCE6F1;padding-top:10px}
+      .roster-view[hidden]{display:none}
+      .roster-search{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 11px;
+        border:1.5px solid #DCE6F1;border-radius:10px;font:inherit;background:#fff;color:#1D2B3A}
+      .roster-search:focus{border-color:#1280CE;outline:0}
+      .roster-students{margin:0;padding:0;list-style:none;max-height:320px;overflow:auto}
+      .roster-students li{display:flex;gap:8px;align-items:baseline;padding:7px 8px;
+        border-bottom:1px solid #EDF3F9;color:#1D2B3A}
+      .roster-students .n{color:#8A97A5;font-size:.8rem;min-width:28px}
+      .roster-students .nm{flex:1;font-weight:600}
+      .roster-students .code{color:#52657A;font-size:.82rem;direction:ltr}
+      .roster-students .grp{background:#E6F6EC;color:#067647;border-radius:99px;
+        padding:0 8px;font-size:.78rem;font-weight:800}
+      .roster-empty{color:#8A97A5;padding:10px 4px;text-align:center}
       [dir="ltr"] .subject-card{text-align:left}
       [dir="ltr"] .admin-top,[dir="ltr"] .panel,[dir="ltr"] .person{text-align:left}
       [dir="ltr"] .searchbox{text-align:left}
@@ -190,7 +205,7 @@
 
       <section class="panel">
         <h2>الدكاترة وموادهم — متابعة الحضور <span class="badge green" id="subjectsBadge">0</span></h2>
-        <p class="hint">اختار من القوائم: الكلية، القسم، السنة، الترم، وبعدين المادة، هتظهر المادة اللي اخترتها بس تحت. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
+        <p class="hint">اختار من القوائم: الكلية، القسم، السنة، الترم، وبعدين المادة، هتظهر المادة اللي اخترتها بس تحت. زرار «فتح الكشف» في أي كارت مادة يعرض طلاب الكشف كلهم بالاسم والرقم الجامعي والجروب، مع بحث جواه. وتحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
         <div class="subject-filters">
           <div><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
           <div><label for="subjectDepartmentFilter">القسم</label><select id="subjectDepartmentFilter"><option value="">كل الأقسام</option></select></div>
@@ -577,6 +592,29 @@
       var allSessions = null, adminCourses = [];
       var selectedSubjectYear = null, subjectYearTouched = false, subjectFacultyInit = false;
       var selectedSubjectTerm = 1, selectedSubjectPick = "", selectedSubjectDepartment = "";
+      var openRosterKey = "", rosterSearchByKey = {};
+      function rosterStudentsHtml(c, query) {
+        var q = String(query || "").trim().toLowerCase();
+        var list = c.students.slice().sort(function (a, b) {
+          return String(a.name || "").localeCompare(String(b.name || ""), "ar");
+        }).filter(function (st) {
+          if (!q) return true;
+          return (String(st.name || "") + " " + String(st.uid || st.studentId || ""))
+            .toLowerCase().indexOf(q) !== -1;
+        });
+        if (!c.students.length)
+          return '<div class="roster-empty">لسه مفيش طلاب في كشف المادة دي.</div>';
+        if (!list.length)
+          return '<div class="roster-empty">مفيش طالب بالاسم أو الرقم ده في الكشف.</div>';
+        return '<ol class="roster-students">' + list.map(function (st, idx) {
+          var code = String(st.uid || st.studentId || "");
+          var grp = normScope(st).group || c.group || "";
+          return "<li><span class=\"n\">" + (idx + 1) + '</span><span class="nm" data-no-i18n>' +
+            esc(st.name || "طالب") + '</span>' +
+            (code ? '<span class="code">' + esc(code) + "</span>" : "") +
+            (grp ? '<span class="grp">' + esc(grp) + "</span>" : "") + "</li>";
+        }).join("") + "</ol>";
+      }
       function subjectsMsg(text, kind) {
         var e = $("subjectsMsg"); e.textContent = text;
         e.className = "msg " + (kind || "");
@@ -781,12 +819,24 @@
               ? '<small class="today">فيه ' + todayCount + " محاضرة النهاردة</small>"
               : '<small class="today none">مفيش محاضرة النهاردة</small>') +
             '<div class="subject-acts">' +
+            '<button class="mini-btn open-roster" type="button" data-open-roster="' + i +
+              '" aria-expanded="' + (openRosterKey === c.key ? "true" : "false") + '">' +
+              (openRosterKey === c.key ? "إخفاء الكشف" : "👥 فتح الكشف") +
+              " (" + c.students.length + " طالب)</button>" +
             '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
               (todayCount ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
             '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
               (closedCount ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
             '<button class="mini-btn alt" type="button" data-report="aggCsv" data-course="' + i + '"' +
               (closedCount ? "" : " disabled") + ">Excel مجمع</button>" +
+            "</div>" +
+            '<div class="roster-view" data-roster-view="' + i + '"' +
+              (openRosterKey === c.key ? "" : " hidden") + ">" +
+              '<input class="roster-search" type="search" data-roster-search="' + i +
+                '" placeholder="ابحث في الكشف بالاسم أو الرقم الجامعي" autocomplete="off" value="' +
+                esc(rosterSearchByKey[c.key] || "") + '" />' +
+              '<div data-roster-list="' + i + '">' +
+                rosterStudentsHtml(c, rosterSearchByKey[c.key] || "") + "</div>" +
             "</div></article>";
         });
         html += "</div>";
@@ -1131,18 +1181,24 @@
           return Object.assign({}, x, { uid: String(x.uid || x.studentId || "") });
         });
       }
+      var ADMIN_REVERSED_TOKENS = { "دمحا":1,"دمحم":1,"دملم":1,"ملمد":1,"ملمود":1,"ديس":1,"نيسح":1,"يلع":1,"نسح":1,"ميهاربا":1,"فسوي":1,"ركب":1,"دلاخ":1,"دعس":1,"رمع":1,"دومحم":1,"هللادبع":1 };
+      function adminDisplayName(name) {
+        var t = String(name || "").normalize("NFKC").trim();
+        var hit = adminNormAr(t).split(/\s+/).some(function (w) { return ADMIN_REVERSED_TOKENS[w]; });
+        return hit ? Array.from(t).reverse().join("").replace(/\s+/g, " ").trim() : t;
+      }
       function adminUnbindMatches(pool, q) {
         var parts = adminNormAr(q).split(/\s+/).filter(Boolean);
         if (!parts.length) return pool.slice(0, 12);
         return pool.filter(function (x) {
-          var words = adminNormAr(x.name).split(/\s+/).filter(Boolean);
+          var words = adminNormAr(adminDisplayName(x.name)).split(/\s+/).filter(Boolean);
           return parts.every(function (part) {
             return words.some(function (w) { return w.indexOf(part) !== -1; }) ||
               String(x.uid).indexOf(part) !== -1;
           });
         }).sort(function (a, b) {
-          return (adminNormAr(b.name).indexOf(parts[0]) === 0) -
-            (adminNormAr(a.name).indexOf(parts[0]) === 0) ||
+          return (adminNormAr(adminDisplayName(b.name)).indexOf(parts[0]) === 0) -
+            (adminNormAr(adminDisplayName(a.name)).indexOf(parts[0]) === 0) ||
             String(a.name).localeCompare(String(b.name), "ar");
         }).slice(0, 12);
       }
@@ -1156,14 +1212,28 @@
         var pool = adminUnbindPool();
         var hits = adminUnbindMatches(pool, q);
         if (!hits.length) {
-          box.innerHTML = '<div class="past">' + (pool.length
+          var availMsg = "";
+          if (!pool.length) {
+            var scopeNow = readScope("adminUnbindFaculty", "adminUnbindDepartment", "adminUnbindCohort");
+            var seenScope = {}, avail = [];
+            (rosterExisting || []).forEach(function (x) {
+              var y = normScope(x);
+              if (y.faculty !== scopeNow.faculty) return;
+              var key = y.department + "|" + y.cohort;
+              if (!seenScope[key]) { seenScope[key] = 0; avail.push({ label: y.department + " - " + yearLabel(y.cohort), key: key }); }
+              seenScope[key]++;
+            });
+            if (avail.length) availMsg = " الكشوفات الموجودة في " + scopeNow.faculty + ": " +
+              avail.map(function (a) { return a.label + " (" + seenScope[a.key] + ")"; }).join(" · ");
+          }
+          box.innerHTML = '<div class="past">' + esc(pool.length
             ? "مفيش طالب بالاسم ده في الاختيارات دي (الكشف فيه " + pool.length + " طالب)"
-            : "مفيش كشف طلاب في الاختيارات دي أصلًا. غيّر الكلية أو القسم أو السنة.") + "</div>";
+            : "مفيش كشف طلاب في الاختيارات دي أصلًا." + availMsg) + "</div>";
           return;
         }
         box.innerHTML = hits.map(function (x) {
           var y = normScope(x);
-          return '<div class="item"><span data-no-i18n>' + esc(x.name) + " (" + esc(x.uid) + ")</span>" +
+          return '<div class="item"><span data-no-i18n>' + esc(adminDisplayName(x.name)) + " (" + esc(x.uid) + ")</span>" +
             '<span class="t"><small data-no-i18n>' + esc(y.department) + " - " +
             esc(yearLabel(adminCohortOf(x.cohort))) + " - " + esc(termLabel(adminTermOf(x.term))) +
             " - جروب " + esc(x.group) + "</small> " +
@@ -1176,8 +1246,8 @@
             })[0];
             if (!st) return;
             adminUnbindSelectedUid = st.uid;
-            $("adminUnbindInput").value = st.name + " (" + st.uid + ")";
-            adminUnbindMsg("اخترت " + st.name + ". دوس فك ربط الموبايل.", "ok");
+            $("adminUnbindInput").value = adminDisplayName(st.name) + " (" + st.uid + ")";
+            adminUnbindMsg("اخترت " + adminDisplayName(st.name) + ". دوس فك ربط الموبايل.", "ok");
           };
         });
       }
@@ -1587,6 +1657,19 @@
       }
 
       document.addEventListener("click", function (e) {
+        var rosterBtn = e.target.closest ? e.target.closest("[data-open-roster]") : null;
+        if (rosterBtn) {
+          var course = adminCourses[+rosterBtn.getAttribute("data-open-roster")];
+          if (!course) return;
+          openRosterKey = openRosterKey === course.key ? "" : course.key;
+          renderSubjects();
+          if (openRosterKey) {
+            var search = document.querySelector(
+              '[data-roster-search="' + rosterBtn.getAttribute("data-open-roster") + '"]');
+            if (search) search.focus();
+          }
+          return;
+        }
         var repBtn = e.target.closest ? e.target.closest("[data-report]") : null;
         if (repBtn) return adminReport(repBtn.getAttribute("data-report"),
           +repBtn.getAttribute("data-course"), repBtn);
@@ -1594,6 +1677,16 @@
         if (rm) return removeAdmin(rm.getAttribute("data-admin-remove"), rm);
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
         if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
+      });
+      document.addEventListener("input", function (e) {
+        var input = e.target.closest ? e.target.closest("[data-roster-search]") : null;
+        if (!input) return;
+        var idx = input.getAttribute("data-roster-search");
+        var course = adminCourses[+idx];
+        if (!course) return;
+        rosterSearchByKey[course.key] = input.value;
+        var list = document.querySelector('[data-roster-list="' + idx + '"]');
+        if (list) list.innerHTML = rosterStudentsHtml(course, input.value);
       });
       $("toggleAdminBtn").onclick = function () {
         var panel = $("adminPanel");
