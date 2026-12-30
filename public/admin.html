@@ -89,6 +89,15 @@
       .year-btn.active{background:#0B5FA5;color:#fff;border-color:#0B5FA5;box-shadow:0 4px 12px rgba(11,95,165,.25)}
       .year-btn .cnt{background:#E8F2FB;color:#084A82;border-radius:99px;padding:0 9px;font-size:.8rem;line-height:1.7}
       .year-btn.active .cnt{background:rgba(255,255,255,.25);color:#fff}
+      .subject-filters{display:flex;flex-direction:column}
+      .subject-filters .faculty-cell{min-width:200px}
+      .subject-filters select{margin:0;background:#fff;width:100%}
+      @media(min-width:761px){
+        .subject-filters{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:10px 0 4px}
+        .subject-filters .faculty-cell{flex:1.1;min-width:170px}
+        .subject-filters .year-tabs{margin:0;flex-wrap:nowrap}
+        .subject-filters .subject-pick{flex:1.4;margin:0;min-width:200px}
+        .subject-filters .year-btn{padding:10px 12px;white-space:nowrap}}
       .subject-pick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;align-items:flex-end}
       .subject-pick .grow{flex:1;min-width:220px}
       .subject-pick select{margin:0;background:#fff;width:100%;min-height:46px;border:1px solid #B9D2EA;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;color:#0B5FA5;cursor:pointer}
@@ -183,12 +192,12 @@
       <section class="panel">
         <h2>الدكاترة وموادهم — متابعة الحضور <span class="badge green" id="subjectsBadge">0</span></h2>
         <p class="hint">اختار الكلية الأول، وبعدين السنة والترم، وبعدين المادة من السهم، هتظهر المادة اللي اخترتها بس تحت. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
-        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-          <div style="flex:1;min-width:200px"><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
+        <div class="subject-filters">
+          <div class="faculty-cell"><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
+          <div class="year-tabs" id="subjectYearTabs" role="tablist" aria-label="السنة الدراسية"></div>
+          <div class="year-tabs" id="subjectTermTabs" role="tablist" aria-label="الترم"></div>
+          <div class="subject-pick"><div class="grow"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">كل المواد</option></select></div></div>
         </div>
-        <div class="year-tabs" id="subjectYearTabs" role="tablist" aria-label="السنة الدراسية"></div>
-        <div class="year-tabs" id="subjectTermTabs" role="tablist" aria-label="الترم"></div>
-        <div class="subject-pick"><div class="grow"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">كل المواد</option></select></div></div>
         <div id="subjectsList"><div class="empty">جاري تحميل المواد…</div></div>
         <div class="msg" id="subjectsMsg" aria-live="polite" style="text-align:right"></div>
       </section>
