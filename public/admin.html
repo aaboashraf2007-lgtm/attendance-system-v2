@@ -676,8 +676,30 @@
             '</span><span class="cnt">' + termCounts[t] + "</span></button>";
         }).join("");
         var inTerm = inYear.filter(function (c) { return courseTerm(c) === selectedSubjectTerm; });
+        // السهم يعرض كل مواد السنة والترم من جدول المواد (كل أقسام الكلية
+        // المختارة)، مش بس اللي اتستورد كشفها، وإلا السنة اللي فيها كشف
+        // واحد هتظهر مادة واحدة. المواد المسجلة فعلًا بتتزود الأول، ومادة
+        // الجدول اللي اسمها بيحتوي اسم مادة مسجلة (Probability جوه
+        // Introduction to Probability) ما تتكررش جنبها.
         var pickNames = [];
         inTerm.forEach(function (c) { if (pickNames.indexOf(c.subject) === -1) pickNames.push(c.subject); });
+        var actualNames = pickNames.slice();
+        var pickCohort = academicYearStart() - selectedSubjectYear + 1;
+        (fSel.value ? [fSel.value] : faculties).forEach(function (fac) {
+          (UNI_STRUCTURE[fac] || []).forEach(function (dept) {
+            subjectsForScope({ faculty: fac, department: dept, cohort: pickCohort },
+              selectedSubjectTerm).forEach(function (n) {
+              var key = normSubject(n).toLowerCase();
+              var dup = pickNames.some(function (x) {
+                return normSubject(x).toLowerCase() === key;
+              }) || actualNames.some(function (x) {
+                var xk = normSubject(x).toLowerCase();
+                return key.indexOf(xk) !== -1 || xk.indexOf(key) !== -1;
+              });
+              if (!dup) pickNames.push(n);
+            });
+          });
+        });
         pickNames.sort(function (a, b) { return a.localeCompare(b, "ar"); });
         if (pickNames.indexOf(selectedSubjectPick) === -1) selectedSubjectPick = "";
         var pickSel = $("subjectPickFilter");
@@ -691,8 +713,10 @@
           : inTerm;
         $("subjectsBadge").textContent = adminCourses.length;
         if (!adminCourses.length) {
-          $("subjectsList").innerHTML = '<div class="empty">' + (inFaculty.length
-            ? "مفيش مواد في السنة والترم دول لسه. اختار سنة أو ترم تاني من فوق."
+          $("subjectsList").innerHTML = '<div class="empty">' + (selectedSubjectPick
+            ? "المادة دي لسه مفيش كشف أو محاضرات ليها. أول ما دكتور يستورد كشفها هتظهر هنا."
+            : inFaculty.length
+            ? "مفيش كشوفات في السنة والترم دول لسه. اختار سنة أو ترم تاني من فوق."
             : "لسه مفيش مواد. أول ما دكتور يستورد كشف مادة أو يبدأ محاضرة هتظهر هنا تحت سنتها.") + "</div>";
           return;
         }
