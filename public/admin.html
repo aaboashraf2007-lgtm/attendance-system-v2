@@ -57,15 +57,16 @@
       .student-tools{border-top:1px solid #EEF3F9;margin-top:16px;padding-top:14px}
       .student-tools h3{margin:0 0 4px;color:#084A82;font-size:1rem}
       .student-tools select{margin:0;background:#fff;width:100%}
-      .student-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+      .student-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;
+        background:#EEF5FC;border:1px solid #DCE6F1;border-radius:14px;padding:14px}
       .student-path .subject-cell{grid-column:span 2}
       .student-path .wide{grid-column:1/-1}
       .student-summary{background:#E8F2FB;border:1px solid #DCE6F1;border-radius:10px;
         color:#084A82;font-size:.88rem;font-weight:700;line-height:1.8;
         margin:12px 0 0;padding:9px 12px}
       .student-summary:empty{display:none}
-      @media(max-width:760px){.student-path{grid-template-columns:1fr}
-        .student-path .subject-cell{grid-column:auto}}
+      @media(max-width:760px){.student-path{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+        .student-path .subject-cell{grid-column:span 2}}
       .student-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
       .student-acts .ghost{flex:1;min-width:180px}
       .student-acts .ghost:disabled{opacity:.45;cursor:not-allowed}
@@ -81,26 +82,24 @@
       .sys-row small{display:block;color:#52657A;line-height:1.7}
       .sys-row .btn{width:auto;padding:10px 18px;margin:0}
       .health-ok{color:#067647;font-weight:700}
-      .year-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
-      .year-btn{border:1px solid #B9D2EA;background:#fff;color:#0B5FA5;border-radius:12px;
-        padding:10px 16px;min-height:46px;cursor:pointer;font:inherit;font-weight:800;font-size:.95rem;
-        display:inline-flex;align-items:center;gap:8px}
-      .year-btn:hover{background:#E8F2FB}
-      .year-btn.active{background:#0B5FA5;color:#fff;border-color:#0B5FA5;box-shadow:0 4px 12px rgba(11,95,165,.25)}
-      .year-btn .cnt{background:#E8F2FB;color:#084A82;border-radius:99px;padding:0 9px;font-size:.8rem;line-height:1.7}
-      .year-btn.active .cnt{background:rgba(255,255,255,.25);color:#fff}
-      .subject-filters{display:flex;flex-direction:column}
-      .subject-filters .faculty-cell{min-width:200px}
-      .subject-filters select{margin:0;background:#fff;width:100%}
-      @media(min-width:761px){
-        .subject-filters{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:10px 0 4px}
-        .subject-filters .faculty-cell{flex:1.1;min-width:170px}
-        .subject-filters .year-tabs{margin:0;flex-wrap:nowrap}
-        .subject-filters .subject-pick{flex:1.4;margin:0;min-width:200px}
-        .subject-filters .year-btn{padding:10px 12px;white-space:nowrap}}
-      .subject-pick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;align-items:flex-end}
-      .subject-pick .grow{flex:1;min-width:220px}
-      .subject-pick select{margin:0;background:#fff;width:100%;min-height:46px;border:1px solid #B9D2EA;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;color:#0B5FA5;cursor:pointer}
+      /* فلاتر متابعة الحضور وفك الربط زي صفحة الدكتور بالظبط:
+         الكلية والقسم والسنة والترم جنب بعض في صف واحد جوه صندوق
+         scope-row، والمادة (أو الجروب) تحتها بعرض كامل زي «المادة
+         الحالية» عند الدكتور. على الشاشة الضيقة اتنين جنب بعض،
+         مش واحدة تحت واحدة. */
+      .subject-filters,.unbind-filters{display:grid;gap:10px;margin:10px 0 14px;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        background:#EEF5FC;border:1px solid #DCE6F1;border-radius:14px;padding:14px}
+      .subject-filters .subject-cell,.unbind-filters .group-cell{grid-column:1/-1}
+      .subject-filters select,.unbind-filters select{margin:0;background:#F4F8FC;width:100%;
+        min-height:46px;border:1.5px solid #DCE6F1;border-radius:12px;padding:10px 12px;
+        font:inherit;color:#1D2B3A;text-align:center;cursor:pointer}
+      .subject-filters select:focus,.unbind-filters select:focus{border-color:#1280CE;background:#fff}
+      @media(max-width:760px){.subject-filters,.unbind-filters{
+          grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+        .subject-filters .subject-cell,.unbind-filters .group-cell{grid-column:span 2}}
+      .unbind-suggest{margin-top:10px}
+      .unbind-suggest:empty{display:none}
       .dept-head{margin:16px 0 8px;color:#084A82;font-size:.98rem;display:flex;align-items:center;gap:8px}
       .dept-head .cnt{background:#e6f6ec;color:#067647;border-radius:99px;padding:0 9px;font-size:.78rem;line-height:1.8}
       .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -191,15 +190,35 @@
 
       <section class="panel">
         <h2>الدكاترة وموادهم — متابعة الحضور <span class="badge green" id="subjectsBadge">0</span></h2>
-        <p class="hint">اختار الكلية الأول، وبعدين السنة والترم، وبعدين المادة من السهم، هتظهر المادة اللي اخترتها بس تحت. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
+        <p class="hint">اختار من القوائم: الكلية، القسم، السنة، الترم، وبعدين المادة، هتظهر المادة اللي اخترتها بس تحت. تحت كل مادة: PDF النهاردة فيه مين حضر النهاردة، وPDF وExcel مجمعين بيجمعوا كل المحاضرات اللي خلصت (حضور وغياب ونسبة بس، من غير درجة — الدرجات الدكاترة بيحسبوها بنفسهم).</p>
         <div class="subject-filters">
-          <div class="faculty-cell"><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
-          <div class="year-tabs" id="subjectYearTabs" role="tablist" aria-label="السنة الدراسية"></div>
-          <div class="year-tabs" id="subjectTermTabs" role="tablist" aria-label="الترم"></div>
-          <div class="subject-pick"><div class="grow"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">كل المواد</option></select></div></div>
+          <div><label for="subjectFacultyFilter">الكلية</label><select id="subjectFacultyFilter"><option value="">كل الكليات</option></select></div>
+          <div><label for="subjectDepartmentFilter">القسم</label><select id="subjectDepartmentFilter"><option value="">كل الأقسام</option></select></div>
+          <div><label for="subjectYearFilter">السنة</label><select id="subjectYearFilter"></select></div>
+          <div><label for="subjectTermFilter">الترم</label><select id="subjectTermFilter"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
+          <div class="subject-cell"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">كل المواد</option></select></div>
         </div>
         <div id="subjectsList"><div class="empty">جاري تحميل المواد…</div></div>
         <div class="msg" id="subjectsMsg" aria-live="polite" style="text-align:right"></div>
+      </section>
+
+      <section class="panel">
+        <h2>فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h2>
+        <p class="hint">اختار الكلية والقسم والسنة والترم والجروب، واكتب أي جزء من اسم الطالب، واختاره من الاقتراحات وفك ربط موبايله القديم. البحث جوه الاختيارات دي بس، في كل الكشوفات المستوردة.</p>
+        <div class="unbind-filters">
+          <div><label for="adminUnbindFaculty">الكلية</label><select id="adminUnbindFaculty"></select></div>
+          <div><label for="adminUnbindDepartment">القسم</label><select id="adminUnbindDepartment"></select></div>
+          <div><label for="adminUnbindCohort">السنة</label><select id="adminUnbindCohort"></select></div>
+          <div><label for="adminUnbindTerm">الترم</label><select id="adminUnbindTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
+          <div class="group-cell"><label for="adminUnbindGroup">الجروب</label><select id="adminUnbindGroup"><option value="" selected>كل الجروبات</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select></div>
+        </div>
+        <label for="adminUnbindInput">الطالب</label>
+        <input id="adminUnbindInput" placeholder="اكتب أي جزء من الاسم، مثال: احمد أو محمد" autocomplete="off" />
+        <div id="adminUnbindSuggest" class="list unbind-suggest" aria-live="polite"></div>
+        <div class="student-acts">
+          <button class="ghost" id="adminUnbindBtn" type="button">فك ربط الموبايل</button>
+        </div>
+        <div class="msg" id="adminUnbindMsg" aria-live="polite" style="text-align:right"></div>
       </section>
 
       <section class="panel">
@@ -294,6 +313,7 @@
       }
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
+      initScopeSelects("adminUnbindFaculty","adminUnbindDepartment","adminUnbindCohort");
       function refreshImportSubjectList() {
         var existing = (typeof rosterExisting !== "undefined" && rosterExisting ? rosterExisting : [])
           .concat(typeof allSessions !== "undefined" && allSessions ? allSessions : [])
@@ -556,7 +576,7 @@
       /* ===== متابعة الأدمن: كل دكتور ومواده، PDF النهاردة + مجمع من غير درجة ===== */
       var allSessions = null, adminCourses = [];
       var selectedSubjectYear = null, subjectYearTouched = false, subjectFacultyInit = false;
-      var selectedSubjectTerm = 1, selectedSubjectPick = "";
+      var selectedSubjectTerm = 1, selectedSubjectPick = "", selectedSubjectDepartment = "";
       function subjectsMsg(text, kind) {
         var e = $("subjectsMsg"); e.textContent = text;
         e.className = "msg " + (kind || "");
@@ -638,10 +658,32 @@
           return (doctorName(c.ownerUid) + " " + c.subject + " " + c.faculty + " " +
             c.department).toLowerCase().indexOf(q) !== -1;
         });
-        // أزرار السنة حسب مدة الكلية المختارة (علوم لحد رابعة، صيدلة لحد
+        // قائمة القسم: أقسام الكلية المختارة من هيكل الجامعة، وأي قسم
+        // غريب في البيانات القديمة بيتزود عشان كشوفاته ما تضيعش.
+        var departments = [];
+        (fSel.value ? [fSel.value] : faculties).forEach(function (fac) {
+          (selectedSubjectDepartment ? [selectedSubjectDepartment]
+            : (UNI_STRUCTURE[fac] || [])).forEach(function (dept) {
+            if (departments.indexOf(dept) === -1) departments.push(dept);
+          });
+        });
+        inFaculty.forEach(function (c) {
+          if (departments.indexOf(c.department) === -1) departments.push(c.department);
+        });
+        if (departments.indexOf(selectedSubjectDepartment) === -1) selectedSubjectDepartment = "";
+        var dSel = $("subjectDepartmentFilter");
+        dSel.innerHTML = '<option value="">كل الأقسام</option>' + departments.map(function (dept) {
+          var cnt = inFaculty.filter(function (c) { return c.department === dept; }).length;
+          return '<option value="' + esc(dept) + '">' + esc(dept) + " (" + cnt + ")</option>";
+        }).join("");
+        dSel.value = selectedSubjectDepartment;
+        var inDept = selectedSubjectDepartment
+          ? inFaculty.filter(function (c) { return c.department === selectedSubjectDepartment; })
+          : inFaculty;
+        // قائمة السنة حسب مدة الكلية المختارة (علوم لحد رابعة، صيدلة لحد
         // سادسة، وكل الكليات لحد سادسة)، وعدد مواد كل سنة جنبها.
         var yearCounts = {};
-        inFaculty.forEach(function (c) {
+        inDept.forEach(function (c) {
           var n = yearNumber(c.cohort);
           yearCounts[n] = (yearCounts[n] || 0) + 1;
         });
@@ -657,24 +699,23 @@
           var firstWith = years.filter(function (n) { return yearCounts[n]; })[0];
           selectedSubjectYear = firstWith === undefined ? 1 : firstWith;
         }
-        $("subjectYearTabs").innerHTML = years.map(function (n) {
+        var ySel = $("subjectYearFilter");
+        ySel.innerHTML = years.map(function (n) {
           var label = n < 1 ? "سنة أولى (قادمة)" : "سنة " + (YEAR_NAMES[n - 1] || n);
-          return '<button class="year-btn' + (n === selectedSubjectYear ? " active" : "") +
-            '" type="button" role="tab" aria-selected="' + (n === selectedSubjectYear) +
-            '" data-year="' + n + '"><span>' + esc(label) + '</span><span class="cnt">' +
-            (yearCounts[n] || 0) + "</span></button>";
+          return '<option value="' + n + '">' + esc(label) + " (" + (yearCounts[n] || 0) + ")</option>";
         }).join("");
-        var inYear = inFaculty.filter(function (c) {
+        ySel.value = String(selectedSubjectYear);
+        var inYear = inDept.filter(function (c) {
           return yearNumber(c.cohort) === selectedSubjectYear;
         });
         var termCounts = { 1: 0, 2: 0 };
         inYear.forEach(function (c) { termCounts[courseTerm(c)]++; });
-        $("subjectTermTabs").innerHTML = [1, 2].map(function (t) {
-          return '<button class="year-btn' + (t === selectedSubjectTerm ? " active" : "") +
-            '" type="button" role="tab" aria-selected="' + (t === selectedSubjectTerm) +
-            '" data-term="' + t + '"><span>' + (t === 1 ? "ترم أول" : "ترم تاني") +
-            '</span><span class="cnt">' + termCounts[t] + "</span></button>";
+        var tSel = $("subjectTermFilter");
+        tSel.innerHTML = [1, 2].map(function (t) {
+          return '<option value="' + t + '">' + (t === 1 ? "الترم الأول" : "الترم الثاني") +
+            " (" + termCounts[t] + ")</option>";
         }).join("");
+        tSel.value = String(selectedSubjectTerm);
         var inTerm = inYear.filter(function (c) { return courseTerm(c) === selectedSubjectTerm; });
         // السهم يعرض كل مواد السنة والترم من جدول المواد (كل أقسام الكلية
         // المختارة)، مش بس اللي اتستورد كشفها، وإلا السنة اللي فيها كشف
@@ -715,8 +756,8 @@
         if (!adminCourses.length) {
           $("subjectsList").innerHTML = '<div class="empty">' + (selectedSubjectPick
             ? "المادة دي لسه مفيش كشف أو محاضرات ليها. أول ما دكتور يستورد كشفها هتظهر هنا."
-            : inFaculty.length
-            ? "مفيش كشوفات في السنة والترم دول لسه. اختار سنة أو ترم تاني من فوق."
+            : inDept.length
+            ? "مفيش كشوفات في السنة والترم دول لسه. اختار سنة أو ترم تاني من القوائم فوق."
             : "لسه مفيش مواد. أول ما دكتور يستورد كشف مادة أو يبدأ محاضرة هتظهر هنا تحت سنتها.") + "</div>";
           return;
         }
@@ -955,6 +996,7 @@
         });
         $("rosterBadge").textContent = rosterExisting.length;
         renderStudentOptions();
+        renderAdminUnbindSuggest();
         renderSubjects();
         return rosterExisting;
       }
@@ -1034,6 +1076,132 @@
           $("importRosterBtn").disabled = false;
           rosterMsg("الاستيراد ماحصلش (" + ((e && e.code) || "النت؟") + "). جرب تاني.", "err");
         } finally { busy = false; }
+      }
+
+      /* ===== فك ربط بالبحث بالاسم (زي صفحة الدكتور) =====
+         بحث صارم جوه كلية/قسم/سنة/ترم/جروب مختارين، في كل الكشوفات
+         المستوردة، والمقارنة بتتسامح مع اختلاف كتابة نفس الاختيار. */
+      var adminUnbindSelectedUid = "";
+      function adminNormAr(v) {
+        return String(v || "").normalize("NFKC")
+          .replace(/[\u064B-\u0652\u0640]/g, "")
+          .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+          .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+          .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+          .replace(/[^\u0600-\u06FFa-zA-Z0-9 ]/g, " ")
+          .replace(/\s+/g, " ").trim().toLowerCase();
+      }
+      function adminNormScopeText(v) {
+        return adminNormAr(v).split(" ").map(function (w) {
+          return w.length > 3 && w.indexOf("ال") === 0 ? w.slice(2) : w;
+        }).join(" ");
+      }
+      function adminCohortOf(v) {
+        var t = adminNormAr(v);
+        var names = { "اولي": 1, "ثانيه": 2, "ثالثه": 3, "رابعه": 4, "خامسه": 5, "سادسه": 6 };
+        var n = names[t] || +t;
+        if (n >= 2000) return n;
+        if (n >= 1 && n <= 8) return academicYearStart() - n + 1;
+        return DEFAULT_COHORT;
+      }
+      function adminTermOf(v) {
+        var t = adminNormAr(v);
+        return t === "2" || t.indexOf("ثان") !== -1 ? 2 : 1;
+      }
+      function adminGroupOf(v) {
+        return String(v || "").trim().toUpperCase().replace(/^جروب\s*/, "").trim();
+      }
+      function adminUnbindPool(override) {
+        var scope = (override && override.scope) ||
+          readScope("adminUnbindFaculty", "adminUnbindDepartment", "adminUnbindCohort");
+        var term = adminTermOf(override && override.term != null ? override.term : $("adminUnbindTerm").value);
+        var group = adminGroupOf(override && override.group != null ? override.group : $("adminUnbindGroup").value);
+        var seen = {};
+        return (rosterExisting || []).filter(function (x) {
+          var y = normScope(x), uid = String(x.uid || x.studentId || "");
+          if (!uid || seen[uid]) return false;
+          var ok = adminNormScopeText(y.faculty) === adminNormScopeText(scope.faculty) &&
+            adminNormScopeText(y.department) === adminNormScopeText(scope.department) &&
+            adminCohortOf(x.cohort) === adminCohortOf(scope.cohort) &&
+            adminTermOf(x.term) === term &&
+            (!group || adminGroupOf(x.group) === group);
+          if (ok) seen[uid] = true;
+          return ok;
+        }).map(function (x) {
+          return Object.assign({}, x, { uid: String(x.uid || x.studentId || "") });
+        });
+      }
+      function adminUnbindMatches(pool, q) {
+        var parts = adminNormAr(q).split(/\s+/).filter(Boolean);
+        if (!parts.length) return pool.slice(0, 12);
+        return pool.filter(function (x) {
+          var words = adminNormAr(x.name).split(/\s+/).filter(Boolean);
+          return parts.every(function (part) {
+            return words.some(function (w) { return w.indexOf(part) !== -1; }) ||
+              String(x.uid).indexOf(part) !== -1;
+          });
+        }).sort(function (a, b) {
+          return (adminNormAr(b.name).indexOf(parts[0]) === 0) -
+            (adminNormAr(a.name).indexOf(parts[0]) === 0) ||
+            String(a.name).localeCompare(String(b.name), "ar");
+        }).slice(0, 12);
+      }
+      function adminUnbindMsg(text, kind) {
+        var e = $("adminUnbindMsg"); e.textContent = text;
+        e.className = "msg " + (kind || "");
+      }
+      function renderAdminUnbindSuggest() {
+        var box = $("adminUnbindSuggest"); if (!box) return;
+        var q = $("adminUnbindInput").value.trim();
+        var pool = adminUnbindPool();
+        var hits = adminUnbindMatches(pool, q);
+        if (!hits.length) {
+          box.innerHTML = '<div class="past">' + (pool.length
+            ? "مفيش طالب بالاسم ده في الاختيارات دي (الكشف فيه " + pool.length + " طالب)"
+            : "مفيش كشف طلاب في الاختيارات دي أصلًا. غيّر الكلية أو القسم أو السنة.") + "</div>";
+          return;
+        }
+        box.innerHTML = hits.map(function (x) {
+          var y = normScope(x);
+          return '<div class="item"><span data-no-i18n>' + esc(x.name) + " (" + esc(x.uid) + ")</span>" +
+            '<span class="t"><small data-no-i18n>' + esc(y.department) + " - " +
+            esc(yearLabel(adminCohortOf(x.cohort))) + " - " + esc(termLabel(adminTermOf(x.term))) +
+            " - جروب " + esc(x.group) + "</small> " +
+            '<button type="button" class="ghost small" data-admin-unbind-uid="' + esc(x.uid) + '">اختيار</button></span></div>';
+        }).join("");
+        box.querySelectorAll("[data-admin-unbind-uid]").forEach(function (btn) {
+          btn.onclick = function () {
+            var st = adminUnbindPool().filter(function (x) {
+              return x.uid === btn.getAttribute("data-admin-unbind-uid");
+            })[0];
+            if (!st) return;
+            adminUnbindSelectedUid = st.uid;
+            $("adminUnbindInput").value = st.name + " (" + st.uid + ")";
+            adminUnbindMsg("اخترت " + st.name + ". دوس فك ربط الموبايل.", "ok");
+          };
+        });
+      }
+      async function adminUnbind() {
+        if (busy) return;
+        var st = adminUnbindPool().filter(function (x) {
+          return x.uid === adminUnbindSelectedUid;
+        })[0];
+        if (!st) return adminUnbindMsg("اكتب أي جزء من الاسم واختار الطالب من الاقتراحات اللي هتظهر", "warn");
+        busy = true; $("adminUnbindBtn").disabled = true;
+        try {
+          var e = await db.collection("enrollments").doc(st.uid).get();
+          if (!e.exists) return adminUnbindMsg("الطالب ده مش مفعّل أصلًا", "warn");
+          if (!confirm("هيتفك ربط " + st.name + ". الطالب هيكتب رقمه من الموبايل الجديد، وأول موبايل يكتب الرقم هو اللي بيتربط.")) return;
+          var b = db.batch();
+          b.delete(db.collection("enrollments").doc(st.uid));
+          if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
+          await b.commit();
+          adminUnbindMsg("تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+        } catch (err) {
+          adminUnbindMsg("فك الربط ماحصلش (النت؟). جرب تاني.", "err");
+        } finally {
+          busy = false; $("adminUnbindBtn").disabled = false;
+        }
       }
 
       /* ===== حذف طالب وفك ربط موبايله (زي صفحة الدكتور) ===== */
@@ -1480,26 +1648,36 @@
       $("clearErrBtn").onclick = clearErrors;
       $("searchBox").addEventListener("input", render);
       $("subjectFacultyFilter").addEventListener("change", function () {
+        subjectYearTouched = false; selectedSubjectDepartment = "";
+        selectedSubjectPick = ""; renderSubjects();
+      });
+      $("subjectDepartmentFilter").addEventListener("change", function () {
+        selectedSubjectDepartment = this.value;
         subjectYearTouched = false; selectedSubjectPick = ""; renderSubjects();
       });
-      $("subjectTermTabs").addEventListener("click", function (e) {
-        var btn = e.target.closest("[data-term]");
-        if (!btn) return;
-        selectedSubjectTerm = +btn.getAttribute("data-term");
-        selectedSubjectPick = "";
-        renderSubjects();
+      $("subjectYearFilter").addEventListener("change", function () {
+        selectedSubjectYear = +this.value;
+        subjectYearTouched = true; selectedSubjectPick = ""; renderSubjects();
+      });
+      $("subjectTermFilter").addEventListener("change", function () {
+        selectedSubjectTerm = +this.value;
+        selectedSubjectPick = ""; renderSubjects();
       });
       $("subjectPickFilter").addEventListener("change", function () {
         selectedSubjectPick = this.value;
         renderSubjects();
       });
-      $("subjectYearTabs").addEventListener("click", function (e) {
-        var btn = e.target.closest("[data-year]");
-        if (!btn) return;
-        selectedSubjectYear = +btn.getAttribute("data-year");
-        subjectYearTouched = true; selectedSubjectPick = "";
-        renderSubjects();
+      $("adminUnbindInput").addEventListener("input", function () {
+        adminUnbindSelectedUid = ""; renderAdminUnbindSuggest();
       });
+      $("adminUnbindInput").addEventListener("focus", renderAdminUnbindSuggest);
+      ["adminUnbindFaculty", "adminUnbindDepartment", "adminUnbindCohort",
+       "adminUnbindTerm", "adminUnbindGroup"].forEach(function (id) {
+        $(id).addEventListener("change", function () {
+          adminUnbindSelectedUid = ""; renderAdminUnbindSuggest();
+        });
+      });
+      $("adminUnbindBtn").onclick = adminUnbind;
       $("logoutBtn").onclick = async function () {
         await auth.signOut();
         $("dashView").classList.add("hidden");
