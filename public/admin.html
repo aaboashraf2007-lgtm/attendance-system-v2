@@ -112,20 +112,6 @@
       .subject-acts .mini-btn.alt{background:#fff;color:#0B5FA5;border:1px solid #B9D2EA}
       .subject-acts .mini-btn:disabled{background:#E6EDF5;color:#8A97A5;border:0}
       .subject-acts .mini-btn.open-roster{flex-basis:100%;background:#067647;color:#fff}
-      .roster-view{margin-top:10px;border-top:1px solid #DCE6F1;padding-top:10px}
-      .roster-view[hidden]{display:none}
-      .roster-search{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 11px;
-        border:1.5px solid #DCE6F1;border-radius:10px;font:inherit;background:#fff;color:#1D2B3A}
-      .roster-search:focus{border-color:#1280CE;outline:0}
-      .roster-students{margin:0;padding:0;list-style:none;max-height:320px;overflow:auto}
-      .roster-students li{display:flex;gap:8px;align-items:baseline;padding:7px 8px;
-        border-bottom:1px solid #EDF3F9;color:#1D2B3A}
-      .roster-students .n{color:#8A97A5;font-size:.8rem;min-width:28px}
-      .roster-students .nm{flex:1;font-weight:600}
-      .roster-students .code{color:#52657A;font-size:.82rem;direction:ltr}
-      .roster-students .grp{background:#E6F6EC;color:#067647;border-radius:99px;
-        padding:0 8px;font-size:.78rem;font-weight:800}
-      .roster-empty{color:#8A97A5;padding:10px 4px;text-align:center}
       [dir="ltr"] .subject-card{text-align:left}
       [dir="ltr"] .admin-top,[dir="ltr"] .panel,[dir="ltr"] .person{text-align:left}
       [dir="ltr"] .searchbox{text-align:left}
@@ -587,28 +573,31 @@
       var allSessions = null, adminCourses = [];
       var selectedSubjectYear = null, subjectYearTouched = false, subjectFacultyInit = false;
       var selectedSubjectTerm = 1, selectedSubjectPick = "", selectedSubjectDepartment = "";
-      var openRosterKey = "", rosterSearchByKey = {};
-      function rosterStudentsHtml(c, query) {
-        var q = String(query || "").trim().toLowerCase();
+      // زرار الكشف بيفتح PDF الكشف على طول (تاب طباعة/حفظ)، مش قائمة
+      // طلاب جوه الكارت. الأسماء بتتعرض مصححة لو مستوردة معكوسة من PDF.
+      function openRosterPdf(c) {
+        if (!c.students.length) return subjectsMsg("لسه مفيش طلاب في كشف المادة دي.", "warn");
         var list = c.students.slice().sort(function (a, b) {
-          return String(a.name || "").localeCompare(String(b.name || ""), "ar");
-        }).filter(function (st) {
-          if (!q) return true;
-          return (String(st.name || "") + " " + String(st.uid || st.studentId || ""))
-            .toLowerCase().indexOf(q) !== -1;
+          return adminDisplayName(a.name).localeCompare(adminDisplayName(b.name), "ar");
         });
-        if (!c.students.length)
-          return '<div class="roster-empty">لسه مفيش طلاب في كشف المادة دي.</div>';
-        if (!list.length)
-          return '<div class="roster-empty">مفيش طالب بالاسم أو الرقم ده في الكشف.</div>';
-        return '<ol class="roster-students">' + list.map(function (st, idx) {
-          var code = String(st.uid || st.studentId || "");
+        var trs = list.map(function (st, idx) {
           var grp = normScope(st).group || c.group || "";
-          return "<li><span class=\"n\">" + (idx + 1) + '</span><span class="nm" data-no-i18n>' +
-            esc(st.name || "طالب") + '</span>' +
-            (code ? '<span class="code">' + esc(code) + "</span>" : "") +
-            (grp ? '<span class="grp">' + esc(grp) + "</span>" : "") + "</li>";
-        }).join("") + "</ol>";
+          return "<tr><td>" + (idx + 1) + '</td><td data-no-i18n>' +
+            esc(adminDisplayName(st.name) || "طالب") + "</td><td>" +
+            esc(String(st.uid || st.studentId || "")) + "</td><td>" + esc(grp) + "</td></tr>";
+        }).join("");
+        var title = "كشف طلاب " + c.subject + (c.group ? " — جروب " + c.group : "");
+        printAdminReport(
+          "<h2>" + esc(title) + "</h2>" +
+          '<div class="meta"><span>' + esc(c.faculty) + "</span><span>" + esc(c.department) +
+          "</span><span>" + esc(yearLabel(c.cohort)) + "</span><span>" +
+          (courseTerm(c) === 2 ? "الترم الثاني" : "الترم الأول") + "</span>" +
+          (c.group ? "<span>الجروب: " + esc(c.group) + "</span>" : "") +
+          "<span>عدد الطلاب: " + list.length + "</span></div>" +
+          "<table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الجروب</th></tr></thead>" +
+          "<tbody>" + trs + "</tbody></table>",
+          title.replace(/\s+/g, "_"), null, true);
+        subjectsMsg("PDF الكشف اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
       }
       function subjectsMsg(text, kind) {
         var e = $("subjectsMsg"); e.textContent = text;
@@ -809,24 +798,15 @@
           html += '<article class="subject-card"><h3 data-no-i18n>' + esc(c.subject) +
             (c.group ? " — جروب " + esc(c.group) : "") + "</h3>" +
             '<div class="subject-acts">' +
-            '<button class="mini-btn open-roster" type="button" data-open-roster="' + i +
-              '" aria-expanded="' + (openRosterKey === c.key ? "true" : "false") + '">' +
-              (openRosterKey === c.key ? "إخفاء الكشف" : "👥 فتح الكشف") +
-              " (" + c.students.length + " طالب)</button>" +
+            '<button class="mini-btn open-roster" type="button" data-open-roster="' + i + '"' +
+              (c.students.length ? "" : " disabled") + ">🖨️ فتح PDF الكشف (" +
+              c.students.length + " طالب)</button>" +
             '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
               (todayCount ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
             '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
               (closedCount ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
             '<button class="mini-btn alt" type="button" data-report="aggCsv" data-course="' + i + '"' +
               (closedCount ? "" : " disabled") + ">Excel مجمع</button>" +
-            "</div>" +
-            '<div class="roster-view" data-roster-view="' + i + '"' +
-              (openRosterKey === c.key ? "" : " hidden") + ">" +
-              '<input class="roster-search" type="search" data-roster-search="' + i +
-                '" placeholder="ابحث في الكشف بالاسم أو الرقم الجامعي" autocomplete="off" value="' +
-                esc(rosterSearchByKey[c.key] || "") + '" />' +
-              '<div data-roster-list="' + i + '">' +
-                rosterStudentsHtml(c, rosterSearchByKey[c.key] || "") + "</div>" +
             "</div></article>";
         });
         html += "</div>";
@@ -895,7 +875,7 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
         return w;
       }
-      function printAdminReport(html, title, preopened) {
+      function printAdminReport(html, title, preopened, portrait) {
         var w = preopened && !preopened.closed ? preopened : openAdminPrintTab();
         if (!w) { subjectsMsg("المتصفح حجب تاب التقرير. اسمح بالنوافذ المنبثقة للموقع وجرب تاني.", "err"); return false; }
         var page = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
@@ -909,7 +889,7 @@
           ".total{margin-top:12px;font-size:13px;font-weight:bold}" +
           ".toolbar{text-align:center;margin-bottom:16px}" +
           ".toolbar button{background:#0B5FA5;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:15px;cursor:pointer}" +
-          "@media print{.toolbar{display:none}body{margin:0}@page{size:A4 landscape;margin:10mm}}" +
+          "@media print{.toolbar{display:none}body{margin:0}@page{size:A4 " + (portrait ? "portrait" : "landscape") + ";margin:10mm}}" +
           '</style></head><body><div class="toolbar"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' +
           html + "<script>window.addEventListener(\"load\",function(){setTimeout(function(){window.print()},300)});<\/script></body></html>";
         var url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
@@ -1656,14 +1636,7 @@
         var rosterBtn = e.target.closest ? e.target.closest("[data-open-roster]") : null;
         if (rosterBtn) {
           var course = adminCourses[+rosterBtn.getAttribute("data-open-roster")];
-          if (!course) return;
-          openRosterKey = openRosterKey === course.key ? "" : course.key;
-          renderSubjects();
-          if (openRosterKey) {
-            var search = document.querySelector(
-              '[data-roster-search="' + rosterBtn.getAttribute("data-open-roster") + '"]');
-            if (search) search.focus();
-          }
+          if (course) openRosterPdf(course);
           return;
         }
         var repBtn = e.target.closest ? e.target.closest("[data-report]") : null;
@@ -1673,16 +1646,6 @@
         if (rm) return removeAdmin(rm.getAttribute("data-admin-remove"), rm);
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
         if (btn) act(btn.getAttribute("data-act"), btn.getAttribute("data-id"), btn);
-      });
-      document.addEventListener("input", function (e) {
-        var input = e.target.closest ? e.target.closest("[data-roster-search]") : null;
-        if (!input) return;
-        var idx = input.getAttribute("data-roster-search");
-        var course = adminCourses[+idx];
-        if (!course) return;
-        rosterSearchByKey[course.key] = input.value;
-        var list = document.querySelector('[data-roster-list="' + idx + '"]');
-        if (list) list.innerHTML = rosterStudentsHtml(course, input.value);
       });
       $("toggleAdminBtn").onclick = function () {
         var panel = $("adminPanel");
