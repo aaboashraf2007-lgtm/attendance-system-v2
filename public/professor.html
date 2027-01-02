@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102i" />
+    <link rel="stylesheet" href="style.css?v=20270102j" />
   </head>
   <body>
     <div class="card">
@@ -289,11 +289,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102i"></script>
-    <script src="structure.js?v=20270102i"></script>
-    <script src="import-file.js?v=20270102i"></script>
-    <script src="common.js?v=20270102i"></script>
-    <script src="monitor.js?v=20270102i"></script>
+    <script src="firebase-config.js?v=20270102j"></script>
+    <script src="structure.js?v=20270102j"></script>
+    <script src="import-file.js?v=20270102j"></script>
+    <script src="common.js?v=20270102j"></script>
+    <script src="monitor.js?v=20270102j"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -1045,7 +1045,7 @@
         });
         return [...map.values()]
           .sort((a, b) => a.department.localeCompare(b.department, "ar") || b.cohort - a.cohort)
-          .map((x) => `${x.department} - ${yearLabel(x.cohort)} - ${termLabel(x.term)} (${x.uids.size} طالب)`);
+          .map((x) => `${x.department} - ${yearLabel(x.cohort)} - ${termLabel(x.term)}`);
       }
       function renderUnbindSuggest() {
         const box = $("unbindSuggest"); if (!box) return;
@@ -1070,7 +1070,7 @@
                 `</div>`;
             }
           } else {
-            box.innerHTML = `<div class="past">مفيش طالب بالاسم ده في الاختيارات دي (الكشف فيه ${pool.length} طالب)</div>`;
+            box.innerHTML = `<div class="past">مفيش طالب بالاسم ده في الاختيارات دي</div>`;
           }
           const cb = $("copyTermRosterBtn");
           if (cb) cb.onclick = copyTermRoster;
@@ -1201,7 +1201,7 @@
         }
         btn.disabled = false;
         $("liveUnbindUid").value = "";
-        msg("liveUnbindMsg", `تم فك ربط الكل (${bound.length} طالب). كل طالب يمسح الباركود ويكتب رقمه تاني.` + (notMine ? ` ولسه ${notMine} طالب مش تبع حسابك، فك ربطهم من الأدمن.` : ""), "ok");
+        msg("liveUnbindMsg", `تم فك ربط الكل. كل طالب يمسح الباركود ويكتب رقمه تاني.` + (notMine ? ` ولسه ${notMine} طالب مش تبع حسابك، فك ربطهم من الأدمن.` : ""), "ok");
       }
 
       // ---- بدء الجلسة ----
@@ -2091,6 +2091,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102i"></script>
+      <script src="lang.js?v=20270102j"></script>
   </body>
 </html>
