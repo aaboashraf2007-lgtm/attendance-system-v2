@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102af" />
+    <link rel="stylesheet" href="style.css?v=20270102ag" />
   </head>
   <body>
     <div class="card">
@@ -296,11 +296,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102af"></script>
-    <script src="structure.js?v=20270102af"></script>
-    <script src="import-file.js?v=20270102af"></script>
-    <script src="common.js?v=20270102af"></script>
-    <script src="monitor.js?v=20270102af"></script>
+    <script src="firebase-config.js?v=20270102ag"></script>
+    <script src="structure.js?v=20270102ag"></script>
+    <script src="import-file.js?v=20270102ag"></script>
+    <script src="common.js?v=20270102ag"></script>
+    <script src="monitor.js?v=20270102ag"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -357,25 +357,38 @@
       const subjectStudentsOrYear = () => ({ list: subjectStudents(), fallback: false });
       // بحث تعديل/حذف طالب في الاتجاهين: جزء من الاسم يطلّع الرقم،
       // والرقم (أو جزء منه) يطلّع الاسم، والاختيار بيملأ الخانات.
+      // الدكتور بيبحث في كشوفاته هو بس (عزل الدكاترة)، والأدمن بيبحث
+      // في كل الكشوفات المستوردة زي فك الربط، عشان الكشف الرئيسي
+      // المستورد بحساب تاني ما يبقاش مختفي عنه وقسم التعديل واقف.
+      const editPool = () => (isAdminUser && allUnbindLoaded && unbindStudents.length)
+        ? unbindStudents : students;
+      const editCandidates = () => {
+        const byKey = new Map();
+        editPool().forEach((x) => {
+          if (!x.uid) return;
+          const y = normScope(x);
+          const key = [x.uid, y.faculty, y.department, y.cohort].join("|");
+          const cur = byKey.get(key);
+          if (!cur || (isTermRosterSubject(x.subject) && !isTermRosterSubject(cur.subject)))
+            byKey.set(key, x);
+        });
+        return [...byKey.values()];
+      };
       function renderEditSuggest() {
         const box = $("editSuggest"); if (!box) return;
         const q = $("editStudentInput").value.trim();
         const parts = normAr(q.replace(/\(\d{4,12}\)\s*$/, "")).split(/\s+/).filter(Boolean);
         if (!parts.length) { box.innerHTML = ""; return; }
-        const seenEdit = new Set();
-        const hits = students.filter((x) => {
-          if (!x.uid || seenEdit.has(x.uid)) return false;
-          seenEdit.add(x.uid); return true;
-        }).filter((x) => {
+        const hits = editCandidates().filter((x) => {
           const words = normAr(displayName(x.name)).split(/\s+/).filter(Boolean);
           return parts.every((part) => words.some((w) => w.includes(part)) ||
             String(x.uid).includes(part));
         }).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
         box.innerHTML = hits.length ? hits.map((x) =>
           `<div class="item"><span data-no-i18n>${escHtml(displayName(x.name))} (${escHtml(x.uid)})</span>` +
-          `<span class="t"><small data-no-i18n>${escHtml(termLabel(x.term))} - جروب ${escHtml(x.group)}</small> ` +
+          `<span class="t"><small data-no-i18n>${escHtml(normScope(x).department)} - ${escHtml(yearLabel(normScope(x).cohort))} - ${escHtml(termLabel(x.term))} - جروب ${escHtml(x.group)}</small> ` +
           `<button type="button" class="btn btn-gray" style="margin:0" data-edit-doc="${escHtml(x.docId)}">اختيار</button></span></div>`).join("")
-          : `<div class="past">مفيش طالب بالاسم أو الرقم ده في كشوفاتك</div>`;
+          : `<div class="past">مفيش طالب بالاسم أو الرقم ده ${isAdminUser ? "في الكشوفات" : "في كشوفاتك"}</div>`;
         box.querySelectorAll("[data-edit-doc]").forEach((btn) => {
           btn.onclick = () => {
             editDocId = btn.dataset.editDoc;
@@ -384,11 +397,14 @@
           };
         });
       }
+      $("editStudentInput").addEventListener("focus", () => { loadAllUnbindOnce(); });
       $("editStudentInput").addEventListener("input", () => {
+        loadAllUnbindOnce();
         const v = $("editStudentInput").value.trim();
         const docId = editLabels.get(v);
-        const byUid = /^\d{4,12}$/.test(v)
-          ? students.find((x) => String(x.uid) === v) : null;
+        const byUidMatches = /^\d{4,12}$/.test(v)
+          ? editCandidates().filter((x) => String(x.uid) === v) : [];
+        const byUid = byUidMatches.length === 1 ? byUidMatches[0] : null;
         if (docId || byUid) {
           editDocId = docId || byUid.docId;
           fillStudentForm();
@@ -631,14 +647,15 @@
         const subjRoster = subjectStudentsOrYear();
         const list = subjRoster.list.slice().sort((a,b) =>
           scopeLabel(a).localeCompare(scopeLabel(b),"ar") || a.name.localeCompare(b.name,"ar"));
-        editLabels = new Map(list.map((x) => [`${x.name} (${x.uid})`, x.docId]));
-        if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
+        editLabels = new Map(editCandidates().map((x) => [`${x.name} (${x.uid})`, x.docId]));
+        // مفيش اختيار تلقائي لأول طالب: تغيير المادة/الترم فوق ما يبدّلش
+        // الطالب اللي الدكتور مختاره للتعديل ولا يمسح اللي كتبه في البحث.
         const seen = new Set(), uniq = list.filter((x) => !seen.has(x.uid) && seen.add(x.uid));
         renderUnbindSuggest();
         const liveList = session ? groupStudents() : uniq;
         $("liveUnbindList").innerHTML = liveList.map((x) =>
           `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
-        fillStudentForm();
+        if (editDocId && (!isAdminUser || allUnbindLoaded)) fillStudentForm();
         const subj = currentSubject();
         const scopeNow = readScope("sessFaculty","sessDepartment","sessCohort");
         const masterKey = masterRosterCourseKey({ ...scopeNow, group: list[0]?.group || $("group").value }, currentTerm());
@@ -776,8 +793,8 @@
       }
       // تعديل بيانات طالب (الاسم / الرقم الجامعي / الجروب)
       function fillStudentForm() {
-        const st = students.find((x) => x.docId === editDocId);
-        if (!st) { $("editStudentInput").value = ""; $("editUid").value = ""; return; }
+        const st = editPool().find((x) => x.docId === editDocId);
+        if (!st) { editDocId = ""; $("editUid").value = ""; return; }
         if (document.activeElement !== $("editStudentInput"))
           $("editStudentInput").value = `${st.name} (${st.uid})`;
         $("editUid").value = st.uid;
@@ -789,7 +806,7 @@
       async function saveStudent() {
         if (savingStudent) return;
         const oldDocId = editDocId;
-        const st = students.find((x) => x.docId === oldDocId);
+        const st = editPool().find((x) => x.docId === oldDocId);
         const oldUid = st ? st.uid : "";
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
         // خانة واحدة للطالب: الاسم المعدّل فيها، وشيل (الرقم) اللي في آخرها
@@ -798,10 +815,11 @@
         const group = $("editGroup").value.trim() || st.group;
         const scope = { ...readScope("editFaculty","editDepartment","editCohort"), group };
         if (name.length < 3) return msg("editMsg", "اكتب اسم الطالب كامل", "err");
+        if (name.length > 80) return msg("editMsg", "اسم الطالب طويل أوي (أكتر من 80 حرف)، اختصره وحاول تاني", "err");
         if (uidInput && !/^\d{4,12}$/.test(uidInput)) return msg("editMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
         const uid = uidInput || oldUid;
-        if (uid !== oldUid && subjectStudents().some((x) => x.docId !== oldDocId && x.uid === uid &&
-            x.faculty === scope.faculty && x.department === scope.department && x.cohort === scope.cohort))
+        if (uid !== oldUid && editCandidates().some((x) => x.docId !== oldDocId && x.uid === uid &&
+            normScope(x).faculty === scope.faculty && normScope(x).department === scope.department && normScope(x).cohort === scope.cohort))
           return msg("editMsg", `الرقم ${uid} مستخدم لطالب تاني في المادة دي`, "err");
         const changedId = uid !== oldUid;
         if (changedId) {
@@ -815,9 +833,15 @@
         savingStudent = true; busyBtn("saveStudentBtn", true, "جاري الحفظ…");
         msg("editMsg", "جاري الحفظ…", "warn");
         const subject = st.subject || currentSubject();
-        const courseKey = courseKeyOf(subject, scope);
-        const newDocId = courseDocId(meUid, courseKey, uid);
-        const baseEntry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
+        // صاحب الكشف يفضل زي ما هو حتى لو الأدمن هو اللي بيعدّل، وسجل
+        // الكشف الرئيسي مفتاحه فيه الترم (كشف السنة - الترم الأول) مش
+        // اسم المادة لوحده، وإلا الطالب يخرج من الكشف الرئيسي بعد الحفظ.
+        const ownerUid = st.ownerUid || meUid;
+        const courseKey = isTermRosterSubject(subject)
+          ? masterRosterCourseKey(scope, normTerm($("editTerm").value))
+          : courseKeyOf(subject, scope);
+        const newDocId = courseDocId(ownerUid, courseKey, uid);
+        const baseEntry = { ownerUid, subject, subjectKey: subjectKeyOf(subject),
           courseKey, studentId: uid, name, ...scope,
           term: String(normTerm($("editTerm").value)) };
         // حفظ خفيف: الطالب ده بس، من غير إعادة حساب إحصائيات الكل.
@@ -827,7 +851,7 @@
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
             if (e.exists) devUid = e.data().uid || null;
-            const sessions = (await db.collection("sessions").where("ownerUid", "==", meUid).get()).docs
+            const sessions = (await db.collection("sessions").where("ownerUid", "==", ownerUid).get()).docs
               .filter((d) => (d.data().courseKey || courseKeyOf(d.data().subject, d.data())) === st.courseKey);
             for (const sessDoc of sessions) {
               const oldRef = sessDoc.ref.collection("attendance").doc(oldUid);
@@ -853,8 +877,8 @@
             await db.collection("courseStudents").doc(newDocId).set(entry);
           }
           // نقل إحصائية الطالب ده بس للمستند الجديد
-          const oldStatsId = courseDocId(meUid, st.courseKey, oldUid);
-          const newStatsId = courseDocId(meUid, courseKey, uid);
+          const oldStatsId = courseDocId(ownerUid, st.courseKey, oldUid);
+          const newStatsId = courseDocId(ownerUid, courseKey, uid);
           if (oldStatsId !== newStatsId) {
             const snap = await db.collection("stats").doc(oldStatsId).get();
             const b = db.batch();
@@ -884,8 +908,10 @@
         }
         savingStudent = false; busyBtn("saveStudentBtn", false);
         await loadRoster();
-        const moved = students.find((x) => x.uid === uid && x.subjectKey === st.subjectKey);
-        if (moved) editDocId = moved.docId;
+        if (isAdminUser) { allUnbindLoaded = false; await loadAllUnbindOnce(); }
+        const moved = editPool().find((x) => x.docId === newDocId) ||
+          editPool().find((x) => x.uid === uid && x.subjectKey === st.subjectKey);
+        editDocId = moved ? moved.docId : newDocId;
         fillStudentForm();
         msg("editMsg", changedId
           ? `اتحفظ. الرقم بقى ${uid}، والطالب يكتبه من موبايله مرة واحدة.`
@@ -1062,6 +1088,7 @@
           unbindStudents = all.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
             .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
           renderUnbindSuggest();
+          if ($("editStudentInput").value.trim()) renderEditSuggest();
         } catch (e) { allUnbindLoaded = false; }
       }
       $("unbindInput").addEventListener("input", () => { unbindSelectedUid = ""; loadAllUnbindOnce(); renderUnbindSuggest(); });
@@ -1967,11 +1994,11 @@
         // يتشال من كشف المادة دي بس: وجوده عند دكتور/مادة تانية وربط موبايله زي ما هما
         const b = db.batch();
         b.delete(db.collection("courseStudents").doc(entry.docId));
-        b.delete(db.collection("stats").doc(courseDocId(meUid, entry.courseKey, entry.uid)));
+        b.delete(db.collection("stats").doc(courseDocId(entry.ownerUid || meUid, entry.courseKey, entry.uid)));
         await b.commit();
       }
       async function deleteStudent() {
-        const st = students.find((x) => x.docId === editDocId);
+        const st = editPool().find((x) => x.docId === editDocId);
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
         const ok = await askConfirm({
           title: "حذف طالب من القائمة؟",
@@ -2156,6 +2183,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102af"></script>
+      <script src="lang.js?v=20270102ag"></script>
   </body>
 </html>
