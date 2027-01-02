@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102ad" />
+    <link rel="stylesheet" href="style.css?v=20270102ae" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -330,11 +330,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ad"></script>
-    <script src="structure.js?v=20270102ad"></script>
-    <script src="import-file.js?v=20270102ad"></script>
-    <script src="monitor.js?v=20270102ad"></script>
-    <script src="passkey.js?v=20270102ad"></script>
+    <script src="firebase-config.js?v=20270102ae"></script>
+    <script src="structure.js?v=20270102ae"></script>
+    <script src="import-file.js?v=20270102ae"></script>
+    <script src="monitor.js?v=20270102ae"></script>
+    <script src="passkey.js?v=20270102ae"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -367,6 +367,7 @@
       });
       refreshImportSubjectList();
       var requests = [], doctors = [], admins = [], busy = false, currentUser = null;
+      var stopRequestsLive = null;
       var visibleReq = 2, visibleDoc = 2;
       var docFilter = { faculty: "", department: "", year: "", term: "", subject: "" };
 
@@ -490,15 +491,24 @@
         loadAll(); loadAdmins(); loadHealth(); loadSubjects().catch(function () { subjectsMsg("مش قادر أقرأ المحاضرات (النت؟). جرب تحديث.", "err"); }); loadRosterExisting().catch(function () { rosterMsg("مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.", "err"); });
       }
 
+      function startRequestsLive() {
+        if (stopRequestsLive) return;
+        // طلبات الدكاترة لايف: الطلب الجديد يظهر لوحده من غير ريفريش.
+        stopRequestsLive = db.collection("doctorRequests").onSnapshot(function (snap) {
+          requests = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          render();
+        }, function (e) { showDash(errText(e)); });
+      }
+      function stopLive() {
+        if (stopRequestsLive) { stopRequestsLive(); stopRequestsLive = null; }
+      }
+      window.addEventListener("pagehide", stopLive);
       async function loadAll() {
         showDash("", true);
         try {
-          var results = await Promise.all([
-            db.collection("doctorRequests").get(),
-            db.collection("doctors").get(),
-          ]);
-          requests = results[0].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-          doctors = results[1].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          startRequestsLive();
+          var snap = await db.collection("doctors").get();
+          doctors = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
           render(); renderAdmins();
         } catch (e) {
           showDash(errText(e));
@@ -2141,7 +2151,7 @@
       $("deleteStudentBtn").onclick = deleteStudentAdmin;
       renderStudentOptions();
       $("logoutBtn").onclick = async function () {
-        clearAdminUnlocked();
+        stopLive(); clearAdminUnlocked();
         await auth.signOut();
         showLoginView();
       };
@@ -2151,7 +2161,7 @@
       // لو الأدمن مسجّل دخول أصلًا، افتح اللوحة على طول
       if (!auth) showLoginView();
       if (auth) auth.onAuthStateChanged(async function (user) {
-        if (!user || user.isAnonymous) { showLoginView(); return; }
+        if (!user || user.isAnonymous) { stopLive(); showLoginView(); return; }
         // فشل شبكي بعد التحديث مش معناه خروج: نحاول تاني مرة، ولو فشل نقول السبب
         for (var attempt = 0; attempt < 2; attempt++) {
           try {
@@ -2173,6 +2183,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102ad"></script>
+      <script src="lang.js?v=20270102ae"></script>
   </body>
 </html>
