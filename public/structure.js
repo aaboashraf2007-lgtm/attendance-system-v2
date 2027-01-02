@@ -115,7 +115,8 @@ const yearLabel = (cohort, en = false, now = new Date()) => {
 };
 const scopeLabel = (x) => {
   const s = normScope(x);
-  return `${s.department} - ${yearLabel(s.cohort)} - جروب ${s.group}`;
+  const term = x && x.term != null && x.term !== "" ? ` - ${termLabel(x.term)}` : "";
+  return `${s.department} - ${yearLabel(s.cohort)}${term} - جروب ${s.group}`;
 };
 // يملأ قوائم كلية/قسم/سنة ويربط القسم بالكلية
 function initScopeSelects(fId, dId, cId, selected) {

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102d" />
+    <link rel="stylesheet" href="style.css?v=20270102e" />
   </head>
   <body>
     <div class="card">
@@ -37,7 +37,7 @@
           <button type="button" id="subjectToggle" class="btn btn-gray" style="margin:0;padding:0;width:34px;flex:none;font-size:12px" aria-label="عرض المواد">▼</button>
           <div id="subjectMenu" class="list hidden" style="position:absolute;top:100%;right:0;left:0;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.18)"></div>
         </div>
-        <p class="sub" style="margin-top:-6px">اختار الكلية والقسم والسنة والترم، وبعدين اختار المادة من القائمة (مواد الترم ده بس) أو اكتبها وعدّلها بإيدك. كل اللي تحت خاص بالمادة دي وطلابها بس.</p>
+        <p class="sub" style="margin-top:-6px">اختار الكلية والقسم والسنة والترم، وبعدين اختار المادة من القائمة (مواد الترم ده، والمواد اللي ليها كشف موجود بتفضل ظاهرة) أو اكتبها وعدّلها بإيدك. كل اللي تحت خاص بالمادة دي وطلابها بس.</p>
 
         <div class="row">
           <div>
@@ -70,6 +70,7 @@
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
           <div><label for="addDepartment">القسم</label><select id="addDepartment"></select></div>
           <div><label for="addCohort">السنة</label><select id="addCohort"></select></div>
+          <div><label for="addTerm">الترم</label><select id="addTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
         </div>
         <label for="addName">اسم الطالب (مطلوب)</label><input id="addName" placeholder="مثال: أحمد محمود سيد" />
         <div class="row">
@@ -87,12 +88,13 @@
         </section>
 
         <section class="prof-section" aria-labelledby="importTitle">
-          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلاب المادة الحالية.</p></div></div>
+          <div class="prof-section-head"><span class="prof-step">3</span><div><h3 id="importTitle">استيراد كشف كامل من ملف</h3><p>اختار الكلية والقسم والسنة والترم، وبعدين ارفع ملف طلاب المادة الحالية.</p></div></div>
         <p class="sub">اختار نوع الملف من السهم: PDF أو Excel بس، وارفع الكشف كله مرة واحدة. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.</p>
         <div class="row scope-row">
           <div><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
           <div><label for="importCohort">السنة</label><select id="importCohort"></select></div>
+          <div><label for="profImportTerm">الترم</label><select id="profImportTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
         </div>
         <div class="inner-box file-box">
           <div class="row">
@@ -121,6 +123,7 @@
           <div><label for="editFaculty">الكلية</label><select id="editFaculty"></select></div>
           <div><label for="editDepartment">القسم</label><select id="editDepartment"></select></div>
           <div><label for="editCohort">السنة</label><select id="editCohort"></select></div>
+          <div><label for="editTerm">الترم</label><select id="editTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
         </div>
 
         <div class="row">
@@ -275,11 +278,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102d"></script>
-    <script src="structure.js?v=20270102d"></script>
-    <script src="import-file.js?v=20270102d"></script>
-    <script src="common.js?v=20270102d"></script>
-    <script src="monitor.js?v=20270102d"></script>
+    <script src="firebase-config.js?v=20270102e"></script>
+    <script src="structure.js?v=20270102e"></script>
+    <script src="import-file.js?v=20270102e"></script>
+    <script src="common.js?v=20270102e"></script>
+    <script src="monitor.js?v=20270102e"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -312,6 +315,7 @@
       });
       try { $("subject").value = localStorage.getItem("att_subject") || ""; } catch (e) {}
       try { $("sessTerm").value = normTerm(localStorage.getItem("att_term")); } catch (e) {}
+      $("addTerm").value = $("sessTerm").value; $("profImportTerm").value = $("sessTerm").value; $("editTerm").value = $("sessTerm").value;
       if (isLegacySubject($("subject").value)) $("subject").value = "";
       const currentTerm = () => normTerm($("sessTerm").value);
       const currentSubject = () => normSubject($("subject").value);
@@ -352,7 +356,7 @@
         }).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
         box.innerHTML = hits.length ? hits.map((x) =>
           `<div class="item"><span data-no-i18n>${escHtml(displayName(x.name))} (${escHtml(x.uid)})</span>` +
-          `<span class="t"><small data-no-i18n>جروب ${escHtml(x.group)}</small> ` +
+          `<span class="t"><small data-no-i18n>${escHtml(termLabel(x.term))} - جروب ${escHtml(x.group)}</small> ` +
           `<button type="button" class="btn btn-gray" style="margin:0" data-edit-doc="${escHtml(x.docId)}">اختيار</button></span></div>`).join("")
           : `<div class="past">مفيش طالب بالاسم أو الرقم ده في كشف المادة الحالية</div>`;
         box.querySelectorAll("[data-edit-doc]").forEach((btn) => {
@@ -405,9 +409,11 @@
       });
       const refreshSubjectList = () => {
         const scope = readScope("sessFaculty","sessDepartment","sessCohort"), term = currentTerm();
+        // مواد الجدول بفلتر الترم، ومواد ليها كشف أو محاضرات موجودة
+        // بتفضل ظاهرة مهما كان ترمها (COM101 ترم ثاني وكشفها موجود).
         const inScope = (x) => { const y = normScope(x);
           return y.faculty === scope.faculty && y.department === scope.department &&
-            y.cohort === scope.cohort && normTerm(x.term) === term; };
+            y.cohort === scope.cohort; };
         subjectOptions = [];
         [...subjectsForScope(scope, term),
          ...students.filter(inScope).map((x) => x.subject),
@@ -425,8 +431,14 @@
         try { localStorage.setItem("att_term", currentTerm()); } catch (e) {}
         // مادة الترم اللي فات ما تفضلش مختارة في الترم الجديد
         const scope = readScope("sessFaculty","sessDepartment","sessCohort");
-        if (currentSubject() && !subjectsForScope(scope, currentTerm())
-            .some((x) => x.toLowerCase() === currentSubject().toLowerCase())) {
+        $("addTerm").value = currentTerm(); $("profImportTerm").value = currentTerm();
+        const existingSubject = students.concat(mySessions).some((x) => {
+          const y = normScope(x);
+          return y.faculty === scope.faculty && y.department === scope.department &&
+            y.cohort === scope.cohort && sameSubjectName(x.subject, currentSubject());
+        });
+        if (currentSubject() && !existingSubject && !subjectsForScope(scope, currentTerm())
+            .some((x) => sameSubjectName(x, currentSubject()))) {
           $("subject").value = "";
           try { localStorage.setItem("att_subject", ""); } catch (e) {}
           renderStudentSelectors();
@@ -602,8 +614,8 @@
         $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
           : list.length ? (subjRoster.fallback
               ? `كشف ${subj} لسه فاضي، وده كشف نفس السنة والقسم (${list.length} طالب) من مادة تانية. دوس «انسخ الكشف للمادة دي» عشان الطلاب يقدروا يسجلوا QR في المادة دي.`
-              : `عدد طلاب ${subj} في كشفك: ${list.length}`)
-            : `مفيش طلاب لسه في كشف ${subj}. استورد قائمة المادة دي.`;
+              : `عدد طلاب ${subj} (${termLabel(currentTerm())}) في كشفك: ${list.length}`)
+            : `مفيش طلاب لسه في كشف ${subj} (${termLabel(currentTerm())}). استورد قائمة المادة دي.`;
         const copyBtn = $("copyRosterBtn");
         if (copyBtn) {
           copyBtn.classList.toggle("hidden", !subjRoster.fallback);
@@ -728,7 +740,7 @@
         msg("addMsg", "جاري الإضافة…", "warn");
         let r;
         try {
-          r = await addStudents([{ name, uid, ...addScope, group }], { ...addScope, subject: currentSubject(), term: currentTerm() });
+          r = await addStudents([{ name, uid, ...addScope, group }], { ...addScope, subject: currentSubject(), term: normTerm($("addTerm").value) });
         } catch (e) {
           return msg("addMsg", "الإضافة ماحصلتش (النت؟). جرب تاني.", "err");
         } finally { addingStudent = false; busyBtn("addStudentBtn", false); }
@@ -736,7 +748,7 @@
         const autoId = r.autoIds[0];
         msg("addMsg", autoId
           ? `اتضاف ${name} في جروب ${group} برقم داخلي ${autoId}. مش هيعرف يسجل من موبايله غير لما تحط رقمه الجامعي من (تعديل أو حذف طالب).`
-          : `اتضاف ${name} - ${uid} في كشف ${currentSubject()} جروب ${group}.`, autoId ? "warn" : "ok");
+          : `اتضاف ${name} - ${uid} في كشف ${currentSubject()} (${termLabel($("addTerm").value)}) جروب ${group}.`, autoId ? "warn" : "ok");
         $("addName").focus();
       }
       // تعديل بيانات طالب (الاسم / الرقم الجامعي / الجروب)
@@ -747,6 +759,7 @@
           $("editStudentInput").value = `${st.name} (${st.uid})`;
         $("editUid").value = st.uid;
         $("editGroup").value = st.group;
+        $("editTerm").value = normTerm(st.term || currentTerm());
         setScope("editFaculty","editDepartment","editCohort", st);
       }
       let savingStudent = false;
@@ -783,7 +796,7 @@
         const newDocId = courseDocId(meUid, courseKey, uid);
         const baseEntry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
           courseKey, studentId: uid, name, ...scope,
-          term: String(normTerm(st.term || currentTerm())) };
+          term: String(normTerm($("editTerm").value)) };
         // حفظ خفيف: الطالب ده بس، من غير إعادة حساب إحصائيات الكل.
         // إحصائية الطالب نفسه بتتنقل معاه لو الرقم/الجروب اتغير.
         const doSave = async (entry) => {
@@ -887,12 +900,12 @@
         msg("rosterMsg", "جاري الاستيراد…", "warn");
         let r;
         try {
-          r = await addStudents(pendingImport, { ...readScope("importFaculty","importDepartment","importCohort"), subject: currentSubject(), term: currentTerm() });
+          r = await addStudents(pendingImport, { ...readScope("importFaculty","importDepartment","importCohort"), subject: currentSubject(), term: normTerm($("profImportTerm").value) });
         } catch (e) {
           $("importFileBtn").disabled = false;
           return msg("rosterMsg", "الاستيراد ماحصلش (النت؟). جرب تاني.", "err");
         }
-        const bits = [`اتضاف ${r.added} طالب`];
+        const bits = [`اتضاف ${r.added} طالب في ${termLabel($("profImportTerm").value)}`];
         if (r.dup) bits.push(`${r.dup} موجودين في المادة دي قبل كده`);
         if (r.bad) bits.push(`${r.bad} سطر ناقص أو غلط`);
         msg("rosterMsg", bits.join(" · "), r.added ? "ok" : "warn");
@@ -1242,7 +1255,7 @@
         sessionId = id; session = data; attendance = {}; owner = true;
         show("liveBox");
         msg("liveWarn", "");
-        $("liveTitle").innerText = `${data.subject} - ${termLabel(data.term)} - ${scopeLabel(data)} - محاضرة ${data.lecture}`;
+        $("liveTitle").innerText = `${data.subject} - ${scopeLabel(data)} - محاضرة ${data.lecture}`;
         liveRef = db.collection("sessions").doc(id).collection("live").doc("current");
         unsub = db.collection("sessions").doc(id).collection("attendance").onSnapshot((snap) => {
           if (gen !== liveGen) return;
@@ -1426,21 +1439,21 @@
         const trs = rows.map((r) => `<tr class="${r.status === "absent" ? "absent" : ""}"><td>${r.i}</td><td>${escHtml(r.name)}</td><td>${escHtml(r.uid)}</td><td>${en ? STATUS_EN[r.status] : STATUS_AR[r.status]}</td><td>${escHtml(r.time)}</td><td>${r.dist === "-" ? "-" : Math.round(r.dist) + (en ? " m" : " متر")}</td></tr>`).join("");
         printInNewTab(`
         <h2>${en ? "Attendance sheet" : "كشف حضور"} - ${escHtml(sess.subject || "")}</h2>
-        <div class="meta"><span>${escHtml(normScope(sess).faculty)}</span><span>${escHtml(normScope(sess).department)}</span><span>${escHtml(yearLabel(normScope(sess).cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(sess.group || "")}</span><span>${en ? "Lecture" : "المحاضرة رقم"}: ${escHtml(sess.lecture ?? "")}</span>
+        <div class="meta"><span>${escHtml(normScope(sess).faculty)}</span><span>${escHtml(normScope(sess).department)}</span><span>${escHtml(yearLabel(normScope(sess).cohort, en))}</span><span>${escHtml(termLabel(sess.term, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(sess.group || "")}</span><span>${en ? "Lecture" : "المحاضرة رقم"}: ${escHtml(sess.lecture ?? "")}</span>
           <span>${en ? "Day" : "اليوم"}: ${escHtml(sess.day || "")}</span><span>${en ? "Date" : "التاريخ"}: ${escHtml(sess.date || "")}</span><span>${en ? "Academic year" : "السنة الدراسية"}: ${escHtml(sess.year || "")}</span></div>
         <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th><th>${en ? "Status" : "الحالة"}</th><th>${en ? "Check-in time" : "وقت التسجيل"}</th><th>${en ? "Distance from hall" : "البعد عن القاعة"}</th></tr></thead><tbody>${trs}</tbody></table>
         <div class="total">${en ? "Present" : "حاضر"}: ${cnt.present} | ${en ? "Late" : "متأخر"}: ${cnt.late} | ${en ? "Excused" : "بعذر"}: ${cnt.excused} | ${en ? "Absent" : "غائب"}: ${cnt.absent} | ${en ? "Total" : "العدد الكلي"}: ${rows.length}</div>`,
-          `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`, preopened);
+          `حضور_ترم${normTerm(sess.term)}_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}`, preopened);
       }
       function csvReport(sess, att) {
         const en = attLang() === "en";
         const { rows } = reportRows(sess, att);
-        const data = [en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Group", "Status", "Check-in time", "Distance (m)"]
-                         : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الجروب", "الحالة", "وقت التسجيل", "المسافة (متر)"]];
-        rows.forEach((r) => data.push([r.i, r.uid, r.name, normScope(sess).faculty, normScope(sess).department, yearLabel(normScope(sess).cohort, en), sess.group, en ? STATUS_EN[r.status] : STATUS_AR[r.status], r.time, r.dist]));
+        const data = [en ? ["#", "University ID", "Name", "Faculty", "Department", "Year", "Term", "Group", "Status", "Check-in time", "Distance (m)"]
+                         : ["م", "الرقم الجامعي", "الاسم", "الكلية", "القسم", "السنة", "الترم", "الجروب", "الحالة", "وقت التسجيل", "المسافة (متر)"]];
+        rows.forEach((r) => data.push([r.i, r.uid, r.name, normScope(sess).faculty, normScope(sess).department, yearLabel(normScope(sess).cohort, en), termLabel(sess.term, en), sess.group, en ? STATUS_EN[r.status] : STATUS_AR[r.status], r.time, r.dist]));
         data.push([]);
-        data.push(en ? ["Subject", sess.subject, "Lecture", sess.lecture, "Date", sess.date]
-                     : ["المادة", sess.subject, "المحاضرة", sess.lecture, "التاريخ", sess.date]);
+        data.push(en ? ["Subject", sess.subject, "Term", termLabel(sess.term, en), "Lecture", sess.lecture, "Date", sess.date]
+                     : ["المادة", sess.subject, "الترم", termLabel(sess.term, en), "المحاضرة", sess.lecture, "التاريخ", sess.date]);
         (async () => {
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
@@ -1450,7 +1463,7 @@
           const ws = XLSX.utils.aoa_to_sheet(data);
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, en ? "Attendance" : "الحضور");
-          XLSX.writeFile(wb, `حضور_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}.xlsx`);
+          XLSX.writeFile(wb, `حضور_ترم${normTerm(sess.term)}_جروب${sess.group}_محاضرة${sess.lecture}_${sess.date}.xlsx`);
         })();
       }
       const printCurrent = () => printReport(session, attendance);
@@ -1625,7 +1638,7 @@
           const s = d.data();
           const div = document.createElement("div");
           div.className = "past";
-          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}${escHtml(termLabel(s.term))} - ${escHtml(scopeLabel(s))} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button type="button" class="pdf">PDF</button> <button type="button" class="csv">Excel</button>${s.status === "open" ? ' <button type="button" class="resume">استكمال</button>' : ""} <button type="button" class="recs" title="سجلات الحضور">السجلات</button> <button type="button" class="del" title="حذف المحاضرة">حذف</button></span>`;
+          div.innerHTML = `<span data-no-i18n>${s.subject ? escHtml(s.subject) + " - " : ""}${escHtml(scopeLabel(s))} - محاضرة ${escHtml(s.lecture ?? "")} - ${escHtml(s.date || "")}${s.status === "open" ? " (مفتوحة)" : ""}</span><span><button type="button" class="pdf">PDF</button> <button type="button" class="csv">Excel</button>${s.status === "open" ? ' <button type="button" class="resume">استكمال</button>' : ""} <button type="button" class="recs" title="سجلات الحضور">السجلات</button> <button type="button" class="del" title="حذف المحاضرة">حذف</button></span>`;
           const fetchAtt = async () => {
             const a = {};
             (await db.collection("sessions").doc(d.id).collection("attendance").get()).forEach((x) => (a[x.id] = x.data()));
@@ -1913,7 +1926,7 @@
                 .forEach((x) => (att[x.id] = x.data()));
               const ck = sess.courseKey || courseKeyOf(sess.subject, sess);
               const sm = tsMs(sess.createdAt);
-              students.filter((x) => x.courseKey === ck).forEach((st) => {
+              students.filter((x) => x.courseKey === ck && (!x.term || normTerm(x.term) === normTerm(sess.term))).forEach((st) => {
                 tot[st.docId] = (tot[st.docId] || 0) + 1;
                 const p = per[st.docId] = per[st.docId] || { present: 0, late: 0, excused: 0, absent: 0 };
                 p[effStatus(att[st.uid], sm)]++;
@@ -1932,6 +1945,7 @@
               db.collection("stats").doc(courseDocId(meUid, r.st.courseKey, r.st.uid)), {
                 ownerUid: meUid, subject: r.st.subject, subjectKey: r.st.subjectKey,
                 courseKey: r.st.courseKey, studentId: r.st.uid,
+                term: String(normTerm(r.st.term)),
                 present: r.present, late: r.late, excused: r.excused, absent: r.absent,
                 total: r.total, pct: r.pct, updatedAt: Date.now(),
               }));
@@ -1945,6 +1959,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102d"></script>
+      <script src="lang.js?v=20270102e"></script>
   </body>
 </html>

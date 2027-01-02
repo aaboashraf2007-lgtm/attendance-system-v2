@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102d" />
+    <link rel="stylesheet" href="style.css?v=20270102e" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -297,11 +297,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102d"></script>
-    <script src="structure.js?v=20270102d"></script>
-    <script src="import-file.js?v=20270102d"></script>
-    <script src="monitor.js?v=20270102d"></script>
-    <script src="passkey.js?v=20270102d"></script>
+    <script src="firebase-config.js?v=20270102e"></script>
+    <script src="structure.js?v=20270102e"></script>
+    <script src="import-file.js?v=20270102e"></script>
+    <script src="monitor.js?v=20270102e"></script>
+    <script src="passkey.js?v=20270102e"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -759,7 +759,8 @@
           var grp = normScope(st).group || c.group || "";
           return "<tr><td>" + (idx + 1) + '</td><td data-no-i18n>' +
             esc(adminDisplayName(st.name) || "طالب") + "</td><td>" +
-            esc(String(st.uid || st.studentId || "")) + "</td><td>" + esc(grp) + "</td></tr>";
+            esc(String(st.uid || st.studentId || "")) + "</td><td>" + esc(grp) + "</td><td>" +
+            (adminTermOf(st.term || courseTerm(c)) === 2 ? "الترم الثاني" : "الترم الأول") + "</td></tr>";
         }).join("");
         var title = "كشف طلاب " + c.subject + (c.group ? " — جروب " + c.group : "");
         printAdminReport(
@@ -769,7 +770,7 @@
           (courseTerm(c) === 2 ? "الترم الثاني" : "الترم الأول") + "</span>" +
           (c.group ? "<span>الجروب: " + esc(c.group) + "</span>" : "") +
           "<span>عدد الطلاب: " + list.length + "</span></div>" +
-          "<table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الجروب</th></tr></thead>" +
+          "<table><thead><tr><th>م</th><th>الاسم</th><th>الرقم الجامعي</th><th>الجروب</th><th>الترم</th></tr></thead>" +
           "<tbody>" + trs + "</tbody></table>",
           title.replace(/\s+/g, "_"), null, true);
         subjectsMsg("PDF الكشف اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
@@ -978,6 +979,9 @@
           var closedCount = c.sessions.filter(function (x) { return x.status === "closed"; }).length;
           html += '<article class="subject-card"><h3 data-no-i18n>' + esc(c.subject) +
             (c.group ? " — جروب " + esc(c.group) : "") + "</h3>" +
+            '<p class="sub" style="margin:2px 0 8px">' + esc(yearLabel(c.cohort)) +
+            " · " + (courseTerm(c) === 2 ? "الترم الثاني" : "الترم الأول") +
+            (c.group ? " · جروب " + esc(c.group) : "") + "</p>" +
             '<div class="subject-acts">' +
             '<button class="mini-btn open-roster" type="button" data-open-roster="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ فتح PDF الكشف (" +
@@ -1009,7 +1013,9 @@
       }
       async function fetchCourseReport(course, daily) {
         var today = localDay(new Date());
+        var term = courseTerm(course);
         var sessions = course.sessions.filter(function (x) {
+          if (normTerm(x.term) !== term) return false;
           return daily ? sessionDay(x) === today : x.status === "closed";
         }).sort(function (a, b) {
           return sessionDay(a).localeCompare(sessionDay(b)) ||
@@ -1047,7 +1053,7 @@
               attended: attended, total: sessions.length,
               pct: sessions.length ? Math.round(1000 * attended / sessions.length) / 10 : 0 };
           });
-        return { sessions: sessions, rows: rows, today: today };
+        return { sessions: sessions, rows: rows, today: today, term: term };
       }
       function openAdminPrintTab() {
         var loading = new Blob(['<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>جاري تجهيز التقرير…</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">جاري تجهيز التقرير…</body></html>'], { type: "text/html" });
@@ -1104,8 +1110,8 @@
           var sessions = rep.sessions, rows = rep.rows;
           if (kind === "aggCsv") {
             var data = [[].concat(
-              en ? ["#", "University ID", "Name", "Doctor", "Faculty", "Department", "Year", "Group"]
-                 : ["م", "الرقم الجامعي", "الاسم", "الدكتور", "الكلية", "القسم", "السنة", "الجروب"],
+              en ? ["#", "University ID", "Name", "Doctor", "Faculty", "Department", "Year", "Term", "Group"]
+                 : ["م", "الرقم الجامعي", "الاسم", "الدكتور", "الكلية", "القسم", "السنة", "الترم", "الجروب"],
               sessions.map(function (x) {
                 return (en ? "Lecture " : "محاضرة ") + (x.lecture == null ? "" : x.lecture) +
                   " (" + sessionDay(x) + ")";
@@ -1114,14 +1120,14 @@
                  : ["حاضر", "متأخر", "بعذر", "غائب", "مجموع الحضور", "كل المحاضرات", "النسبة %"])];
             rows.forEach(function (r) {
               data.push([r.i, r.uid, r.name, doctorName(course.ownerUid), course.faculty,
-                course.department, yearLabel(course.cohort, en), course.group]
+                course.department, yearLabel(course.cohort, en), termLabel(rep.term, en), course.group]
                 .concat(r.per.map(function (x) { return status[x]; }))
                 .concat([r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct]));
             });
             data.push([]);
-            data.push(en ? ["Subject", course.subject, "Note", "Late and excused count as attended in the rate. No grade is calculated."]
-                         : ["المادة", course.subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة."]);
-            adminCsv("حضور_مجمع_" + course.subject + "_جروب" + course.group + ".csv", data);
+            data.push(en ? ["Subject", course.subject, "Term", termLabel(rep.term, en), "Note", "Late and excused count as attended in the rate. No grade is calculated."]
+                         : ["المادة", course.subject, "الترم", termLabel(rep.term, en), "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة."]);
+            adminCsv("حضور_مجمع_" + course.subject + "_ترم" + rep.term + "_جروب" + course.group + ".csv", data);
             subjectsMsg("ملف Excel المجمع اتنزّل ✅", "ok");
             return;
           }
@@ -1156,6 +1162,7 @@
             '<div class="meta"><span>' + (en ? "Doctor" : "الدكتور") + ": " + esc(doctorName(course.ownerUid)) + "</span>" +
             "<span>" + esc(course.faculty) + "</span><span>" + esc(course.department) + "</span>" +
             "<span>" + esc(yearLabel(course.cohort, en)) + "</span>" +
+            "<span>" + esc(termLabel(rep.term, en)) + "</span>" +
             "<span>" + (en ? "Group" : "الجروب") + ": " + esc(course.group) + "</span>" +
             "<span>" + (daily ? (en ? "Date" : "التاريخ") + ": " + rep.today
                                : (en ? "Lectures" : "عدد المحاضرات") + ": " + sessions.length) + "</span></div>" +
@@ -1464,7 +1471,7 @@
           shown.map(function (x) {
             return { value: x.docId,
               label: adminDisplayName(x.name) + " — " + x.uid +
-                (x.group ? " · جروب " + x.group : "") };
+                (x.group ? " · جروب " + x.group : "") + " · " + termLabel(x.term) };
           }), toolPath.student,
           scopeRows.length ? "مفيش طالب بالاختيارات دي" : "لسه مفيش كشف طلاب في المكان ده");
         var st = selectedToolStudent();
@@ -1845,6 +1852,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102d"></script>
+      <script src="lang.js?v=20270102e"></script>
   </body>
 </html>

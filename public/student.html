@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102d" />
+    <link rel="stylesheet" href="style.css?v=20270102e" />
   </head>
   <body>
     <div class="card">
@@ -49,10 +49,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102d"></script>
-    <script src="structure.js?v=20270102d"></script>
-    <script src="common.js?v=20270102d"></script>
-    <script src="monitor.js?v=20270102d"></script>
+    <script src="firebase-config.js?v=20270102e"></script>
+    <script src="structure.js?v=20270102e"></script>
+    <script src="common.js?v=20270102e"></script>
+    <script src="monitor.js?v=20270102e"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
       let posCache = null, posAt = 0, posErr = null;
@@ -138,12 +138,12 @@
           const ck = sess.courseKey || courseKeyOf(sess.subject, sess);
           const d = await db.collection("stats")
             .doc(courseDocId(sess.ownerUid, ck, String(me.id))).get();
-          if (!d.exists) { $("statPct").innerText = "لسه مفيش محاضرات منتهية"; $("statDet").innerText = sess.subject || "-"; return; }
+          if (!d.exists) { $("statPct").innerText = "لسه مفيش محاضرات منتهية"; $("statDet").innerText = `${sess.subject || "-"} - ${termLabel(sess.term)}`; return; }
           const x = d.data();
           const pct = x.pct || 0;
           $("statPct").innerText = `${pct}%`;
           $("statPct").className = pct >= MIN_PCT ? "ok" : "err";
-          $("statDet").innerText = `${sess.subject || ""}: حضر ${x.present || 0} · متأخر ${x.late || 0} · بعذر ${x.excused || 0} · غاب ${x.absent || 0} من ${x.total || 0}`;
+          $("statDet").innerText = `${sess.subject || ""} (${termLabel(sess.term)}): حضر ${x.present || 0} · متأخر ${x.late || 0} · بعذر ${x.excused || 0} · غاب ${x.absent || 0} من ${x.total || 0}`;
         } catch (e) { $("statPct").innerText = "-"; }
       }
 
@@ -303,6 +303,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20270102d"></script>
+      <script src="lang.js?v=20270102e"></script>
   </body>
 </html>
