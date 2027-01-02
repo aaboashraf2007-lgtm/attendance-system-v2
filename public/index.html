@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102p" />
+    <link rel="stylesheet" href="style.css?v=20270102ac" />
   </head>
   <body class="login-body">
     <!-- صفحة الدخول الواحدة: الإيميل وكلمة المرور الحقيقيين (Firebase) بشكل منصة الجامعة -->
@@ -32,8 +32,9 @@
         <summary class="sub" style="cursor:pointer">دكتور جديد؟ إنشاء حساب</summary>
         <p class="sub">املأ بياناتك هنا واضغط إرسال الطلب. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.</p>
         <div class="login-error" id="signupMsg" role="alert" aria-live="polite"></div>
-        <label for="dname">اسم الدكتور</label>
-        <div class="login-field"><span>👤</span><input id="dname" placeholder="اكتب اسم الدكتور الكامل" autocomplete="name" maxlength="60" required /></div>
+        <label for="dname">اسم الدكتور بالإنجليزي</label>
+        <div class="login-field"><span>👤</span><input id="dname" placeholder="Mohamed Ashraf Ramadan" dir="ltr" autocomplete="name" maxlength="60" pattern="[A-Za-z][A-Za-z .'-]*" title="اكتب الاسم بالإنجليزي" required /></div>
+        <p class="sub">اكتب الاسم الكامل بالإنجليزي، وهيظهر كده في لوحة الدكتور والأدمن.</p>
         <label for="signupEmail">الإيميل</label>
         <div class="login-field"><span>✉️</span><input id="signupEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="email" /></div>
         <label for="signupFaculty">الكلية</label>
@@ -60,10 +61,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="structure.js?v=20270102p"></script>
-    <script src="firebase-config.js?v=20270102p"></script>
-    <script src="monitor.js?v=20270102p"></script>
-    <script src="passkey.js?v=20270102p"></script>
+    <script src="structure.js?v=20270102ac"></script>
+    <script src="firebase-config.js?v=20270102ac"></script>
+    <script src="monitor.js?v=20270102ac"></script>
+    <script src="passkey.js?v=20270102ac"></script>
     <script>
       // الدخول الحقيقي بـ Firebase من أول صفحة، مفيش بوابة تجريبية
       // قائمة كليات إنشاء الحساب من هيكل الجامعة نفسه (6 كليات حقيقية بس)
@@ -177,7 +178,8 @@
         var pass = document.getElementById("signupPass").value;
         var name = document.getElementById("dname").value.trim();
         var faculty = document.getElementById("signupFaculty").value;
-        if (name.length < 3) return showSignup("اكتب الاسم الكامل");
+        name = name.replace(/\s+/g, " ");
+        if (!/^[A-Za-z][A-Za-z .'-]{2,59}$/.test(name) || name.split(" ").length < 2) return showSignup("اكتب اسم الدكتور الكامل بالإنجليزي، مثال: Mohamed Ashraf Ramadan");
         if (!email) return showSignup("اكتب الإيميل");
         if (!faculty) return showSignup("اختار الكلية");
         if (pass.length < 6) return showSignup("كلمة المرور 6 حروف على الأقل");
@@ -200,7 +202,7 @@
           if (e && e.code === "auth/email-already-in-use") {
             try {
               var c2 = await auth.signInWithEmailAndPassword(email, pass);
-              if (!c2.user.displayName) { try { await c2.user.updateProfile({ displayName: name.slice(0, 60) }); } catch (e) {} }
+              try { await c2.user.updateProfile({ displayName: name.slice(0, 60) }); } catch (e) {}
               var rq = await db.collection("doctorRequests").doc(c2.user.uid).get();
               var roleChecks = await Promise.all([
                 db.collection("doctors").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
@@ -248,6 +250,6 @@
       wireEye("signupEyeBtn", "signupPass");
       if (window.AttPasskey) AttPasskey.init({ auth: auth, loginWith: doLoginWith, showMsg: showMsg });
     </script>
-    <script src="lang.js?v=20270102p"></script>
+    <script src="lang.js?v=20270102ac"></script>
   </body>
 </html>

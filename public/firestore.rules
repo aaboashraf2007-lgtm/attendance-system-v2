@@ -72,10 +72,11 @@ service cloud.firestore {
       // يعمل حساب بنفس الإيميل وبعدين يدخل صفحة الأدمن
       allow create: if isAdmin()
         && u == request.resource.data.email
-        && request.resource.data.keys().hasOnly(['email','addedBy','addedAt'])
+        && request.resource.data.keys().hasOnly(['email','name','addedBy','addedAt'])
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 100
         && request.resource.data.email.matches('[^@\\s]+@[^@\\s]+\\.[^@\\s]+')
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60))
         && request.resource.data.addedBy == request.auth.token.email
         && request.resource.data.addedAt == request.time;
       allow update: if false;

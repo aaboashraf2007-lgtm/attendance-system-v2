@@ -41,7 +41,7 @@
     "سجّل دخولك بإيميلك وكلمة المرور": "Sign in with your email and password",
     "الإيميل": "Email", "دكتور جديد؟ إنشاء حساب": "New doctor? Create an account",
     "اكتب اسمك وإيميلك وكلمة مرور فوق، وبعدين اضغط الزر. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.": "Enter your name, email and a password above, then press the button. The account stays inactive until the admin approves it.",
-    "الاسم الكامل": "Full name", "إرسال طلب حساب دكتور": "Send doctor account request",
+    "الاسم الكامل": "Full name", "اسم الدكتور بالإنجليزي": "Doctor name in English", "اكتب الاسم الكامل بالإنجليزي، وهيظهر كده في لوحة الدكتور والأدمن.": "Write the full name in English; it will appear this way in the doctor and admin panels.", "إرسال طلب حساب دكتور": "Send doctor account request",
     "املأ بياناتك هنا واضغط إرسال الطلب. الحساب مش هيشتغل لحد ما الأدمن يوافق عليه.": "Fill in your details here and send the request. The account stays inactive until the admin approves it.",
     "الكلية": "Faculty", "القسم": "Department", "السنة": "Year", "حوسبة وصناعة البرمجيات": "Computing and Software Industry", "التحاليل البيولوجية والكيميائية التطبيقية": "Applied Biological and Chemical Analysis", "الذكاء الاصطناعي والروبوتات": "AI and Robotics", "الأمن السيبراني والأدلة الجنائية": "Cybersecurity and Forensics", "الطب البيطري": "Veterinary Medicine", "علوم التمريض": "Nursing Sciences", "المحاسبة والتمويل": "Accounting and Finance", "نظم معلومات الأعمال": "Business Information Systems", "الصيدلة": "Pharmacy", "اختار الكلية": "Choose your faculty",
     "كلية الطب البيطري": "Faculty of Veterinary Medicine", "كلية التمريض": "Faculty of Nursing",

@@ -10,11 +10,12 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102z" />
+    <link rel="stylesheet" href="style.css?v=20270102ac" />
   </head>
   <body>
     <div class="card">
       <h1>👨‍🏫 لوحة الدكتور</h1>
+      <p class="sub" id="professorName" dir="ltr"></p>
       <div id="bootBox" class="msg" role="status">جاري تحميل لوحة الدكتور…</div>
       <button id="bootReload" class="btn btn-gray hidden" type="button" onclick="location.reload()">إعادة تحميل الصفحة</button>
 
@@ -295,11 +296,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102z"></script>
-    <script src="structure.js?v=20270102z"></script>
-    <script src="import-file.js?v=20270102z"></script>
-    <script src="common.js?v=20270102z"></script>
-    <script src="monitor.js?v=20270102z"></script>
+    <script src="firebase-config.js?v=20270102ac"></script>
+    <script src="structure.js?v=20270102ac"></script>
+    <script src="import-file.js?v=20270102ac"></script>
+    <script src="common.js?v=20270102ac"></script>
+    <script src="monitor.js?v=20270102ac"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -562,6 +563,12 @@
         return true;
       }
 
+
+      const englishPersonName = (person, fallback = "Doctor") => {
+        const raw = String((person && (person.nameEn || person.name || person.displayName)) || "").trim().replace(/\s+/g, " ");
+        if (/^(محمد\s+أشرف\s+رمضان|محمد\s+اشرف\s+رمضان)$/.test(raw)) return "Mohamed Ashraf Ramadan";
+        return raw || fallback;
+      };
       // ---- الدخول بقى من صفحة واحدة (index) بالإيميل الحقيقي؛ هنا بنتأكد بس ----
       auth.onAuthStateChanged(async (u) => {
         if (!u) return location.replace("index.html");
@@ -588,6 +595,7 @@
           return location.replace("index.html");
         }
         meUid = u.uid; isAdminUser = adm.exists;
+        $("professorName").textContent = englishPersonName(d.exists ? d.data() : u, adm.exists ? "Admin" : "Doctor");
         show("setupBox");
         clearTimeout(window.__profBootTimer);
         document.getElementById("bootBox").classList.add("hidden");
@@ -2218,6 +2226,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102z"></script>
+      <script src="lang.js?v=20270102ac"></script>
   </body>
 </html>
