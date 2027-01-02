@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102s" />
+    <link rel="stylesheet" href="style.css?v=20270102u" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -125,6 +125,15 @@
       .subject-acts .mini-btn.alt{background:#fff;color:#0B5FA5;border:1px solid #B9D2EA}
       .subject-acts .mini-btn:disabled{background:#E6EDF5;color:#8A97A5;border:0}
       .subject-acts .mini-btn.open-roster{flex-basis:100%;background:#067647;color:#fff}
+      .pdf-big-box{border:2px solid #B9D2EA;border-radius:18px;padding:18px;background:#F8FBFE;text-align:right}
+      .pdf-big-box>h3{margin:0;color:#084A82;font-size:1.15rem}
+      .pdf-group{border-top:1px solid #DCE6F1;margin-top:14px;padding-top:12px}
+      .pdf-group h4{margin:0;color:#084A82}
+      .student-list{display:grid;gap:8px;margin-top:12px;max-height:420px;overflow:auto}
+      .student-item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:right;background:#fff;border:1.5px solid #DCE6F1;border-radius:12px;padding:12px 14px;font:inherit;color:#1D2B3A;cursor:pointer;box-sizing:border-box}
+      .student-item:hover{border-color:#1280CE}
+      .student-item.selected{border-color:#067647;background:#EAF7EF;box-shadow:0 0 0 2px #BFE8CF inset}
+      .student-item small{color:#52657A;white-space:nowrap}
       [dir="ltr"] .subject-card{text-align:left}
       [dir="ltr"] .admin-top,[dir="ltr"] .panel,[dir="ltr"] .person{text-align:left}
       [dir="ltr"] .searchbox{text-align:left}
@@ -213,7 +222,8 @@
           <div><label for="subjectDepartmentFilter">القسم</label><select id="subjectDepartmentFilter"><option value="">كل الأقسام</option></select></div>
           <div><label for="subjectYearFilter">السنة</label><select id="subjectYearFilter"></select></div>
           <div><label for="subjectTermFilter">الترم</label><select id="subjectTermFilter"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
-          <div class="subject-cell"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">كل المواد</option></select></div>
+          <div><label for="subjectGroupFilter">الجروب</label><select id="subjectGroupFilter"><option value="">كل الجروبات</option></select></div>
+          <div class="subject-cell"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">اختار المادة ▾</option></select></div>
         </div>
         <div id="subjectsList"><div class="empty">جاري تحميل المواد…</div></div>
         <div class="msg" id="subjectsMsg" aria-live="polite" style="text-align:right"></div>
@@ -252,10 +262,10 @@
             <div><label for="toolDepartment">القسم</label><select id="toolDepartment"></select></div>
             <div><label for="toolYear">السنة</label><select id="toolYear"></select></div>
             <div><label for="toolTerm">الترم</label><select id="toolTerm"></select></div>
-            <div class="subject-cell"><label for="toolSearch">بحث بالاسم أو الرقم</label><input id="toolSearch" type="search" placeholder="ابحث جوه الاختيار ده" /></div>
             <div><label for="toolGroup">الجروب</label><select id="toolGroup"></select></div>
-            <div class="student-cell"><label for="studentSel">الطالب</label><select id="studentSel"></select></div>
           </div>
+          <p class="sub" style="margin:12px 0 0">اضغط على الطالب نفسه من القائمة، وبعدها فك ربطه أو احذفه.</p>
+          <div class="student-list" id="studentList" role="listbox" aria-label="قائمة الطلاب"></div>
           <div class="student-acts">
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
             <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف الطالب من الكشف الرئيسي</button>
@@ -301,11 +311,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102s"></script>
-    <script src="structure.js?v=20270102s"></script>
-    <script src="import-file.js?v=20270102s"></script>
-    <script src="monitor.js?v=20270102s"></script>
-    <script src="passkey.js?v=20270102s"></script>
+    <script src="firebase-config.js?v=20270102u"></script>
+    <script src="structure.js?v=20270102u"></script>
+    <script src="import-file.js?v=20270102u"></script>
+    <script src="monitor.js?v=20270102u"></script>
+    <script src="passkey.js?v=20270102u"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -751,7 +761,7 @@
       /* ===== متابعة الأدمن: كل دكتور ومواده، PDF النهاردة + مجمع من غير درجة ===== */
       var allSessions = null, adminCourses = [];
       var selectedSubjectYear = null, subjectYearTouched = false, subjectFacultyInit = false;
-      var selectedSubjectTerm = 1, selectedSubjectPick = "", selectedSubjectDepartment = "";
+      var selectedSubjectTerm = 1, selectedSubjectPick = "", selectedSubjectDepartment = "", selectedSubjectGroup = "";
       // زرار الكشف بيفتح PDF الكشف على طول (تاب طباعة/حفظ)، مش قائمة
       // طلاب جوه الكارت. الأسماء بتتعرض مصححة لو مستوردة معكوسة من PDF.
       function openRosterPdf(c) {
@@ -987,7 +997,7 @@
         pickNames.sort(function (a, b) { return a.localeCompare(b, "ar"); });
         if (pickNames.indexOf(selectedSubjectPick) === -1) selectedSubjectPick = "";
         var pickSel = $("subjectPickFilter");
-        pickSel.innerHTML = '<option value="">كل المواد</option>' + pickNames.map(function (n) {
+        pickSel.innerHTML = '<option value="">اختار المادة ▾</option>' + pickNames.map(function (n) {
           var cnt = inTerm.filter(function (c) { return c.subject === n; }).length;
           return '<option value="' + esc(n) + '">' + esc(n) + "</option>";
         }).join("");
@@ -1036,7 +1046,6 @@
             }
             (rosterExisting || []).forEach(function (x) {
               var sc = normScope(x);
-              if (adminTermOf(x.term) !== selectedSubjectTerm) return;
               if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
               if (yearNumber(sc.cohort) !== selectedSubjectYear) return;
               var c = ensureGroup(sc.group, x.ownerUid);
@@ -1069,37 +1078,39 @@
               a.subject.localeCompare(b.subject, "ar") ||
               String(a.group).localeCompare(String(b.group), "ar");
           });
+          var groupNames=[]; adminCourses.forEach(function(c){ if(c.group && groupNames.indexOf(c.group)===-1) groupNames.push(c.group); });
+          groupNames.sort();
+          if (groupNames.indexOf(selectedSubjectGroup)===-1) selectedSubjectGroup="";
+          var gSel=$("subjectGroupFilter");
+          gSel.innerHTML='<option value="">كل الجروبات</option>'+groupNames.map(function(g){return '<option value="'+esc(g)+'">جروب '+esc(g)+'</option>';}).join("");
+          gSel.value=selectedSubjectGroup;
+          if (selectedSubjectGroup) adminCourses=adminCourses.filter(function(c){return c.group===selectedSubjectGroup;});
+          if (!selectedSubjectPick) adminCourses=[];
         }
         $("subjectsBadge").textContent = "";
         if (!adminCourses.length) {
           $("subjectsList").innerHTML = '<div class="empty">' + (selectedSubjectPick
             ? "المادة دي لسه مفيش كشف أو محاضرات ليها في الاختيارات دي."
-            : "اختار الكلية والقسم والسنة والترم، وهتظهر كل مواد الترم وPDFاتها هنا.") + "</div>";
+            : "اختار المادة من السهم، وهتظهر PDFاتها هنا.") + "</div>";
           return;
         }
-        // المواد تحت سنتها مرتبة حسب القسم، وتحت كل مادة أزرار الـPDF.
-        var html = "", lastDept = null;
+        // صندوق PDF كبير واحد للمادة المختارة من السهم، وجواه
+        // كل جروب بقسمه. مفيش كروت مواد كتير تحت بعض.
+        var first = adminCourses[0];
+        var html = '<section class="pdf-big-box"><h3 data-no-i18n>PDFات ' +
+          esc(first.subject) + '</h3><p class="sub" style="margin:4px 0 0">' +
+          esc(first.faculty) + " · " + esc(first.department) + " · " +
+          esc(yearLabel(first.cohort)) + " · " +
+          (courseTerm(first) === 2 ? "الترم الثاني" : "الترم الأول") + "</p>";
         adminCourses.forEach(function (c, i) {
-          if (c.department !== lastDept) {
-            if (lastDept !== null) html += "</div>";
-            var deptCount = adminCourses.filter(function (x) { return x.department === c.department; }).length;
-            html += '<h3 class="dept-head"><span>' + esc(c.department) +
-              '</span></h3><div class="subject-grid">';
-            lastDept = c.department;
-          }
-          var todayCount = c.sessions.filter(function (x) { return sessionDay(x) === today; }).length;
-          var closedCount = c.sessions.filter(function (x) { return x.status === "closed"; }).length;
-          html += '<article class="subject-card"><h3 data-no-i18n>' + esc(c.subject) +
-            (c.group ? " — جروب " + esc(c.group) : "") + "</h3>" +
-            '<p class="sub" style="margin:2px 0 8px">' + esc(yearLabel(c.cohort)) +
-            " · " + (courseTerm(c) === 2 ? "الترم الثاني" : "الترم الأول") +
-            (c.group ? " · جروب " + esc(c.group) : "") + "</p>" +
+          html += '<div class="pdf-group"><h4>' +
+            (c.group ? "جروب " + esc(c.group) : "كل الطلاب") + "</h4>" +
             '<div class="subject-acts">' +
             '<button class="mini-btn open-roster" type="button" data-open-roster="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ فتح PDF الكشف</button>" +
             '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
-            '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">مجمع</summary>' +
+            '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">مجمع ▾</summary>' +
             '<div class="report-menu-list">' +
             '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
@@ -1108,13 +1119,13 @@
             "</div></details>" +
             '<div class="lecture-list" style="flex:1 1 100%"><b>محاضرة محاضرة</b>' + adminLectureRows(c, i) + "</div>" +
             (!c.students.length
-              ? '<p class="sub" style="flex:1 1 100%;margin:4px 0 0">لسه مفيش طلاب في كشف السنة والترم ده.</p>'
+              ? '<p class="sub" style="flex:1 1 100%;margin:4px 0 0">لسه مفيش طلاب في كشف السنة ده.</p>'
               : !c.sessions.length
               ? '<p class="sub" style="flex:1 1 100%;margin:4px 0 0">لسه ما اتعملتش محاضرات للمادة دي، فالكل متعلم غايب في PDF النهاردة والمحاضرات والمجمع.</p>'
               : "") +
-            "</div></article>";
+            "</div></div>";
         });
-        html += "</div>";
+        html += "</section>";
         $("subjectsList").innerHTML = html;
       }
       async function loadSubjects() {
@@ -1590,27 +1601,25 @@
               return { value: g, label: "جروب " + g };
             })), toolPath.group, "مفيش جروبات");
         var term = +toolPath.term || 1;
-        // نفس طلاب السنة في الترمين ولكل المواد، والبحث جوه
-        // الكلية/القسم/السنة/الجروب المختارين بس.
-        var q = adminNormAr(toolPath.search || "");
-        var shown = toolMasterRows(toolPath.group).filter(function (x) {
-          if (!q) return true;
-          return adminNormAr(adminDisplayName(x.name)).indexOf(q) !== -1 ||
-            String(x.uid || "").indexOf(q) !== -1;
-        }).sort(function (a, b) {
+        // مفيش خانة بحث: الطلاب ظاهرين تحت على طول،
+        // والأدمن يضغط على الطالب نفسه وبعدها يفك ربطه أو يحذفه.
+        var shown = toolMasterRows(toolPath.group).sort(function (a, b) {
           return adminDisplayName(a.name).localeCompare(adminDisplayName(b.name), "ar") ||
             String(a.uid).localeCompare(String(b.uid), "ar");
         });
-        toolPath.student = fillToolSelect("studentSel",
-          shown.map(function (x) {
-            return { value: x.docId,
-              label: adminDisplayName(x.name) + " — " + x.uid +
-                (x.group ? " · جروب " + adminGroupOf(x.group) : "") +
-                " · " + termLabel(term) };
-          }), toolPath.student,
-          q ? "مفيش طالب بالبحث ده جوه الاختيار ده" :
-          "مفيش كشف طلاب في " + toolPath.faculty + " - " +
-          toolPath.department + " - " + yearLabel(+toolPath.cohort) + " لسه");
+        if (!shown.some(function (x) { return x.docId === toolPath.student; }))
+          toolPath.student = "";
+        $("studentList").innerHTML = shown.length ? shown.map(function (x) {
+          var selected = x.docId === toolPath.student;
+          return '<button class="student-item' + (selected ? " selected" : "") +
+            '" type="button" role="option" aria-selected="' + selected +
+            '" data-student-doc="' + esc(x.docId) + '"><span data-no-i18n>' +
+            esc(adminDisplayName(x.name)) + '</span><small>' + esc(x.uid) +
+            (x.group ? " · جروب " + esc(adminGroupOf(x.group)) : "") +
+            " · " + termLabel(term) + "</small></button>";
+        }).join("") : '<div class="empty">مفيش كشف طلاب في ' +
+          esc(toolPath.faculty) + " - " + esc(toolPath.department) + " - " +
+          esc(yearLabel(+toolPath.cohort)) + " لسه</div>";
         var st = selectedToolStudent();
         $("unbindStudentBtn").disabled = !st;
         $("deleteStudentBtn").disabled = !st;
@@ -1642,7 +1651,7 @@
         renderStudentOptions();
       }
       function selectedToolStudent() {
-        var id = $("studentSel") ? $("studentSel").value : "";
+        var id = toolPath.student || "";
         return (rosterExisting || []).filter(function (x) {
           return x.docId === id;
         })[0] || null;
@@ -1978,16 +1987,21 @@
         selectedSubjectPick = this.value;
         renderSubjects();
       });
+      $("subjectGroupFilter").addEventListener("change", function () {
+        selectedSubjectGroup = this.value;
+        renderSubjects();
+      });
       [["toolFaculty", "faculty"], ["toolDepartment", "department"],
        ["toolYear", "cohort"], ["toolTerm", "term"],
-       ["toolGroup", "group"],
-       ["studentSel", "student"]].forEach(function (pair) {
+       ["toolGroup", "group"]].forEach(function (pair) {
         $(pair[0]).addEventListener("change", function () {
           onToolPathChange(pair[1], this.value);
         });
       });
-      $("toolSearch").addEventListener("input", function () {
-        toolPath.search = this.value; toolPath.student = "";
+      $("studentList").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-student-doc]");
+        if (!btn) return;
+        toolPath.student = btn.getAttribute("data-student-doc");
         renderStudentOptions();
       });
       $("unbindStudentBtn").onclick = unbindStudent;
@@ -2016,6 +2030,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102s"></script>
+      <script src="lang.js?v=20270102u"></script>
   </body>
 </html>
