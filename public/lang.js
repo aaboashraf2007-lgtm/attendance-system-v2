@@ -80,7 +80,7 @@
     "لسه مفيش مواد. أول ما دكتور يستورد كشف مادة أو يبدأ محاضرة هتظهر هنا تحت سنتها.": "No subjects yet. As soon as a doctor imports a subject roster or starts a lecture, it will appear here under its year.",
     "السنة الدراسية": "Study year",
     "كل الكليات": "All faculties", "الكلية": "Faculty",
-    "🖨️ PDF النهاردة": "🖨️ Today's PDF", "🖨️ PDF مجمع": "🖨️ Aggregate PDF", "Excel مجمع": "Aggregate Excel",
+    "🖨️ PDF النهاردة": "🖨️ Today's PDF", "🖨️ PDF مجمع": "🖨️ Aggregate PDF", "Excel مجمع": "Aggregate Excel", "مجمع": "Aggregate", "محاضرة محاضرة": "Lecture by lecture",
     "جاري تحميل المواد…": "Loading subjects…",
     "الدكتور صاحب الكشف": "Roster owner (doctor)",
     "اختار الدكتور والمادة الأول، وبعدين ملف الكشف (PDF أو Excel: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.": "Choose the doctor and subject first, then the roster file (PDF or Excel: university ID, name and group). The file goes into that doctor's roster for that subject only.",

@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102e" />
+    <link rel="stylesheet" href="style.css?v=20270102g" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -70,6 +70,7 @@
       .student-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
       .student-acts .ghost{flex:1;min-width:180px}
       .student-acts .ghost:disabled{opacity:.45;cursor:not-allowed}
+      .student-acts .ghost.green{background:linear-gradient(180deg,#12b76a,#067647);color:#fff;border-color:#067647}
       details.panel summary{cursor:pointer;font-size:1.02rem;font-weight:800;color:#084A82;
         display:flex;align-items:center;gap:8px;min-height:32px;list-style:none}
       details.panel summary::-webkit-details-marker{display:none}
@@ -245,6 +246,7 @@
         <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
         <div class="student-tools">
           <h3>فك ربط أو حذف طالب</h3>
+          <p class="sub" style="margin:4px 0 0">كل ترم لوحده: اختار الكلية والقسم والسنة والترم والمادة والجروب، وطلاب الترم المختار بس هما اللي بيظهروا، من غير خلط بين الترمين.</p>
           <div class="student-path">
             <div><label for="toolFaculty">الكلية</label><select id="toolFaculty"></select></div>
             <div><label for="toolDepartment">القسم</label><select id="toolDepartment"></select></div>
@@ -258,6 +260,7 @@
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
             <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف من كشف المادة</button>
           </div>
+          <div id="toolCopyWrap"></div>
           <div class="msg" id="studentMsg" aria-live="polite" style="text-align:right"></div>
         </div>
       </section>
@@ -297,11 +300,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102e"></script>
-    <script src="structure.js?v=20270102e"></script>
-    <script src="import-file.js?v=20270102e"></script>
-    <script src="monitor.js?v=20270102e"></script>
-    <script src="passkey.js?v=20270102e"></script>
+    <script src="firebase-config.js?v=20270102g"></script>
+    <script src="structure.js?v=20270102g"></script>
+    <script src="import-file.js?v=20270102g"></script>
+    <script src="monitor.js?v=20270102g"></script>
+    <script src="passkey.js?v=20270102g"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -804,6 +807,7 @@
           return map[key];
         }
         (rosterExisting || []).forEach(function (x) {
+          if (isTermRosterSubject(x.subject)) return;
           var sc = normScope(x); sc.term = +x.term || 0;
           ensure(x.ownerUid, x.subject, sc,
             x.courseKey || courseKeyOf(x.subject, x)).students.push(x);
@@ -833,6 +837,35 @@
         var inList = function (list) { return list.some(function (x) { return normSubject(x).toLowerCase() === key; }); };
         if (inList(t2) && !inList(t1)) return 2;
         return 1;
+      }
+      var ADMIN_LECTURE_ORDINALS = ["الأولى","الثانية","الثالثة","الرابعة","الخامسة","السادسة","السابعة","الثامنة","التاسعة","العاشرة","الحادية عشرة","الثانية عشرة"];
+      function adminLectureName(n) {
+        return "المحاضرة " + (ADMIN_LECTURE_ORDINALS[n - 1] || ("رقم " + n));
+      }
+      function adminLectureRows(course, index) {
+        var term = courseTerm(course), byLecture = {};
+        course.sessions.filter(function (x) { return normTerm(x.term) === term; })
+          .sort(function (a, b) {
+            return ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                    (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0));
+          }).forEach(function (x) {
+            var n = +x.lecture;
+            if (n >= 1 && !byLecture[n]) byLecture[n] = x;
+          });
+        var max = 12;
+        Object.keys(byLecture).forEach(function (n) { max = Math.max(max, +n); });
+        var html = "";
+        for (var n = 1; n <= max; n++) {
+          var sess = byLecture[n];
+          html += '<div class="lecture-row"><span class="lecture-name">' + adminLectureName(n) +
+            (sess ? ' <small>' + esc(sessionDay(sess)) + (sess.status === "open" ? " (مفتوحة)" : "") + "</small>"
+                  : " <small>لسه ما اتعملتش</small>") + "</span>" +
+            '<button class="mini-btn alt" type="button" data-report="lecturePdf" data-course="' + index +
+              '" data-lecture="' + n + '"' + (sess ? "" : " disabled") + ">PDF</button>" +
+            '<button class="mini-btn alt" type="button" data-report="lectureExcel" data-course="' + index +
+              '" data-lecture="' + n + '"' + (sess ? "" : " disabled") + ">Excel</button></div>";
+        }
+        return html;
       }
       function renderSubjects() {
         refreshImportSubjectList();
@@ -988,10 +1021,15 @@
               c.students.length + " طالب)</button>" +
             '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
               (todayCount ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
+            '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">مجمع</summary>' +
+            '<div class="report-menu-list">' +
             '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
               (closedCount ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
-            '<button class="mini-btn alt" type="button" data-report="aggCsv" data-course="' + i + '"' +
+            '<button class="mini-btn alt" type="button" data-report="aggExcel" data-course="' + i + '"' +
               (closedCount ? "" : " disabled") + ">Excel مجمع</button>" +
+            "</div></details>" +
+            '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">محاضرة محاضرة</summary>' +
+            '<div class="report-menu-list">' + adminLectureRows(c, i) + "</div></details>" +
             "</div></article>";
         });
         html += "</div>";
@@ -1011,18 +1049,29 @@
         var t = a.time && a.time.toMillis ? a.time.toMillis() : a.time;
         return start && t && t > start + 15 * 60000 ? "late" : "present";
       }
-      async function fetchCourseReport(course, daily) {
+      async function fetchCourseReport(course, daily, lectureNo) {
         var today = localDay(new Date());
         var term = courseTerm(course);
-        var sessions = course.sessions.filter(function (x) {
-          if (normTerm(x.term) !== term) return false;
-          return daily ? sessionDay(x) === today : x.status === "closed";
-        }).sort(function (a, b) {
-          return sessionDay(a).localeCompare(sessionDay(b)) ||
-            (+a.lecture || 0) - (+b.lecture || 0);
-        });
+        var sessions;
+        if (lectureNo) {
+          sessions = course.sessions.filter(function (x) {
+            return normTerm(x.term) === term && +x.lecture === +lectureNo;
+          }).sort(function (a, b) {
+            return ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                    (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0));
+          }).slice(0, 1);
+        } else {
+          sessions = course.sessions.filter(function (x) {
+            if (normTerm(x.term) !== term) return false;
+            return daily ? sessionDay(x) === today : x.status === "closed";
+          }).sort(function (a, b) {
+            return sessionDay(a).localeCompare(sessionDay(b)) ||
+              (+a.lecture || 0) - (+b.lecture || 0);
+          });
+        }
         if (!sessions.length)
-          throw daily ? "مفيش محاضرة النهاردة في المادة دي."
+          throw lectureNo ? adminLectureName(+lectureNo) + " لسه ما اتعملتش في المادة دي."
+                : daily ? "مفيش محاضرة النهاردة في المادة دي."
                       : "مفيش محاضرات منتهية لسه في المادة دي، فالمجمع لسه فاضي.";
         var atts = [];
         for (var i = 0; i < sessions.length; i += 8) {
@@ -1085,30 +1134,35 @@
         setTimeout(function () { try { w.opener = null; } catch (e) {} }, 1000);
         return true;
       }
-      function adminCsv(filename, rows) {
-        var cell = function (v) {
-          var s = v === null || v === undefined ? "" : String(v);
-          if (typeof v === "string" && /^\d{4,}$/.test(s)) return '="' + s + '"';
-          var safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
-          return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
-        };
-        download(filename, "\uFEFF" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n"),
-          "text/csv;charset=utf-8;");
+      async function adminExcel(filename, rows, sheetName) {
+        if (!window.XLSX) await new Promise(function (resolve, reject) {
+          var sc = document.createElement("script");
+          sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+          sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
+        });
+        var ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = rows[0].map(function (_, i) { return { wch: i === 2 ? 34 : 15 }; });
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetName || "المجمع");
+        XLSX.writeFile(wb, filename);
       }
       async function adminReport(kind, index, btn) {
         var course = adminCourses[index];
         if (!course || busy) return;
         var daily = kind === "today";
-        var printTab = kind === "aggCsv" ? null : openAdminPrintTab();
+        var lectureNo = (kind === "lecturePdf" || kind === "lectureExcel") && btn
+          ? +btn.getAttribute("data-lecture") : 0;
+        var isExcel = kind === "aggExcel" || kind === "lectureExcel";
+        var printTab = isExcel ? null : openAdminPrintTab();
         busy = true; if (btn) btn.disabled = true;
         subjectsMsg("جاري تجهيز التقرير…", "warn");
         try {
           var en = false;
           try { en = localStorage.getItem("att_lang") === "en"; } catch (e) {}
           var status = en ? ADMIN_STATUS_EN : ADMIN_STATUS_AR;
-          var rep = await fetchCourseReport(course, daily);
+          var rep = await fetchCourseReport(course, daily, lectureNo);
           var sessions = rep.sessions, rows = rep.rows;
-          if (kind === "aggCsv") {
+          if (isExcel) {
             var data = [[].concat(
               en ? ["#", "University ID", "Name", "Doctor", "Faculty", "Department", "Year", "Term", "Group"]
                  : ["م", "الرقم الجامعي", "الاسم", "الدكتور", "الكلية", "القسم", "السنة", "الترم", "الجروب"],
@@ -1127,8 +1181,12 @@
             data.push([]);
             data.push(en ? ["Subject", course.subject, "Term", termLabel(rep.term, en), "Note", "Late and excused count as attended in the rate. No grade is calculated."]
                          : ["المادة", course.subject, "الترم", termLabel(rep.term, en), "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة."]);
-            adminCsv("حضور_مجمع_" + course.subject + "_ترم" + rep.term + "_جروب" + course.group + ".csv", data);
-            subjectsMsg("ملف Excel المجمع اتنزّل ✅", "ok");
+            await adminExcel(lectureNo
+              ? "حضور_" + course.subject + "_محاضرة" + lectureNo + "_ترم" + rep.term + "_جروب" + course.group + ".xlsx"
+              : "حضور_مجمع_" + course.subject + "_ترم" + rep.term + "_جروب" + course.group + ".xlsx",
+              data, lectureNo ? "محاضرة " + lectureNo : (en ? "Aggregate" : "المجمع"));
+            subjectsMsg(lectureNo ? "ملف Excel " + adminLectureName(lectureNo) + " اتنزّل ✅"
+                                  : "ملف Excel المجمع اتنزّل ✅", "ok");
             return;
           }
           var mark = { present: "✓", late: "◐", excused: "ع", absent: "✗" };
@@ -1154,7 +1212,9 @@
             totals.excused += r.excused; totals.absent += r.absent;
           });
           var stillOpen = sessions.some(function (x) { return x.status === "open"; });
-          var title = (daily ? (en ? "Today's attendance" : "حضور النهاردة")
+          var title = (lectureNo ? (en ? "Lecture " + lectureNo + " attendance"
+                                        : "كشف حضور " + adminLectureName(lectureNo))
+                             : daily ? (en ? "Today's attendance" : "حضور النهاردة")
                              : (en ? "Aggregate attendance" : "كشف الحضور المجمع")) +
             " - " + course.subject;
           printAdminReport(
@@ -1164,7 +1224,8 @@
             "<span>" + esc(yearLabel(course.cohort, en)) + "</span>" +
             "<span>" + esc(termLabel(rep.term, en)) + "</span>" +
             "<span>" + (en ? "Group" : "الجروب") + ": " + esc(course.group) + "</span>" +
-            "<span>" + (daily ? (en ? "Date" : "التاريخ") + ": " + rep.today
+            "<span>" + (lectureNo ? (en ? "Date" : "التاريخ") + ": " + sessionDay(sessions[0])
+                               : daily ? (en ? "Date" : "التاريخ") + ": " + rep.today
                                : (en ? "Lectures" : "عدد المحاضرات") + ": " + sessions.length) + "</span></div>" +
             "<table><thead><tr><th>" + (en ? "#" : "م") + "</th><th>" + (en ? "Name" : "الاسم") +
             "</th><th>" + (en ? "University ID" : "الرقم الجامعي") + "</th>" + head +
@@ -1182,7 +1243,8 @@
                               : " المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة.")) +
             "</div>",
             title.replace(/\s+/g, "_"), printTab);
-          subjectsMsg(daily ? "PDF النهاردة اتفتح في تاب جديدة للطباعة / حفظ PDF."
+          subjectsMsg(lectureNo ? "تقرير " + adminLectureName(lectureNo) + " اتفتح في تاب جديدة للطباعة / حفظ PDF."
+                            : daily ? "PDF النهاردة اتفتح في تاب جديدة للطباعة / حفظ PDF."
                             : "التقرير المجمع اتفتح في تاب جديدة للطباعة / حفظ PDF.", "ok");
         } catch (e) {
           if (printTab && !printTab.closed) printTab.close();
@@ -1374,15 +1436,16 @@
         var scope = toolScope(), term = +toolPath.term;
         var catalog = subjectsForScope(scope, term);
         var otherTerm = subjectsForScope(scope, term === 2 ? 1 : 2);
-        var rows = toolScopeRows();
+        var rows = toolScopeRows().filter(function (x) {
+          return adminTermOf(x.term) === term && !isTermRosterSubject(x.subject);
+        });
         var names = catalog.slice();
         rows.forEach(function (x) {
           var name = normSubject(x.subject);
           if (!name || isLegacySubject(name)) return;
           if (names.some(function (n) { return toolSubjectMatches(n, name); })) return;
-          // مادة ليها كشف فعلًا بتظهر دايمًا حتى لو من ترم تاني في
-          // الجدول (COM101 ترم ثاني وكشف حوسبة أولى تحتها)، عشان
-          // الطلاب يتلاقوا في فك الربط مهما كان فلتر الترم.
+          // مادة ليها كشف في الترم المختار نفسه بتظهر حتى لو مش في جدول
+          // الترم ده، لكن مواد الترم التاني ما تظهرش هنا خالص.
           names.push(name);
         });
         return names.map(function (name) {
@@ -1410,6 +1473,81 @@
         }).join("");
         sel.value = chosen; sel.disabled = false;
         return chosen;
+      }
+      function toolTermRows(termWanted) {
+        var seen = {};
+        return toolScopeRows().filter(function (x) {
+          var uid = String(x.uid || x.studentId || "");
+          return uid && adminTermOf(x.term) === termWanted &&
+            (!toolPath.group || adminGroupOf(x.group) === toolPath.group) &&
+            !seen[uid] && (seen[uid] = true);
+        });
+      }
+      // نفس منطق الدكتور: النسخ يظهر بس لو مفيش كشف في الترم المختار
+      // وكشف السنة موجود في الترم التاني، أو النسخ وقف في النص ولسه
+      // فيه طلاب ناقصين من كشف السنة المنسوخ.
+      function toolTermCopyPlan() {
+        var term = +toolPath.term || 1;
+        var target = toolTermRows(term);
+        var targetRoster = target.filter(function (x) {
+          return isTermRosterSubject(x.subject);
+        });
+        if (target.length && !targetRoster.length) return null;
+        var have = {};
+        targetRoster.forEach(function (x) { have[String(x.uid)] = true; });
+        var missing = toolTermRows(term === 2 ? 1 : 2).filter(function (x) {
+          return !have[String(x.uid)];
+        });
+        return missing.length ? { term: term, missing: missing } : null;
+      }
+      var copyingToolTermRoster = false;
+      async function copyToolTermRoster() {
+        if (copyingToolTermRoster || busy) return;
+        var plan = toolTermCopyPlan();
+        if (!plan) return renderStudentOptions();
+        var fromTerm = plan.term === 2 ? 1 : 2;
+        if (!confirm("انسخ كشف السنة (" + plan.missing.length + " طالب) من " +
+            termLabel(fromTerm) + " إلى " + termLabel(plan.term) + "؟\nالمكان: " +
+            toolPath.faculty + " - " + toolPath.department + " - " +
+            yearLabel(+toolPath.cohort) +
+            (toolPath.group ? " - جروب " + toolPath.group : " - كل الجروبات") +
+            ".\nالكشف الأصلي هيفضل زي ما هو، والمنسوخ هيظهر في " +
+            termLabel(plan.term) + " بس.")) return;
+        copyingToolTermRoster = true; busy = true;
+        var btn = $("copyToolTermRosterBtn");
+        if (btn) btn.disabled = true;
+        try {
+          var done = 0;
+          for (var i = 0; i < plan.missing.length; i += 400) {
+            var chunk = plan.missing.slice(i, i + 400);
+            var b = db.batch();
+            chunk.forEach(function (x) {
+              var rowScope = { faculty: toolPath.faculty,
+                department: toolPath.department, cohort: +toolPath.cohort,
+                group: adminGroupOf(x.group) || "A" };
+              var courseKey = termRosterCourseKey(rowScope, plan.term);
+              var ownerUid = x.ownerUid || (currentUser && currentUser.uid) || "";
+              b.set(db.collection("courseStudents").doc(
+                courseDocId(ownerUid, courseKey, String(x.uid))), {
+                ownerUid: ownerUid, subject: TERM_ROSTER_SUBJECT,
+                subjectKey: subjectKeyOf(TERM_ROSTER_SUBJECT),
+                courseKey: courseKey, studentId: String(x.uid),
+                name: String(x.name || "").slice(0, 80), group: rowScope.group,
+                faculty: rowScope.faculty, department: rowScope.department,
+                cohort: rowScope.cohort, term: String(plan.term) });
+            });
+            await b.commit();
+            done += chunk.length;
+            studentMsg("بينسخ كشف السنة للترم ده… " + done + " من " +
+              plan.missing.length, "warn");
+          }
+          await loadRosterExisting();
+          studentMsg("اتنسخ " + done + " طالب إلى " + termLabel(plan.term) +
+            ". اختار الطالب واعمل فك الربط.", "ok");
+        } catch (e) {
+          studentMsg("النسخ ما كملش (النت؟). دوس نسخ تاني، والموجود مش هيتكرر.", "err");
+          renderStudentOptions();
+        } finally { copyingToolTermRoster = false; busy = false; }
       }
       function renderStudentOptions() {
         if (!$("toolFaculty")) return;
@@ -1442,25 +1580,20 @@
               return { value: g, label: "جروب " + g };
             })), toolPath.group, "مفيش جروبات");
         var scopeRows = toolScopeRows();
-        var rows = scopeRows.filter(function (x) {
-          return !toolPath.group || adminGroupOf(x.group) === toolPath.group;
+        var term = +toolPath.term || 1;
+        // صارم: الترم المختار بس، وداخله كشف المادة المختارة أو كشف
+        // السنة المنسوخ للترم ده. مفيش بديل من ترم أو مادة تانية.
+        var display = scopeRows.filter(function (x) {
+          return adminTermOf(x.term) === term &&
+            (!toolPath.group || adminGroupOf(x.group) === toolPath.group) &&
+            (isTermRosterSubject(x.subject) || !toolPath.subject ||
+             toolSubjectMatches(toolPath.subject, x.subject));
         });
-        var subjectRows = rows.filter(function (x) {
-          return toolSubjectMatches(toolPath.subject, x.subject);
-        });
-        var hasSubjectRoster = scopeRows.some(function (x) {
-          return toolSubjectMatches(toolPath.subject, x.subject);
-        });
-        // المادة لسه مفيش كشف ليها: الطلاب بيظهروا من كشف نفس القسم
-        // والسنة عشان فك الربط يفضل شغال، والحذف بيبقى مقفول لأنه
-        // حذف من كشف المادة المختارة نفسها.
-        var display = hasSubjectRoster ? subjectRows : rows;
-        var seenDoc = {}, seenUid = {};
+        var seenUid = {};
         display = display.filter(function (x) {
           var uid = String(x.uid || x.studentId || "");
-          if (!uid || seenDoc[x.docId]) return false;
-          if (!hasSubjectRoster && seenUid[uid]) return false;
-          seenDoc[x.docId] = true; seenUid[uid] = true;
+          if (!uid || seenUid[uid]) return false;
+          seenUid[uid] = true;
           return true;
         }).sort(function (a, b) {
           return adminDisplayName(a.name).localeCompare(adminDisplayName(b.name), "ar") ||
@@ -1473,13 +1606,31 @@
               label: adminDisplayName(x.name) + " — " + x.uid +
                 (x.group ? " · جروب " + x.group : "") + " · " + termLabel(x.term) };
           }), toolPath.student,
-          scopeRows.length ? "مفيش طالب بالاختيارات دي" : "لسه مفيش كشف طلاب في المكان ده");
+          "مفيش كشف طلاب في " + toolPath.faculty + " - " +
+          toolPath.department + " - " + yearLabel(+toolPath.cohort) + " - " +
+          termLabel(term) + " لسه");
+        var copyPlan = toolTermCopyPlan();
+        var copyWrap = $("toolCopyWrap");
+        if (copyWrap) {
+          copyWrap.innerHTML = copyPlan
+            ? '<p class="sub" style="margin:10px 0 0">كشف السنة موجود في ' +
+              esc(termLabel(copyPlan.term === 2 ? 1 : 2)) + " (" +
+              copyPlan.missing.length +
+              ' طالب)، ومش بيظهر هنا عشان كل ترم لوحده.</p>' +
+              '<div class="student-acts"><button class="ghost green" ' +
+              'id="copyToolTermRosterBtn" type="button">انسخ كشف السنة للترم ده (' +
+              copyPlan.missing.length + " طالب)</button></div>"
+            : "";
+          var copyBtn = $("copyToolTermRosterBtn");
+          if (copyBtn) copyBtn.onclick = copyToolTermRoster;
+        }
         var st = selectedToolStudent();
         $("unbindStudentBtn").disabled = !st;
-        $("deleteStudentBtn").disabled = !st ||
+        $("deleteStudentBtn").disabled = !st || isTermRosterSubject(st.subject) ||
           !toolSubjectMatches(toolPath.subject, st.subject);
-        $("deleteStudentBtn").title = st && !toolSubjectMatches(toolPath.subject, st.subject)
-          ? "الحذف من كشف المادة المختارة بس، والمادة دي لسه مفيش كشف ليها" : "";
+        $("deleteStudentBtn").title = st && (isTermRosterSubject(st.subject) ||
+            !toolSubjectMatches(toolPath.subject, st.subject))
+          ? "الحذف من كشف المادة المختارة بس، وكشف السنة المنسوخ لفك الربط بس" : "";
       }
       function onToolPathChange(level, value) {
         if (level === "faculty") {
@@ -1527,8 +1678,9 @@
         if (busy) return;
         var st = selectedToolStudent();
         if (!st) return studentMsg("اختار طالب الأول", "warn");
-        if (!toolSubjectMatches(toolPath.subject, st.subject))
-          return studentMsg("الحذف من كشف المادة المختارة بس، والمادة دي لسه مفيش كشف ليها.", "warn");
+        if (isTermRosterSubject(st.subject) ||
+            !toolSubjectMatches(toolPath.subject, st.subject))
+          return studentMsg("الحذف من كشف المادة المختارة بس، وكشف السنة المنسوخ لفك الربط بس.", "warn");
         if (!confirm("هيتشال " + st.uid + " - " + st.name + " من كشف " + (st.subject || "المادة") +
           " بس. وجوده في مواد تانية وربط موبايله مش هيتأثروا.")) return;
         busy = true; $("unbindStudentBtn").disabled = true; $("deleteStudentBtn").disabled = true;
@@ -1852,6 +2004,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102e"></script>
+      <script src="lang.js?v=20270102g"></script>
   </body>
 </html>

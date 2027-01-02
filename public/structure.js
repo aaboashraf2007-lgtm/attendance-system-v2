@@ -232,6 +232,14 @@ const SUBJECT_CATALOG = {
 };
 const normTerm = (t) => (+t === 2 ? 2 : 1);
 const termLabel = (t, en = false) => en ? `Term ${normTerm(t)}` : (normTerm(t) === 2 ? "الترم الثاني" : "الترم الأول");
+// كشف السنة لترم واحد: سجلات تنظيمية لفك الربط بس، مش مادة دراسية.
+// كل ترم ليه سجلاته لوحده (الترم داخل courseKey) عشان طلاب الترم الأول
+// ما يظهروش في الترم الثاني ولا العكس، واسمها ما يدخلش قوائم المواد
+// ولا كروت التقارير. النسخ بيحصل بزرار صريح من كشف السنة في الترم التاني.
+const TERM_ROSTER_SUBJECT = "كشف السنة";
+const isTermRosterSubject = (s) => normSubject(s) === TERM_ROSTER_SUBJECT;
+const termRosterCourseKey = (scope, term) =>
+  courseKeyOf(TERM_ROSTER_SUBJECT + " - " + termLabel(term), scope);
 // أسماء قديمة من قبل جدول المواد (فيزكس/ماث): ما تظهرش في الاقتراحات تاني،
 // وبياناتها القديمة ما بتتمسحش من هنا.
 const LEGACY_SUBJECTS = new Set(["فيزكس", "ماث", "physics", "math", "maths"]);
@@ -267,7 +275,7 @@ function fillSubjectOptions(listEl, scope, existing, term) {
   const out = [];
   [...subjectsForScope(scope, term), ...(existing || [])].forEach((x) => {
     const name = normSubject(x);
-    if (name && !isLegacySubject(name) &&
+    if (name && !isLegacySubject(name) && !isTermRosterSubject(name) &&
         !out.some((y) => sameSubjectName(y, name))) out.push(name);
   });
   listEl.innerHTML = out.map((x) =>
