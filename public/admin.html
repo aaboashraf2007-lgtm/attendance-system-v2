@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102u" />
+    <link rel="stylesheet" href="style.css?v=20270102v" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -311,11 +311,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102u"></script>
-    <script src="structure.js?v=20270102u"></script>
-    <script src="import-file.js?v=20270102u"></script>
-    <script src="monitor.js?v=20270102u"></script>
-    <script src="passkey.js?v=20270102u"></script>
+    <script src="firebase-config.js?v=20270102v"></script>
+    <script src="structure.js?v=20270102v"></script>
+    <script src="import-file.js?v=20270102v"></script>
+    <script src="monitor.js?v=20270102v"></script>
+    <script src="passkey.js?v=20270102v"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -853,7 +853,7 @@
       function adminLectureName(n) {
         return "المحاضرة " + (ADMIN_LECTURE_ORDINALS[n - 1] || ("رقم " + n));
       }
-      function adminLectureRows(course, index) {
+      function adminLecturePicker(course, index) {
         var term = courseTerm(course), byLecture = {};
         course.sessions.filter(function (x) { return normTerm(x.term) === term; })
           .sort(function (a, b) {
@@ -865,18 +865,22 @@
           });
         var max = 12;
         Object.keys(byLecture).forEach(function (n) { max = Math.max(max, +n); });
-        var html = "";
+        var held = Object.keys(byLecture).map(Number);
+        var selected = held.length ? Math.max.apply(null, held) : 1;
+        var options = "";
         for (var n = 1; n <= max; n++) {
           var sess = byLecture[n];
-          html += '<div class="lecture-row"><span class="lecture-name">' + adminLectureName(n) +
-            (sess ? ' <small>' + esc(sessionDay(sess)) + (sess.status === "open" ? " (مفتوحة)" : "") + "</small>"
-                  : " <small>لسه ما اتعملتش — الكل غايب</small>") + "</span>" +
-            '<button class="mini-btn alt" type="button" data-report="lecturePdf" data-course="' + index +
-              '" data-lecture="' + n + '">PDF</button>' +
-            '<button class="mini-btn alt" type="button" data-report="lectureExcel" data-course="' + index +
-              '" data-lecture="' + n + '">Excel</button></div>';
+          options += '<option value="' + n + '"' + (n === selected ? " selected" : "") + ">" +
+            adminLectureName(n) + (sess ? " — " + esc(sessionDay(sess)) +
+              (sess.status === "open" ? " (مفتوحة)" : "") : " — لسه ما اتعملتش") + "</option>";
         }
-        return html;
+        return '<div class="lecture-picker" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+          '<select class="lecture-select" data-lecture-select="' + index +
+            '" aria-label="اختار المحاضرة" style="flex:1;min-width:190px">' + options + "</select>" +
+          '<button class="mini-btn alt" type="button" data-report="lecturePdf" data-course="' + index +
+            '" data-lecture="' + selected + '">PDF المحاضرة</button>' +
+          '<button class="mini-btn alt" type="button" data-report="lectureExcel" data-course="' + index +
+            '" data-lecture="' + selected + '">Excel المحاضرة</button></div>';
       }
       function renderSubjects() {
         refreshImportSubjectList();
@@ -1117,7 +1121,7 @@
             '<button class="mini-btn alt" type="button" data-report="aggExcel" data-course="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">Excel مجمع</button>" +
             "</div></details>" +
-            '<div class="lecture-list" style="flex:1 1 100%"><b>محاضرة محاضرة</b>' + adminLectureRows(c, i) + "</div>" +
+            '<div class="lecture-list" style="flex:1 1 100%"><b>اختار المحاضرة</b>' + adminLecturePicker(c, i) + "</div>" +
             (!c.students.length
               ? '<p class="sub" style="flex:1 1 100%;margin:4px 0 0">لسه مفيش طلاب في كشف السنة ده.</p>'
               : !c.sessions.length
@@ -1888,6 +1892,15 @@
         finally { busy = false; }
       }
 
+      document.addEventListener("change", function (e) {
+        var sel = e.target.closest ? e.target.closest("[data-lecture-select]") : null;
+        if (!sel) return;
+        var picker = sel.closest(".lecture-picker");
+        if (!picker) return;
+        picker.querySelectorAll("[data-lecture]").forEach(function (btn) {
+          btn.setAttribute("data-lecture", sel.value);
+        });
+      });
       document.addEventListener("click", function (e) {
         var rosterBtn = e.target.closest ? e.target.closest("[data-open-roster]") : null;
         if (rosterBtn) {
@@ -2030,6 +2043,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102u"></script>
+      <script src="lang.js?v=20270102v"></script>
   </body>
 </html>
