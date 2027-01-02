@@ -129,8 +129,10 @@ function uniHeader() {
   if (fav) fav.href = UNI_LOGO;
   document.getElementById("uniOut").onclick = function (e) {
     e.preventDefault();
+    // logout نفسها بتنقّل بعد ما signOut يخلص؛ التنقّل قبلها كان
+    // بيرجع للوحة لأن الجلسة لسه موجودة
     if (typeof logout === "function") logout();
-    location.href = "index.html";
+    else location.href = "index.html";
   };
 }
 /* كروت حاضر/متأخر/غائب/النسبة */

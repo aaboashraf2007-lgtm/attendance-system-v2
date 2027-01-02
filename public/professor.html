@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102aj" />
+    <link rel="stylesheet" href="style.css?v=20270102ak" />
   </head>
   <body>
     <div class="card">
@@ -303,11 +303,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102aj"></script>
-    <script src="structure.js?v=20270102aj"></script>
-    <script src="import-file.js?v=20270102aj"></script>
-    <script src="common.js?v=20270102aj"></script>
-    <script src="monitor.js?v=20270102aj"></script>
+    <script src="firebase-config.js?v=20270102ak"></script>
+    <script src="structure.js?v=20270102ak"></script>
+    <script src="import-file.js?v=20270102ak"></script>
+    <script src="common.js?v=20270102ak"></script>
+    <script src="monitor.js?v=20270102ak"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -662,7 +662,10 @@
         catch (e) { msg("rosterMsg", "الكشف ما اتحمّلش (النت أو الصلاحيات). دوس على اللوجو للتحديث.", "err"); }
         loadPast(); // أداء: مفيش إعادة حساب إحصائيات كل التاريخ عند كل فتح
       });
-      function logout() { auth.signOut().then(() => location.replace("index.html")); }
+      async function logout() {
+        try { await auth.signOut(); } catch (e) {}
+        location.replace("index.html");
+      }
 
       // ---- قائمة الطلاب (خاصة: من قاعدة البيانات للدكتور بس) ----
       async function loadRoster() {
@@ -1498,16 +1501,16 @@
           msg("pendingBindMsg", ok ? "تمت الموافقة واتربط موبايل الطالب. يقوله يمسح الباركود تاني عشان يسجل حضوره." : "اترفض طلب الربط.", ok ? "ok" : "warn");
         } catch (e) { msg("pendingBindMsg", "القرار ما اتنفذش (النت أو الصلاحيات). جرب تاني.", "err"); }
       }
-      // موافقة جماعية: دفعات 8 بس، لأن قواعد كل موافقة بتقرأ مستندات
-      // وحد قراءات الباتش الواحد 20، فالدفعة الكبيرة بتقع من حوالي 9.
+      // موافقة جماعية: دفعات 5 بس، لأن قواعد كل موافقة بتقرأ مستندات
+      // وحد قراءات الباتش الواحد 20، فدفعة 8 بتقع من حوالي 6 طلبات.
       async function decideBindAll() {
         const reqs = pendingReqs.filter((r) => r.status === "pending");
         if (!reqs.length) return;
         if (!confirm(`توافق على ربط ${reqs.length} طالب؟ وافق بس لو الطلاب دول واقفين قدامك في القاعة.`)) return;
         try {
-          for (let i = 0; i < reqs.length; i += 8) {
+          for (let i = 0; i < reqs.length; i += 5) {
             const b = db.batch();
-            reqs.slice(i, i + 8).forEach((r) => {
+            reqs.slice(i, i + 5).forEach((r) => {
               b.set(db.collection("enrollments").doc(r.studentId), {
                 uid: r.uid, device: r.device, at: FV.serverTimestamp(),
                 studentId: r.studentId, ownerUid: r.ownerUid,
@@ -2256,6 +2259,16 @@
             }));
           }
           const rows = [...byKey.values()];
+          // نسبة مادة اتمسحت محاضراتها كلها (أو طالب خرج من الكشف)
+          // لازم تتمسح، وإلا الطالب يفضل شايف النسبة القديمة
+          const keep = new Set(rows.map((r) => courseDocId(meUid, r.ck, r.st.uid)));
+          const oldStats = await db.collection("stats").where("ownerUid", "==", meUid).get();
+          const stale = oldStats.docs.filter((d) => !keep.has(d.id));
+          for (let i = 0; i < stale.length; i += 400) {
+            const b = db.batch();
+            stale.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+            await b.commit();
+          }
           for (let i = 0; i < rows.length; i += 400) {
             const b = db.batch();
             rows.slice(i, i + 400).forEach((r) => b.set(
@@ -2279,6 +2292,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102aj"></script>
+      <script src="lang.js?v=20270102ak"></script>
   </body>
 </html>

@@ -150,6 +150,10 @@
             db.collection("doctors").doc(cred.user.uid).get().catch(function () { return { exists: false }; }),
             db.collection("admins").doc(cred.user.uid).get().catch(function () { return { exists: false }; }),
           ]);
+          // الأدمن المضاف من اللوحة متسجل بإيميله مش بمعرّفه
+          if (!checks[1].exists && cred.user.email) {
+            try { checks[1] = await db.collection("admins").doc(cred.user.email).get(); } catch (e) {}
+          }
           if (!checks[0].exists && !checks[1].exists) {
             var pending = false;
             try { pending = (await db.collection("doctorRequests").doc(cred.user.uid).get()).exists; } catch (e) {}
@@ -208,6 +212,9 @@
                 db.collection("doctors").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
                 db.collection("admins").doc(c2.user.uid).get().catch(function(){return{exists:false}}),
               ]);
+              if (!roleChecks[1].exists && c2.user.email) {
+                try { roleChecks[1] = await db.collection("admins").doc(c2.user.email).get(); } catch (e) {}
+              }
               var approved = roleChecks[0].exists || roleChecks[1].exists;
               if (!rq.exists && !approved) await db.collection("doctorRequests").doc(c2.user.uid).set({email:email,name:name.slice(0,60),faculty:faculty,at:firebase.firestore.FieldValue.serverTimestamp()});
               await auth.signOut();
