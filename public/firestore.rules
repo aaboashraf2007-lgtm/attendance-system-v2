@@ -27,9 +27,17 @@ service cloud.firestore {
     function sess(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
     function enr(id) { return get(/databases/$(database)/documents/enrollments/$(id)).data; }
     function live(sid) { return get(/databases/$(database)/documents/sessions/$(sid)/live/current).data; }
-    // عزل كل دكتور بمادته وطلابه: صاحب البيانات بس (أو الأدمن) يشوفها
+    // عزل كل دكتور بجلساته وتقاريره: صاحب البيانات بس (أو الأدمن)،
+    // وبشرط إنه لسه دكتور معتمد. الدكتور اللي اتشال من doctors ما
+    // يقدرش يعدّل جلساته وكشوفاته القديمة حتى لو كلم القاعدة مباشرة.
     function owns(data) {
-      return isAdmin() || (signedIn() && data.get('ownerUid', '') == request.auth.uid);
+      return isAdmin() || (isDoctor() && data.get('ownerUid', '') == request.auth.uid);
+    }
+    // الكشف مشترك بين كل دكاترة الكلية بمالك ثابت، والجلسات منفصلة.
+    function sharedOwner() { return 'shared-roster'; }
+    function rosterHas(ownerUid, courseKey, id) {
+      return exists(/databases/$(database)/documents/courseStudents/$(ownerUid + '_' + courseKey + '_' + id))
+        && courseStudent(ownerUid, courseKey, id).studentId == id;
     }
     function courseStudent(ownerUid, courseKey, id) {
       return get(/databases/$(database)/documents/courseStudents/$(ownerUid + '_' + courseKey + '_' + id)).data;
@@ -129,15 +137,18 @@ service cloud.firestore {
       allow list, create, update, delete: if isAdmin();
     }
 
-    // كشف مادة عند دكتور: نفس الطالب ممكن يكون عند أكتر من دكتور/مادة،
-    // وكل نسخة لوحدها (اللي ساقط في مادة يظهر فيها هي بس).
+    // كشف السنة مشترك بين كل دكاترة الكلية (shared-roster)، ولسه في
+    // سجلات قديمة باسم دكتور. المعتمد يشوف المشترك وسجلاته، ويضيف
+    // للمشترك، لكن تعديل/حذف المشترك للأدمن بس عشان ما يتلخبطش عند الكل.
     match /courseStudents/{id} {
-      // قراءة مستند واحد بالمعرّف الدقيق (الطالب بيتأكد إنه في كشف المادة
-      // قبل أول ربط)؛ القوائم مقفولة على صاحب الكشف والأدمن.
       allow get: if signedIn();
-      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() || (isDoctor()
+        && (resource.data.ownerUid == request.auth.uid
+          || resource.data.ownerUid == sharedOwner()));
       allow create: if validCourseStudent(id)
-        && (isAdmin() || (isDoctor() && request.resource.data.ownerUid == request.auth.uid));
+        && (isAdmin() || (isDoctor()
+          && (request.resource.data.ownerUid == request.auth.uid
+            || request.resource.data.ownerUid == sharedOwner())));
       allow update: if validCourseStudent(id)
         && owns(resource.data)
         && (isAdmin() || request.resource.data.ownerUid == resource.data.ownerUid);
@@ -186,7 +197,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
         && request.resource.data.keys().hasAll(['uid','at','device','studentId','ownerUid','courseKey'])
         && request.resource.data.studentId == id
-        && courseStudent(request.resource.data.ownerUid, request.resource.data.courseKey, id).studentId == id
+        && (rosterHas(request.resource.data.ownerUid, request.resource.data.courseKey, id)
+          || rosterHas(sharedOwner(), request.resource.data.courseKey, id))
         && request.resource.data.at == request.time
         && request.resource.data.device is string
         && request.resource.data.device.size() >= 8
@@ -199,7 +211,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
         && request.resource.data.get('studentId', id) == id
         && (request.resource.data.get('ownerUid', '') == ''
-          || courseStudent(request.resource.data.ownerUid, request.resource.data.courseKey, id).studentId == id)
+          || rosterHas(request.resource.data.ownerUid, request.resource.data.courseKey, id)
+          || rosterHas(sharedOwner(), request.resource.data.courseKey, id))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.device == resource.data.device
@@ -212,8 +225,9 @@ service cloud.firestore {
     // والدكتور صاحب الجلسة يوافق أو يرفض من شاشة الجلسة. مفيش أكواد.
     // مستند واحد لكل طالب: pendingBinds/{studentId}
     match /pendingBinds/{id} {
-      allow get: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.ownerUid == request.auth.uid));
-      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow get: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid
+        || (isDoctor() && resource.data.ownerUid == request.auth.uid)));
+      allow list: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
       allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['studentId','uid','device','sessionId','ownerUid','courseKey','masterCourseKey','token','status','at'])
         && request.resource.data.studentId == id
@@ -225,7 +239,8 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/enrollments/$(id))
         && sess(request.resource.data.sessionId).status == 'open'
         && sess(request.resource.data.sessionId).ownerUid == request.resource.data.ownerUid
-        && (inRoster(request.resource.data.ownerUid, request.resource.data.masterCourseKey, id, request.resource.data.sessionId)
+        && (inRoster(sharedOwner(), request.resource.data.masterCourseKey, id, request.resource.data.sessionId)
+          || inRoster(request.resource.data.ownerUid, request.resource.data.masterCourseKey, id, request.resource.data.sessionId)
           || inRoster(request.resource.data.ownerUid, request.resource.data.courseKey, id, request.resource.data.sessionId))
         && ((request.resource.data.token == live(request.resource.data.sessionId).cur
               && request.time < live(request.resource.data.sessionId).at + duration.value(60, 's'))
@@ -246,7 +261,7 @@ service cloud.firestore {
       // نسبة كل مادة لوحدها عند دكتورها
       allow get: if owns(resource.data)
         || (signedIn() && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == resource.data.studentId);
-      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
       allow create, update: if owns(request.resource.data)
         && request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','term','present','late','excused','absent','total','pct','updatedAt'])
         && id == request.resource.data.ownerUid + '_' + request.resource.data.courseKey + '_' + request.resource.data.studentId;
@@ -256,7 +271,7 @@ service cloud.firestore {
     match /sessions/{sid} {
       // الطالب (بحساب مجهول) محتاج lat/lng/radius/status/group؛ مش مفتوحة للعامة
       allow get: if signedIn();
-      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
       // GPS اختياري: مقفول = جلسة من غير مكان قاعة، شغال = لازم إحداثيات ونطاق
       allow create: if isDoctor()
         && request.resource.data.ownerUid == request.auth.uid
@@ -287,16 +302,16 @@ service cloud.firestore {
 
       // الكود المتغيّر: لصاحب الجلسة بس (القواعد بتقراه من السيرفر)
       match /live/{d} {
-        allow read, write: if isAdmin() || sess(sid).ownerUid == request.auth.uid;
+        allow read, write: if isAdmin() || (isDoctor() && sess(sid).ownerUid == request.auth.uid);
       }
 
       match /attendance/{id} {
-        allow get: if isAdmin() || sess(sid).ownerUid == request.auth.uid ||
+        allow get: if isAdmin() || (isDoctor() && sess(sid).ownerUid == request.auth.uid) ||
           (signedIn() && enr(id).uid == request.auth.uid);
-        allow list: if isAdmin() || sess(sid).ownerUid == request.auth.uid;
+        allow list: if isAdmin() || (isDoctor() && sess(sid).ownerUid == request.auth.uid);
 
         // تسجيل الطالب بنفسه: كود صالح + جوه نطاق القاعة + جهازه
-        allow create: if isAdmin() || sess(sid).ownerUid == request.auth.uid || (
+        allow create: if isAdmin() || (isDoctor() && sess(sid).ownerUid == request.auth.uid) || (
           signedIn()
           && request.resource.data.keys().hasOnly(['studentId','time','distance','lat','lng','token','device','devSame','status'])
           && request.resource.data.keys().hasAll(['studentId','time','token','device','devSame','status'])
@@ -320,7 +335,8 @@ service cloud.firestore {
           && enr(id).uid == request.auth.uid
           && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id
           && sess(sid).status == 'open'
-          && (inRoster(sess(sid).ownerUid, sess(sid).get('masterCourseKey', sess(sid).courseKey), id, sid)
+          && (inRoster(sharedOwner(), sess(sid).get('masterCourseKey', sess(sid).courseKey), id, sid)
+            || inRoster(sess(sid).ownerUid, sess(sid).get('masterCourseKey', sess(sid).courseKey), id, sid)
             || inRoster(sess(sid).ownerUid, sess(sid).courseKey, id, sid))
           && (
             (request.resource.data.token == live(sid).cur
@@ -331,7 +347,7 @@ service cloud.firestore {
           )
         );
         // صاحب الجلسة بيسجّل/بيعدّل يدوي (متأخر، بعذر، استثناء موقع)
-        allow update, delete: if isAdmin() || sess(sid).ownerUid == request.auth.uid;
+        allow update, delete: if isAdmin() || (isDoctor() && sess(sid).ownerUid == request.auth.uid);
       }
     }
 

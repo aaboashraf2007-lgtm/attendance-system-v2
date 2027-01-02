@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102ae" />
+    <link rel="stylesheet" href="style.css?v=20270102aj" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -250,11 +250,8 @@
 
 
       <section class="panel">
-        <h2>كشوفات الدكاترة وموادهم <span class="badge green" id="rosterBadge">0</span></h2>
-        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-          <div style="flex:1;min-width:180px"><label for="importDoctor">الدكتور صاحب الكشف</label><select id="importDoctor"></select></div>
-          <div style="flex:1;min-width:180px"><label for="importSubject">المادة</label><input id="importSubject" list="importSubjectList" placeholder="اختار من القائمة أو اكتب/عدّل اسم المادة" autocomplete="off" /><datalist id="importSubjectList"></datalist></div>
-        </div>
+        <h2>الكشف المشترك لكل الدكاترة <span class="badge green" id="rosterBadge">0</span></h2>
+        <p class="sub" style="margin:4px 0 0">الكشف واحد لكل دكاترة الكلية: الاستيراد هنا بيظهر عند كل دكتور معتمد في كل مواد السنة والترمين، وجلسات وتقارير كل دكتور لوحده.</p>
         <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <div style="flex:1;min-width:160px"><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div style="flex:1;min-width:160px"><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
@@ -313,11 +310,11 @@
         </div>
         <div class="sys-row">
           <div class="grow">
-            <b>ترحيل البيانات القديمة لعزل الدكاترة</b>
-            <small>مرة واحدة قبل نشر العزل: بينسب المحاضرات القديمة للدكتور المختار فوق في كشف الطلاب، وبيعمل كشوفات مواد من الكشف القديم. اكتب المادة فوق لو عايز الكشف القديم كله يدخل فيها.</small>
+            <b>مشاركة الكشف الحالي مع كل الدكاترة</b>
+            <small>مرة واحدة بعد نشر القواعد والكود: بينسخ طلاب الكشف الحالي للكشف المشترك عشان كل دكتور معتمد يشوفهم. آمن ويتكرر من غير تكرار، ومش بيمسح أي سجل قديم.</small>
             <span id="migrateMsg"></span>
           </div>
-          <button class="ghost" id="migrateBtn" type="button">ترحيل البيانات القديمة</button>
+          <button class="ghost" id="migrateBtn" type="button">مشاركة الكشف الحالي</button>
         </div>
         <div class="sys-row" style="display:block">
           <b>أخطاء المتصفحات <span class="badge" id="errBadge">0</span></b>
@@ -330,11 +327,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ae"></script>
-    <script src="structure.js?v=20270102ae"></script>
-    <script src="import-file.js?v=20270102ae"></script>
-    <script src="monitor.js?v=20270102ae"></script>
-    <script src="passkey.js?v=20270102ae"></script>
+    <script src="firebase-config.js?v=20270102aj"></script>
+    <script src="structure.js?v=20270102aj"></script>
+    <script src="import-file.js?v=20270102aj"></script>
+    <script src="monitor.js?v=20270102aj"></script>
+    <script src="passkey.js?v=20270102aj"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -345,6 +342,7 @@
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
       function refreshImportSubjectList() {
+        if (!$("importSubjectList")) return;
         // اقتراحات مادة الاستيراد من نفس الكلية/القسم/السنة المختارة بس،
         // مش كل الكشوفات والمحاضرات، وإلا مواد أقسام وسنين تانية تظهر
         // هنا وهي مش تبع الاختيار. الأسماء المختصرة المتخزنة («تحاليل»)
@@ -537,7 +535,8 @@
       }
 
       function renderImportDoctors() {
-        var sel = $("importDoctor"), cur = sel.value;
+        var sel = $("importDoctor"); if (!sel) return;
+        var cur = sel.value;
         var opts = doctors.map(function (d) {
           return '<option data-no-i18n value="' + esc(d.id) + '">' + esc(englishPersonName(d, "Doctor")) + '</option>';
         });
@@ -924,6 +923,7 @@
       function doctorName(uid) {
         var d = doctors.filter(function (x) { return x.id === uid; })[0];
         if (d) return englishPersonName(d, "Doctor");
+        if (uid === SHARED_ROSTER_OWNER) return "الكشف المشترك";
         if (currentUser && uid === currentUser.uid) return "حسابي (أدمن / دكتور)";
         return uid ? "دكتور" : "غير منسوب لدكتور (قبل الترحيل)";
       }
@@ -1157,48 +1157,19 @@
             addEntry(selectedSubjectPick, fSel.value || DEFAULT_FACULTY,
               selectedSubjectDepartment || "");
           entries.forEach(function (entry) {
-            var groups = {};
-            function ensureGroup(group, ownerUid) {
-              var k = group || "";
-              if (!groups[k]) groups[k] = { ownerUid: ownerUid || "",
-                subject: entry.subject, faculty: entry.faculty,
-                department: entry.department, cohort: pickCohort, group: group || "",
-                term: selectedSubjectTerm, students: [], sessions: [] };
-              return groups[k];
-            }
-            (rosterExisting || []).forEach(function (x) {
-              var sc = normScope(x);
-              if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
-              if (yearNumber(sc.cohort) !== selectedSubjectYear) return;
-              var c = ensureGroup(sc.group, x.ownerUid);
-              if (!c.students.some(function (y) { return y.uid === x.uid; }))
-                c.students.push(x);
-            });
-            (allSessions || []).forEach(function (x) {
-              var sc = normScope(x);
-              if (!sameSubjectName(x.subject, entry.subject)) return;
-              if (normTerm(x.term) !== selectedSubjectTerm) return;
-              if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
-              if (yearNumber(sc.cohort) !== selectedSubjectYear) return;
-              ensureGroup(sc.group, x.ownerUid);
-            });
-            if (!Object.keys(groups).length) ensureGroup("", "");
-            Object.keys(groups).forEach(function (k) {
-              var c = groups[k];
-              c.sessions = (allSessions || []).filter(function (x) {
-                var sc = normScope(x);
-                return sameSubjectName(x.subject, entry.subject) &&
-                  normTerm(x.term) === selectedSubjectTerm && sc.faculty === c.faculty &&
-                  sc.department === c.department && yearNumber(sc.cohort) === selectedSubjectYear &&
-                  (sc.group || "") === c.group;
-              });
-              adminCourses.push(c);
-            });
+            // نفس المادة والجروب عند دكتورين = صندوقين منفصلين،
+            // كل صندوق بجلسات دكتوره بس وطلاب الكشف المشترك.
+            buildAdminReportCourses(rosterExisting || [], allSessions || [],
+              { subject: entry.subject, faculty: entry.faculty,
+                department: entry.department, cohort: pickCohort },
+              selectedSubjectYear, selectedSubjectTerm)
+              .forEach(function (c) { adminCourses.push(c); });
           });
           adminCourses.sort(function (a, b) {
             return a.department.localeCompare(b.department, "ar") ||
               a.subject.localeCompare(b.subject, "ar") ||
-              String(a.group).localeCompare(String(b.group), "ar");
+              String(a.group).localeCompare(String(b.group), "ar") ||
+              doctorName(a.ownerUid).localeCompare(doctorName(b.ownerUid), "en");
           });
           var groupNames=[]; adminCourses.forEach(function(c){ if(c.group && groupNames.indexOf(c.group)===-1) groupNames.push(c.group); });
           groupNames.sort();
@@ -1209,7 +1180,9 @@
           var gSel=$("subjectGroupFilter");
           gSel.innerHTML=groupNames.map(function(g){return '<option value="'+esc(g)+'">جروب '+esc(g)+'</option>';}).join("");
           gSel.value=selectedSubjectGroup;
-          adminCourses=adminCourses.filter(function(c){return c.group===selectedSubjectGroup;}).slice(0,1);
+          // الجروب المختار بس، لكن كل دكتور درّس المادة للجروب ده
+          // له صندوقه وتقاريره لوحده، مش صندوق واحد مخلوط.
+          adminCourses=adminCourses.filter(function(c){return c.group===selectedSubjectGroup;});
           if (!selectedSubjectPick) adminCourses=[];
         }
         $("subjectsBadge").textContent = "";
@@ -1229,7 +1202,8 @@
           (courseTerm(first) === 2 ? "الترم الثاني" : "الترم الأول") + "</p>";
         adminCourses.forEach(function (c, i) {
           html += '<div class="pdf-group"><h4>' +
-            (c.group ? "جروب " + esc(c.group) : "كل الطلاب") + "</h4>" +
+            (c.group ? "جروب " + esc(c.group) : "كل الطلاب") +
+            (c.ownerUid ? ' — <span data-no-i18n>' + esc(doctorName(c.ownerUid)) + "</span>" : "") + "</h4>" +
             '<div class="subject-acts">' +
             '<button class="mini-btn open-roster" type="button" data-open-roster="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ فتح PDF الكشف</button>" +
@@ -1411,8 +1385,8 @@
             data.push(en ? ["Subject", course.subject, "Term", termLabel(rep.term, en), "Note", "Late and excused count as attended in the rate. No grade is calculated."]
                          : ["المادة", course.subject, "الترم", termLabel(rep.term, en), "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة. مفيش درجة محسوبة."]);
             await adminExcel(lectureNo
-              ? "حضور_" + course.subject + "_محاضرة" + lectureNo + "_ترم" + rep.term + "_جروب" + course.group + ".xlsx"
-              : "حضور_مجمع_" + course.subject + "_ترم" + rep.term + "_جروب" + course.group + ".xlsx",
+              ? "حضور_" + course.subject + "_" + doctorName(course.ownerUid) + "_محاضرة" + lectureNo + "_ترم" + rep.term + "_جروب" + course.group + ".xlsx"
+              : "حضور_مجمع_" + course.subject + "_" + doctorName(course.ownerUid) + "_ترم" + rep.term + "_جروب" + course.group + ".xlsx",
               data, lectureNo ? "محاضرة " + lectureNo : (en ? "Aggregate" : "المجمع"));
             subjectsMsg(lectureNo ? "ملف Excel " + adminLectureName(lectureNo) + " اتنزّل ✅"
                                   : "ملف Excel المجمع اتنزّل ✅", "ok");
@@ -1519,9 +1493,8 @@
       async function importRoster() {
         if (busy || !pendingImport.length)
           return rosterMsg("اختار ملف الأول", "warn");
-        var ownerUid = $("importDoctor").value;
+        var ownerUid = SHARED_ROSTER_OWNER;
         var subject = TERM_ROSTER_SUBJECT;
-        if (!ownerUid) return rosterMsg("اختار الدكتور صاحب الكشف الأول", "err");
         
         busy = true; $("importRosterBtn").disabled = true;
         rosterMsg("جاري الاستيراد…", "warn");
@@ -1574,7 +1547,7 @@
               await writeChunk(false);
             }
           }
-          var bits = ["اتضاف " + add.length + " طالب لكشف الترم الرئيسي، وهيظهروا في كل مواد الترم"];
+          var bits = ["اتضاف " + add.length + " طالب للكشف المشترك، وهيظهروا عند كل الدكاترة في كل مواد السنة والترمين"];
           if (dup) bits.push(dup + " موجودين في المادة دي قبل كده");
           if (bad) bits.push(bad + " سطر ناقص أو غلط");
           rosterMsg(bits.join(" · "), add.length ? "ok" : "warn");
@@ -1840,66 +1813,55 @@
         }
       }
 
-      /* ===== ترحيل البيانات القديمة: كشف عام واحد -> كشف لكل دكتور ومادة ===== */
-      async function migrateLegacy() {
+      /* ===== مشاركة الكشف الحالي: نسخ طلاب السنين للكشف المشترك =====
+         السجلات القديمة باسم دكتور أو مادة بتفضل زي ما هي (مش بنمسح)،
+         وبنعمل سجل مشترك واحد لكل طالب في كليته/قسمه/سنته/جروبه
+         بمفتاح كشف السنة، فكل دكتور معتمد يشوف نفس الطلاب. */
+      async function shareCurrentRoster() {
         if (busy) return;
-        var ownerUid = $("importDoctor").value;
-        var subject = TERM_ROSTER_SUBJECT;
-        if (!ownerUid) return showDash("اختار الدكتور صاحب الكشف فوق الأول");
-        if (!confirm("ترحّل البيانات القديمة للدكتور المختار؟ المحاضرات القديمة هتتنسب له، والكشف القديم هيتعمل منه كشوفات مواد. العملية آمنة وتتكرر من غير تكرار.")) return;
         busy = true; $("migrateBtn").disabled = true;
-        $("migrateMsg").textContent = "جاري الترحيل…";
+        $("migrateMsg").textContent = "جاري تجهيز الكشف المشترك…";
         try {
-          var legacy = (await db.collection("roster").get()).docs.map(function (d) {
-            return Object.assign({ uid: d.id }, d.data(), normScope(d.data()));
+          var existing = rosterExisting || await loadRosterExisting();
+          var byKey = {}, already = {};
+          existing.forEach(function (x) {
+            var sc = normScope(x), uid = String(x.uid || x.studentId || "");
+            if (!uid || !sc.group) return;
+            var key = masterRosterCourseKey(sc);
+            var id = courseDocId(SHARED_ROSTER_OWNER, key, uid);
+            if (x.ownerUid === SHARED_ROSTER_OWNER && x.courseKey === key) already[id] = true;
+            var prev = byKey[id];
+            if (!prev || (isTermRosterSubject(x.subject) && !isTermRosterSubject(prev.subject)))
+              byKey[id] = { docId: id, ownerUid: SHARED_ROSTER_OWNER,
+                subject: TERM_ROSTER_SUBJECT, subjectKey: subjectKeyOf(TERM_ROSTER_SUBJECT),
+                courseKey: key, studentId: uid, name: String(x.name || "").slice(0, 80),
+                group: sc.group, faculty: sc.faculty, department: sc.department,
+                cohort: sc.cohort, term: String(normTerm(x.term)) };
           });
-          var sessions = (await db.collection("sessions").get()).docs;
-          var courses = {}, sessFixed = 0;
-          for (var i = 0; i < sessions.length; i += 300) {
-            var b = db.batch(), n = 0;
-            sessions.slice(i, i + 300).forEach(function (d) {
-              var x = d.data(), subj = normSubject(x.subject || subject || "مادة");
-              var ck = courseKeyOf(subj, x);
-              courses[ck] = { subject: subj, scope: normScope(x) };
-              if (!x.ownerUid || !x.subjectKey || !x.courseKey) {
-                b.update(d.ref, { ownerUid: x.ownerUid || ownerUid,
-                  subjectKey: subjectKeyOf(subj), courseKey: ck });
-                n++; sessFixed++;
-              }
+          var add = Object.keys(byKey).filter(function (id) { return !already[id]; })
+            .map(function (id) { return byKey[id]; })
+            .filter(function (x) { return x.name; });
+          if (!add.length) {
+            $("migrateMsg").textContent = "الكشف مشترك أصلًا، مفيش طلاب ناقصين.";
+            return;
+          }
+          if (!confirm("هيتنسخ " + add.length + " طالب للكشف المشترك عشان كل دكتور معتمد يشوفهم. السجلات القديمة هتفضل زي ما هي. نكمل؟")) {
+            $("migrateMsg").textContent = "";
+            return;
+          }
+          for (var i = 0; i < add.length; i += 400) {
+            var b = db.batch();
+            add.slice(i, i + 400).forEach(function (x) {
+              var data = Object.assign({}, x); delete data.docId;
+              b.set(db.collection("courseStudents").doc(x.docId), data);
             });
-            if (n) await b.commit();
+            await b.commit();
           }
-          var entries = {}, copied = 0;
-          function addEntry(subj, st) {
-            if (!st.name) return;
-            var scope = normScope(st); if (!scope.group) scope.group = "A";
-            var ck = courseKeyOf(subj, scope);
-            var id = courseDocId(ownerUid, ck, st.uid);
-            entries[id] = { ownerUid: ownerUid, subject: subj,
-              subjectKey: subjectKeyOf(subj), courseKey: ck, studentId: String(st.uid),
-              name: String(st.name).slice(0, 80), group: scope.group,
-              faculty: scope.faculty, department: scope.department, cohort: scope.cohort };
-          }
-          Object.keys(courses).forEach(function (ck) {
-            var c = courses[ck];
-            legacy.filter(function (st) { return sameScope(st, c.scope); })
-              .forEach(function (st) { addEntry(c.subject, st); });
-          });
-          if (subject.length >= 2) legacy.forEach(function (st) { addEntry(subject, st); });
-          var ids = Object.keys(entries);
-          for (var j = 0; j < ids.length; j += 400) {
-            var bb = db.batch();
-            ids.slice(j, j + 400).forEach(function (id) {
-              bb.set(db.collection("courseStudents").doc(id), entries[id]); copied++;
-            });
-            await bb.commit();
-          }
-          $("migrateMsg").textContent = "اترحّل: " + sessFixed + " محاضرة قديمة اتنسبت، و" +
-            copied + " سجل طالب دخل كشوفات المواد.";
-          showDash("الترحيل خلص ✅", true);
+          $("migrateMsg").textContent = "اتشارك " + add.length + " طالب ✅ كل دكتور معتمد هيشوف الكشف دلوقتي.";
+          showDash("الكشف بقى مشترك ✅", true);
           await loadRosterExisting(); await loadSubjects(); loadHealth();
         } catch (e) {
-          $("migrateMsg").textContent = "الترحيل ما تمش. غالبًا قواعد Firestore الجديدة لسه ما اتنشرتش.";
+          $("migrateMsg").textContent = "المشاركة ما تمتش. غالبًا قواعد Firestore الجديدة لسه ما اتنشرتش.";
         } finally { busy = false; $("migrateBtn").disabled = false; }
       }
 
@@ -2087,7 +2049,7 @@
       });
       $("rosterFile").addEventListener("change", onRosterFile);
       $("importRosterBtn").onclick = importRoster;
-      $("migrateBtn").onclick = migrateLegacy;
+      $("migrateBtn").onclick = shareCurrentRoster;
       $("backupJsonBtn").onclick = backupJson;
       $("healthBtn").onclick = loadHealth;
       $("clearErrBtn").onclick = clearErrors;
@@ -2183,6 +2145,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102ae"></script>
+      <script src="lang.js?v=20270102aj"></script>
   </body>
 </html>

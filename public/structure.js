@@ -236,13 +236,16 @@ const normTerm = (t) => (+t === 2 ? 2 : 1);
 const termLabel = (t, en = false) => en ? `Term ${normTerm(t)}` : (normTerm(t) === 2 ? "الترم الثاني" : "الترم الأول");
 // كشف السنة: سجلات تنظيمية بس، مش مادة دراسية، واسمها ما يدخلش
 // قوائم المواد ولا كروت التقارير. طلاب السنة هم نفسهم في الترمين،
-// فالكشف بيظهر في الترم الأول والتاني من غير نسخ يدوي ولا إعادة
-// استيراد؛ والجلسة بتجهّز سجلات مفتاح ترمها لوحدها قبل ما تفتح
-// عشان تحقق QR في القواعد يلاقي الطالب.
+// فمفتاح الكشف من غير ترم أصلًا: سجل واحد للطالب يشتغل في الترم
+// الأول والتاني، من غير نسخ ولا إعادة استيراد.
 const TERM_ROSTER_SUBJECT = "كشف السنة";
 const isTermRosterSubject = (s) => normSubject(s) === TERM_ROSTER_SUBJECT;
-const termRosterCourseKey = (scope, term) =>
-  courseKeyOf(TERM_ROSTER_SUBJECT + " - " + termLabel(term), scope);
+const termRosterCourseKey = (scope) => courseKeyOf(TERM_ROSTER_SUBJECT, scope);
+// الكشف مشترك بين كل دكاترة الكلية: سجلاته مالكها ثابت «shared-roster»
+// مش دكتور بعينه، فأي دكتور معتمد يشوف نفس الطلاب ويسجّل حضورهم في
+// جلساته، وجلسات وتقارير ونسب كل دكتور تفضل بتاعته هو بس.
+const SHARED_ROSTER_OWNER = "shared-roster";
+const isSharedRoster = (x) => !!x && x.ownerUid === SHARED_ROSTER_OWNER;
 // الكشف الرئيسي: طلاب الكلية/القسم/السنة/الترم/الجروب هم طلاب كل مواد
 // الترم، من غير نسخ لكل مادة. السجل الرئيسي هو سجل «كشف السنة» للترم،
 // والبيانات القديمة المستوردة تحت مادة واحدة بتتقرا ككشف رئيسي للترم
@@ -302,5 +305,44 @@ function fillSubjectOptions(listEl, scope, existing, term) {
   listEl.innerHTML = out.map((x) =>
     `<option data-no-i18n value="${escStruct(x)}"></option>`).join("");
 }
+// تقارير الأدمن: نفس المادة والجروب عند دكتورين = تقريرين منفصلين،
+// كل واحد بجلسات دكتوره بس، والطلاب من الكشف المشترك للسنة. من غير
+// جلسات لسه بيظهر صندوق واحد بالكشف عشان PDF يطلع والكل غايب.
+const buildAdminReportCourses = (rosterRows, sessionRows, entry, year, term) => {
+  const studentsByGroup = {}, sessionsByGroupDoctor = {};
+  (rosterRows || []).forEach((x) => {
+    const sc = normScope(x);
+    if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
+    if (yearNumber(sc.cohort) !== year) return;
+    const g = sc.group || "";
+    if (!studentsByGroup[g]) studentsByGroup[g] = [];
+    if (!studentsByGroup[g].some((y) => String(y.uid || y.studentId) === String(x.uid || x.studentId)))
+      studentsByGroup[g].push(x);
+  });
+  (sessionRows || []).forEach((x) => {
+    const sc = normScope(x);
+    if (!sameSubjectName(x.subject, entry.subject)) return;
+    if (normTerm(x.term) !== term) return;
+    if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
+    if (yearNumber(sc.cohort) !== year) return;
+    const g = sc.group || "", owner = x.ownerUid || "";
+    const k = g + "|" + owner;
+    if (!sessionsByGroupDoctor[k]) sessionsByGroupDoctor[k] = { group: g, ownerUid: owner, sessions: [] };
+    sessionsByGroupDoctor[k].sessions.push(x);
+  });
+  const groups = [...new Set([...Object.keys(studentsByGroup),
+    ...Object.values(sessionsByGroupDoctor).map((x) => x.group)])];
+  if (!groups.length) groups.push("");
+  const out = [];
+  groups.forEach((g) => {
+    const doctors = Object.values(sessionsByGroupDoctor).filter((x) => x.group === g);
+    const base = { subject: entry.subject, faculty: entry.faculty,
+      department: entry.department, cohort: entry.cohort, group: g, term,
+      students: studentsByGroup[g] || [] };
+    if (!doctors.length) out.push({ ...base, ownerUid: "", sessions: [] });
+    else doctors.forEach((d) => out.push({ ...base, ownerUid: d.ownerUid, sessions: d.sessions }));
+  });
+  return out;
+};
 const courseDocId = (ownerUid, courseKey, studentId) =>
   [ownerUid, courseKey, studentId].join("_");

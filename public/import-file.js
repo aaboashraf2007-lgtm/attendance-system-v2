@@ -135,7 +135,13 @@
       var s = normalizeDigits(raw).replace(/\s+/g, " ").trim();
       if (!s) return;
       var marker = s.match(/^(?:مجموعة|جروب|GROUP)\s*([1-8A-Ha-h])\s*[:：]?$/i);
-      if (marker) { currentGroup = groupLetter(marker[1]) || currentGroup; return; }
+      if (marker) {
+        currentGroup = groupLetter(marker[1]) || currentGroup;
+        // الترقيم بيبدأ من 1 تاني مع كل مجموعة، فالمسلسل يتصفّر هنا
+        // وإلا أول طالب في مجموعة 2 (مسلسله 1) يتحسب جروب A.
+        expectedSerial = 1;
+        return;
+      }
       if (/^(م|مسلسل|الاسم|اسم الطالب|الرقم|رقم الطالب|المجموعة|الجروب|المستوى|المستوي)\b/.test(s) &&
           !/\d{4,12}/.test(s)) return;
       var uid = (s.match(/\d{4,12}/) || [""])[0];
@@ -155,7 +161,9 @@
         if (/^[A-Ha-h]$/.test(tok) && !group) { group = tok.toUpperCase(); return false; }
         if (/^\d{1,3}$/.test(tok)) {
           if (+tok === expectedSerial) { expectedSerial++; return false; }
-          if (!group && /^[1-8]$/.test(tok)) { group = groupLetter(tok); return false; }
+          // رقم لوحده يبقى جروب بس لو مفيش عنوان مجموعة شغال؛
+          // طول ما احنا جوه قسم مجموعة، الرقم الصغير مسلسل مش جروب.
+          if (!group && !currentGroup && /^[1-8]$/.test(tok)) { group = groupLetter(tok); return false; }
           return false;
         }
         return true;

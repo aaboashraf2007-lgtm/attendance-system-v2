@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102ai" />
+    <link rel="stylesheet" href="style.css?v=20270102aj" />
   </head>
   <body>
     <div class="card">
@@ -303,11 +303,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ai"></script>
-    <script src="structure.js?v=20270102ai"></script>
-    <script src="import-file.js?v=20270102ai"></script>
-    <script src="common.js?v=20270102ai"></script>
-    <script src="monitor.js?v=20270102ai"></script>
+    <script src="firebase-config.js?v=20270102aj"></script>
+    <script src="structure.js?v=20270102aj"></script>
+    <script src="import-file.js?v=20270102aj"></script>
+    <script src="common.js?v=20270102aj"></script>
+    <script src="monitor.js?v=20270102aj"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -376,7 +376,9 @@
           const y = normScope(x);
           const key = [x.uid, y.faculty, y.department, y.cohort].join("|");
           const cur = byKey.get(key);
-          if (!cur || (isTermRosterSubject(x.subject) && !isTermRosterSubject(cur.subject)))
+          if (!cur || (isSharedRoster(x) && !isSharedRoster(cur)) ||
+              (isSharedRoster(x) === isSharedRoster(cur) &&
+               isTermRosterSubject(x.subject) && !isTermRosterSubject(cur.subject)))
             byKey.set(key, x);
         });
         return [...byKey.values()];
@@ -664,9 +666,16 @@
 
       // ---- قائمة الطلاب (خاصة: من قاعدة البيانات للدكتور بس) ----
       async function loadRoster() {
-        // كشوفاتي أنا بس: كل مادة ليها طلابها، ومفيش دكتور تاني شايفهم
-        const snap = await db.collection("courseStudents").where("ownerUid", "==", meUid).limit(3000).get();
-        students = snap.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
+        // الكشف مشترك بين كل دكاترة الكلية (shared-roster) + أي سجلات
+        // قديمة باسمي. الجلسات والتقارير والنسب بتاعتي أنا بس.
+        const [sharedSnap, mineSnap] = await Promise.all([
+          db.collection("courseStudents").where("ownerUid", "==", SHARED_ROSTER_OWNER).limit(3000).get()
+            .catch(() => ({ docs: [] })),
+          db.collection("courseStudents").where("ownerUid", "==", meUid).limit(3000).get(),
+        ]);
+        const byDoc = new Map();
+        [...sharedSnap.docs, ...mineSnap.docs].forEach((d) => byDoc.set(d.id, d));
+        students = [...byDoc.values()].map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         // بحث فك الربط: الدكتور في كشوفاته هو بس، والأدمن في كل
         // الكشوفات المستوردة (كل الكليات والأقسام والسنين) عشان يقدر
@@ -739,8 +748,8 @@
           const courseKey = masterRosterCourseKey(scope, normTerm((defaults && defaults.term) || currentTerm()));
           add.push({ uid, name: name.slice(0, 80), group, ...scope,
             term: normTerm((defaults && defaults.term) || currentTerm()),
-            ownerUid: meUid, subject, subjectKey, courseKey, studentId: uid,
-            docId: courseDocId(meUid, courseKey, uid) });
+            ownerUid: SHARED_ROSTER_OWNER, subject, subjectKey, courseKey, studentId: uid,
+            docId: courseDocId(SHARED_ROSTER_OWNER, courseKey, uid) });
         }
         // الترم بيتحفظ مع الطالب؛ لو قواعد Firebase المنشورة لسه قديمة
         // وبترفضه، بنعيد الحفظ من غيره بدل ما الاستيراد كله يقع.
@@ -773,16 +782,16 @@
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
       }
 
-      // تجهيز سجلات الكشف الرئيسي لمفتاح ترم الجلسة تلقائيًا: الطلاب
-      // ممكن يكونوا متخزنين تحت ترم تاني أو مادة قديمة، وقواعد QR
-      // بتدوّر عليهم بمفتاح كشف ترم الجلسة، فمن غير السجلات دي
-      // التسجيل بيترفض رغم إن الأسماء ظاهرة. بيحصل مرة واحدة لكل
-      // ترم/جروب، وبعدها مفيش كتابة.
+      // تجهيز سجلات الكشف الرئيسي تلقائيًا لو الطلاب متخزنين تحت
+      // مادة قديمة بس: قواعد QR بتدوّر بمفتاح كشف السنة (المشترك أو
+      // بتاعي)، فمن غير السجل ده التسجيل بيترفض رغم إن الأسماء
+      // ظاهرة. اللي عنده سجل مشترك جاهز ما بيتكتبش له حاجة.
       async function ensureMasterRoster(scope, term, group) {
         const key = masterRosterCourseKey(scope, term);
         const list = masterRosterStudents(students, scope, term, group);
         const missing = list.filter((x) => !students.some((y) =>
-          y.uid === x.uid && y.courseKey === key));
+          y.uid === x.uid && y.courseKey === key &&
+          (isSharedRoster(y) || y.ownerUid === meUid)));
         for (let i = 0; i < missing.length; i += 400) {
           const b = db.batch();
           missing.slice(i, i + 400).forEach((x) => {
@@ -844,6 +853,8 @@
         const st = editPool().find((x) => x.docId === oldDocId);
         const oldUid = st ? st.uid : "";
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
+        if (isSharedRoster(st) && !isAdminUser)
+          return msg("editMsg", "ده طالب في الكشف المشترك، تعديله من الأدمن عشان ما يتلخبطش عند باقي الدكاترة.", "warn");
         // خانة واحدة للطالب: الاسم المعدّل فيها، وشيل (الرقم) اللي في آخرها
         const name = $("editStudentInput").value.trim().replace(/\s*\(\d{4,12}\)\s*$/, ""),
           uidInput = $("editUid").value.trim();
@@ -886,8 +897,18 @@
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
             if (e.exists) devUid = e.data().uid || null;
-            const sessions = (await db.collection("sessions").where("ownerUid", "==", ownerUid).get()).docs
-              .filter((d) => (d.data().courseKey || courseKeyOf(d.data().subject, d.data())) === st.courseKey);
+            // تغيير رقم طالب مشترك (أدمن): حضوره يتنقل في جلسات كل
+            // الدكاترة لنفس الكلية/القسم/السنة/الجروب، مش جلسات مالك واحد.
+            const sessionDocs = isAdminUser
+              ? (await db.collection("sessions").limit(1000).get()).docs
+              : (await db.collection("sessions").where("ownerUid", "==", ownerUid).get()).docs;
+            const sessions = sessionDocs.filter((d) => {
+              const x = d.data(), y = normScope(x), old = normScope(st);
+              return isAdminUser
+                ? y.faculty === old.faculty && y.department === old.department &&
+                  y.cohort === old.cohort && y.group === old.group
+                : (x.courseKey || courseKeyOf(x.subject, x)) === st.courseKey;
+            });
             for (const sessDoc of sessions) {
               const oldRef = sessDoc.ref.collection("attendance").doc(oldUid);
               const snap = await oldRef.get();
@@ -1144,6 +1165,8 @@
         try {
           const e = await db.collection("enrollments").doc(id).get();
           if (!e.exists) return msg("unbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
+          if (!isAdminUser && e.data().ownerUid !== meUid)
+            return msg("unbindMsg", "ربط الطالب ده اتعمل عند دكتور تاني، فك ربطه من الأدمن أو من الدكتور اللي ربطه.", "warn");
           const ok = await askConfirm({ title: "فك ربط الموبايل؟",
             body: `هيتفك ربط ${st.name}. الطالب هيمسح باركود محاضرة شغالة ويكتب رقمه، وطلب الربط هيظهرلك في الجلسة توافق عليه.`, ok: "فك الربط" });
           if (!ok) return;
@@ -1168,6 +1191,8 @@
           return msg("liveUnbindMsg", "فك الربط ماحصلش (النت؟). جرب تاني.", "err");
         }
         if (!e.exists) return msg("liveUnbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
+        if (!isAdminUser && e.data().ownerUid !== meUid)
+          return msg("liveUnbindMsg", "ربط الطالب ده اتعمل عند دكتور تاني، فك ربطه من الأدمن أو من الدكتور اللي ربطه.", "warn");
         const ok = await askConfirm({
           title: "فك ربط الموبايل؟",
           body: `هيتفك ربط ${st ? st.name + " - " : ""}${id}. الطالب يمسح الباركود ويكتب رقمه من موبايله، وأول موبايل يكتب الرقم هو اللي بيتربط.`,
@@ -1379,9 +1404,13 @@
             requestAnimationFrame(() => { renderQueued = false; if (gen === liveGen) renderList(); });
           }
         });
-        unsubPending = db.collection("pendingBinds").where("sessionId", "==", id).onSnapshot((snap) => {
+        // الاستعلام بمالك الجلسة والحالة عشان القواعد تقدر تثبته؛
+        // الاستعلام برقم الجلسة لوحده كان بيترفض فالطلبات ما تظهرش.
+        unsubPending = db.collection("pendingBinds").where("ownerUid", "==", meUid)
+          .where("status", "==", "pending").onSnapshot((snap) => {
           if (gen !== liveGen) return;
-          renderPendingBinds(snap.docs.map((d) => ({ reqId: d.id, ...d.data() })).filter((x) => x.status === "pending"));
+          renderPendingBinds(snap.docs.map((d) => ({ reqId: d.id, ...d.data() }))
+            .filter((x) => x.sessionId === id));
         }, () => {});
         // لو تبويب تاني استلم الجلسة، نوقف التدوير هنا
         unsubLive = liveRef.onSnapshot((s) => {
@@ -1461,25 +1490,28 @@
           const b = db.batch();
           if (ok) b.set(db.collection("enrollments").doc(r.studentId), {
             uid: r.uid, device: r.device, at: FV.serverTimestamp(),
-            studentId: r.studentId, ownerUid: r.ownerUid, courseKey: r.courseKey,
+            studentId: r.studentId, ownerUid: r.ownerUid,
+            courseKey: r.masterCourseKey || r.courseKey,
           });
           b.update(ref, { status: ok ? "approved" : "rejected", decidedAt: FV.serverTimestamp(), decidedBy: meUid });
           await b.commit();
           msg("pendingBindMsg", ok ? "تمت الموافقة واتربط موبايل الطالب. يقوله يمسح الباركود تاني عشان يسجل حضوره." : "اترفض طلب الربط.", ok ? "ok" : "warn");
         } catch (e) { msg("pendingBindMsg", "القرار ما اتنفذش (النت أو الصلاحيات). جرب تاني.", "err"); }
       }
-      // موافقة جماعية: دفعة واحدة لكل 200 طلب، من غير قراءة كل طلب لوحده
+      // موافقة جماعية: دفعات 8 بس، لأن قواعد كل موافقة بتقرأ مستندات
+      // وحد قراءات الباتش الواحد 20، فالدفعة الكبيرة بتقع من حوالي 9.
       async function decideBindAll() {
         const reqs = pendingReqs.filter((r) => r.status === "pending");
         if (!reqs.length) return;
         if (!confirm(`توافق على ربط ${reqs.length} طالب؟ وافق بس لو الطلاب دول واقفين قدامك في القاعة.`)) return;
         try {
-          for (let i = 0; i < reqs.length; i += 200) {
+          for (let i = 0; i < reqs.length; i += 8) {
             const b = db.batch();
-            reqs.slice(i, i + 200).forEach((r) => {
+            reqs.slice(i, i + 8).forEach((r) => {
               b.set(db.collection("enrollments").doc(r.studentId), {
                 uid: r.uid, device: r.device, at: FV.serverTimestamp(),
-                studentId: r.studentId, ownerUid: r.ownerUid, courseKey: r.courseKey,
+                studentId: r.studentId, ownerUid: r.ownerUid,
+                courseKey: r.masterCourseKey || r.courseKey,
               });
               b.update(db.collection("pendingBinds").doc(r.reqId),
                 { status: "approved", decidedAt: FV.serverTimestamp(), decidedBy: meUid });
@@ -2059,6 +2091,8 @@
       async function deleteStudent() {
         const st = editPool().find((x) => x.docId === editDocId);
         if (!st) return msg("editMsg", "اختار طالب الأول", "warn");
+        if (isSharedRoster(st) && !isAdminUser)
+          return msg("editMsg", "ده طالب في الكشف المشترك، حذفه من الأدمن عشان ما يختفيش عند باقي الدكاترة.", "warn");
         const ok = await askConfirm({
           title: "حذف طالب من القائمة؟",
           body: `هيتشال ${st.uid} - ${st.name} من كشف ${st.subject} بس. لو موجود عند دكتور تاني أو في مادة تانية هيفضل هناك، وربط موبايله مش هيتأثر. سجلات الحضور القديمة بتفضل في المحاضرات.`,
@@ -2245,6 +2279,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102ai"></script>
+      <script src="lang.js?v=20270102aj"></script>
   </body>
 </html>
