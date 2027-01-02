@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102g" />
+    <link rel="stylesheet" href="style.css?v=20270102i" />
   </head>
   <body>
     <div class="card">
@@ -64,7 +64,7 @@
         <section class="prof-section" id="rosterSection" aria-labelledby="addStudentTitle">
           <div class="prof-section-head"><span class="prof-step">2</span><div><h3 id="addStudentTitle">إضافة طالب واحد</h3><p>لإضافة طالب جديد لكشف المادة الحالية يدويًا.</p></div></div>
         <p class="sub roster-count" id="rosterInfo"></p>
-        <button type="button" class="btn btn-green hidden" id="copyRosterBtn" onclick="copyYearRoster()">انسخ الكشف للمادة دي</button>
+        <button type="button" class="btn btn-green hidden" id="copyRosterBtn" onclick="copyYearRoster()">جهّز كشف الترم الرئيسي مرة واحدة</button>
         <div class="msg" id="copyRosterMsg" aria-live="polite"></div>
         <div class="row scope-row">
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
@@ -289,11 +289,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102g"></script>
-    <script src="structure.js?v=20270102g"></script>
-    <script src="import-file.js?v=20270102g"></script>
-    <script src="common.js?v=20270102g"></script>
-    <script src="monitor.js?v=20270102g"></script>
+    <script src="firebase-config.js?v=20270102i"></script>
+    <script src="structure.js?v=20270102i"></script>
+    <script src="import-file.js?v=20270102i"></script>
+    <script src="common.js?v=20270102i"></script>
+    <script src="monitor.js?v=20270102i"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -331,7 +331,8 @@
       const currentTerm = () => normTerm($("sessTerm").value);
       const currentSubject = () => normSubject($("subject").value);
       const currentSubjectKey = () => subjectKeyOf(currentSubject());
-      const subjectStudents = () => students.filter((x) => !isTermRosterSubject(x.subject) && x.subjectKey === currentSubjectKey());
+      const subjectStudents = () => masterRosterStudents(students,
+        readScope("sessFaculty","sessDepartment","sessCohort"), currentTerm(), "");
       // كشف المادة فاضي (الكشف اتستورد تحت مادة تانية لنفس السنة، زي
       // حوسبة ثانية تحت MAT203 وCOM201 فاضية): نعرض كشف نفس الكلية/
       // القسم/السنة من غير نسخ أو تكرار بيانات، والدكتور يشوف طلابه.
@@ -346,13 +347,7 @@
           seen.add(x.uid); return true;
         });
       };
-      const subjectStudentsOrYear = () => {
-        const own = subjectStudents();
-        if (own.length || !currentSubject()) return { list: own, fallback: false };
-        const scope = readScope("sessFaculty","sessDepartment","sessCohort");
-        const list = yearRoster(scope, "");
-        return { list, fallback: list.length > 0 };
-      };
+      const subjectStudentsOrYear = () => ({ list: subjectStudents(), fallback: false });
       // بحث تعديل/حذف طالب في الاتجاهين: جزء من الاسم يطلّع الرقم،
       // والرقم (أو جزء منه) يطلّع الاسم، والاختيار بيملأ الخانات.
       function renderEditSuggest() {
@@ -622,15 +617,18 @@
           `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
         fillStudentForm();
         const subj = currentSubject();
-        $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
-          : list.length ? (subjRoster.fallback
-              ? `كشف ${subj} لسه فاضي، وده كشف نفس السنة والقسم (${list.length} طالب) من مادة تانية. دوس «انسخ الكشف للمادة دي» عشان الطلاب يقدروا يسجلوا QR في المادة دي.`
-              : `عدد طلاب ${subj} (${termLabel(currentTerm())}) في كشفك: ${list.length}`)
-            : `مفيش طلاب لسه في كشف ${subj} (${termLabel(currentTerm())}). استورد قائمة المادة دي.`;
+        const scopeNow = readScope("sessFaculty","sessDepartment","sessCohort");
+        const masterKey = masterRosterCourseKey({ ...scopeNow, group: list[0]?.group || $("group").value }, currentTerm());
+        const masterReady = list.length && list.every((x) =>
+          students.some((y) => y.uid === x.uid && isTermRosterSubject(y.subject) &&
+            normTerm(y.term) === currentTerm()));
+        $("rosterInfo").innerText = !subj ? "اختار الكلية والقسم والسنة والترم والمادة. طلاب الترم هم طلاب كل مواده."
+          : list.length ? `دول طلاب كل مواد ${termLabel(currentTerm())}، وبيظهروا في ${subj} وكل مواد الترم من غير نسخ لكل مادة.`
+            : `مفيش طلاب لسه في كشف ${termLabel(currentTerm())}. استورد كشف السنة مرة واحدة وهيظهر في كل مواد الترم.`;
         const copyBtn = $("copyRosterBtn");
         if (copyBtn) {
-          copyBtn.classList.toggle("hidden", !subjRoster.fallback);
-          copyBtn.textContent = `انسخ الكشف للمادة دي (${list.length} طالب)`;
+          copyBtn.classList.toggle("hidden", !(list.length && !masterReady));
+          copyBtn.textContent = "جهّز كشف الترم الرئيسي مرة واحدة";
         }
       }
       // الجروب الأكثر استخدامًا في الكشف (بنقترحه بس، والدكتور بيغيّره)
@@ -641,16 +639,13 @@
         return best ? best[0] : "A";
       };
       async function addStudents(list, defaults) {
-        const subject = normSubject((defaults && defaults.subject) || currentSubject());
-        if (subject.length < 2) throw new Error("no-subject");
+        const subject = TERM_ROSTER_SUBJECT;
         const subjectKey = subjectKeyOf(subject);
         const scope0 = normScope(defaults || {});
         // الموجود في نفس المادة ونفس الكلية/القسم/السنة يتحسب مكرر حتى لو
         // جروبه في الملف مختلف، عشان الطالب ما يتسجلش مرتين في المادة.
-        const have = new Set(students
-          .filter((x) => x.subjectKey === subjectKey && x.faculty === scope0.faculty &&
-            x.department === scope0.department && x.cohort === scope0.cohort)
-          .map((x) => x.uid));
+        const have = new Set(masterRosterStudents(students, scope0,
+          normTerm((defaults && defaults.term) || currentTerm()), "").map((x) => x.uid));
         const add = [];
         let bad = 0, dup = 0, auto = 0;
         const nextId = () => {
@@ -671,7 +666,7 @@
           else if (have.has(uid)) { dup++; continue; }
           else have.add(uid);
           const scope = normScope({ ...(defaults||{}), group }); // نطاق الاستيراد المختار هو المعتمد
-          const courseKey = courseKeyOf(subject, scope);
+          const courseKey = masterRosterCourseKey(scope, normTerm((defaults && defaults.term) || currentTerm()));
           add.push({ uid, name: name.slice(0, 80), group, ...scope,
             term: normTerm((defaults && defaults.term) || currentTerm()),
             ownerUid: meUid, subject, subjectKey, courseKey, studentId: uid,
@@ -700,40 +695,26 @@
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
       }
 
-      // نسخ كشف نفس السنة لمادة كشفها فاضي: العرض البديل لوحده مش كفاية،
-      // لأن تسجيل QR بيشترط الطالب في كشف المادة نفسها (courseKey).
+      // تجهيز الكشف الرئيسي مرة واحدة من بيانات قديمة تحت مادة واحدة:
+      // بعدها كل مواد الترم تستخدم نفس الطلاب من غير نسخ لكل مادة.
       let copyingRoster = false;
       async function copyYearRoster() {
         if (copyingRoster) return;
-        const subj = currentSubject();
-        const { list, fallback } = subjectStudentsOrYear();
-        if (!subj || !fallback || !list.length) return;
-        if (!confirm(`انسخ ${list.length} طالب من كشف نفس السنة والقسم إلى مادة «${subj}»؟\nالطلاب الموجودين في المادة قبل كده مش هيتكرروا.`)) return;
+        const list = subjectStudents();
+        if (!list.length) return;
+        if (!confirm(`جهّز كشف ${termLabel(currentTerm())} الرئيسي من طلاب السنة الحاليين؟
+بعدها هيظهروا في كل مواد الترم من غير نسخ لكل مادة.`)) return;
         copyingRoster = true;
-        const btn = $("copyRosterBtn");
-        btn.disabled = true;
+        const btn = $("copyRosterBtn"); btn.disabled = true;
         try {
           const scope = readScope("sessFaculty","sessDepartment","sessCohort");
-          let added = 0, dup = 0, done = 0;
-          // كل ترم لوحده عشان ترم الطالب الأصلي يفضل زي ما هو
-          const byTerm = {};
-          list.forEach((x) => { const t = normTerm(x.term); (byTerm[t] = byTerm[t] || []).push(x); });
-          for (const [term, rows] of Object.entries(byTerm)) {
-            msg("copyRosterMsg", `بينسخ الكشف… ${done} من ${list.length}`);
-            const r = await addStudents(
-              rows.map((x) => ({ name: x.name, uid: x.uid, group: x.group })),
-              { ...scope, subject: subj, term });
-            added += r.added; dup += r.dup; done += rows.length;
-            msg("copyRosterMsg", `بينسخ الكشف… ${done} من ${list.length}`);
-          }
-          msg("copyRosterMsg", `اتنسخ ${added} طالب لمادة «${subj}»${dup ? `، و${dup} كانوا موجودين قبل كده` : ""}. الطلاب يقدروا يسجلوا QR دلوقتي.`, "ok");
+          const r = await addStudents(list.map((x) => ({ name: x.name, uid: x.uid, group: x.group })),
+            { ...scope, term: currentTerm() });
+          msg("copyRosterMsg", "كشف الترم الرئيسي جاهز. الطلاب يقدروا يسجلوا QR في كل مواد الترم.", "ok");
           renderStudentSelectors();
         } catch (e) {
-          msg("copyRosterMsg", "النسخ ما كملش، جرّب تاني. لو وقف في النص، دوس نسخ تاني والموجود مش هيتكرر.", "err");
-        } finally {
-          copyingRoster = false;
-          btn.disabled = false;
-        }
+          msg("copyRosterMsg", "التجهيز ما كملش، جرّب تاني والموجود مش هيتكرر.", "err");
+        } finally { copyingRoster = false; btn.disabled = false; }
       }
       // إضافة طالب واحد من الفورم: الاسم مطلوب، الرقم الجامعي اختياري
       let addingStudent = false;
@@ -998,7 +979,7 @@
         const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
         const group = groupOf($("unbindGroup").value);
         const fromTerm = plan.term === 2 ? 1 : 2;
-        if (!confirm(`انسخ كشف السنة (${plan.missing.length} طالب) من ${termLabel(fromTerm)} إلى ${termLabel(plan.term)}؟\nالمكان: ${scope.faculty} - ${scope.department} - ${yearLabel(scope.cohort)}${group ? " - جروب " + group : " - كل الجروبات"}.\nالكشف الأصلي هيفضل زي ما هو، والمنسوخ هيظهر في ${termLabel(plan.term)} بس.`)) return;
+        if (!confirm(`انسخ كشف السنة من ${termLabel(fromTerm)} إلى ${termLabel(plan.term)}؟\nالمكان: ${scope.faculty} - ${scope.department} - ${yearLabel(scope.cohort)}${group ? " - جروب " + group : " - كل الجروبات"}.\nالكشف الأصلي هيفضل زي ما هو، والمنسوخ هيظهر في ${termLabel(plan.term)} بس.`)) return;
         copyingTermRoster = true;
         const btn = $("copyTermRosterBtn");
         if (btn) btn.disabled = true;
@@ -1073,7 +1054,7 @@
         const hits = unbindMatches(pool, q);
         const copyPlan = unbindTermCopyPlan();
         const copyBtnHtml = copyPlan
-          ? `<button type="button" class="btn btn-green" id="copyTermRosterBtn" style="margin:8px 0 0">انسخ كشف السنة للترم ده (${copyPlan.missing.length} طالب)</button>`
+          ? `<button type="button" class="btn btn-green" id="copyTermRosterBtn" style="margin:8px 0 0">انسخ كشف السنة للترم ده</button>`
           : "";
         if (!hits.length) {
           if (!pool.length) {
@@ -1081,7 +1062,7 @@
             const term = termOf($("unbindTerm").value);
             const group = groupOf($("unbindGroup").value);
             if (copyPlan) {
-              box.innerHTML = `<div class="past">مفيش كشف طلاب في ${escHtml(scope.faculty)} - ${escHtml(scope.department)} - ${escHtml(yearLabel(scope.cohort))} - ${escHtml(termLabel(term))}${group ? " - جروب " + escHtml(group) : ""} لسه. كشف السنة موجود في ${escHtml(termLabel(term === 2 ? 1 : 2))} (${copyPlan.missing.length} طالب)، ومش بيظهر هنا عشان كل ترم لوحده.</div>` + copyBtnHtml;
+              box.innerHTML = `<div class="past">مفيش كشف طلاب في ${escHtml(scope.faculty)} - ${escHtml(scope.department)} - ${escHtml(yearLabel(scope.cohort))} - ${escHtml(termLabel(term))}${group ? " - جروب " + escHtml(group) : ""} لسه. كشف السنة موجود في ${escHtml(termLabel(term === 2 ? 1 : 2))}، ومش بيظهر هنا عشان كل ترم لوحده.</div>` + copyBtnHtml;
             } else {
               const avail = unbindAvailableScopes(scope.faculty);
               box.innerHTML = `<div class="past">مفيش كشف طلاب في الاختيارات دي أصلًا.` +
@@ -1261,10 +1242,10 @@
           return;
         }
         const courseKey = courseKeyOf(subject, scope);
-        if (!students.filter((x) => x.courseKey === courseKey).length) {
+        if (!masterRosterStudents(students, scope, currentTerm(), group).length) {
           const go = await askConfirm({
             title: `مفيش طلاب في ${scopeLabel(scope)}`,
-            body: `كشف ${subject} مفيهوش طلاب بالجروب ده، فالجلسة هتفتح من غير أسماء. استورد ملف المادة دي الأول أو اتأكد من الجروب.`,
+            body: `كشف ${termLabel(currentTerm())} الرئيسي مفيهوش طلاب بالجروب ده، فالجلسة هتفتح من غير أسماء. استورد كشف السنة الأول أو اتأكد من الجروب.`,
             ok: "كمّل برضه",
           });
           if (!go) { m.innerText = ""; return; }
@@ -1317,6 +1298,7 @@
           subject, term: currentTerm(), year: `${yearLabel(scope.cohort)} - ${academicYearStart()}/${academicYearStart() + 1}`, ...scope,
           lecture: +$("lecture").value, useLoc,
           subjectKey: subjectKeyOf(subject), courseKey,
+          masterCourseKey: masterRosterCourseKey(scope, currentTerm()),
           date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
           day: DAYS[now.getDay()], status: "open", createdAt: FV.serverTimestamp(),
           ownerUid: meUid,
@@ -1411,12 +1393,8 @@
       }
 
       const sessionCourseKey = () => session && (session.courseKey || courseKeyOf(session.subject, session));
-      const groupStudents = () => {
-        const own = students.filter((x) => x.courseKey === sessionCourseKey());
-        if (own.length || !session) return own;
-        const sc = normScope(session);
-        return yearRoster(sc, String(session.group || ""));
-      };
+      const groupStudents = () => !session ? [] :
+        masterRosterStudents(students, normScope(session), session.term, String(session.group || ""));
       const startMs = () => tsMs(session && session.createdAt);
 
       // ---- الدكتور بيسجّل/بيعدّل يدوي: حاضر / متأخر / بعذر / مسح ----
@@ -1604,8 +1582,7 @@
         // المجمع بيطلع دايمًا حتى لو المحاضرات صفر، والنسبة من 12.
         // كشف المجمع = كشف المادة والجروب المختارين بالظبط، مش أي مادة
         // تانية لنفس القسم والسنة والجروب.
-        let roster0 = students.filter((x) => x.courseKey === courseKey);
-        if (!roster0.length) roster0 = yearRoster(scope, scope.group);
+        let roster0 = masterRosterStudents(students, scope, term, scope.group);
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -2114,6 +2091,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102g"></script>
+      <script src="lang.js?v=20270102i"></script>
   </body>
 </html>

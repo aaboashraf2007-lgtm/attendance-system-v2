@@ -34,6 +34,14 @@ service cloud.firestore {
     function courseStudent(ownerUid, courseKey, id) {
       return get(/databases/$(database)/documents/courseStudents/$(ownerUid + '_' + courseKey + '_' + id)).data;
     }
+    function inRoster(ownerUid, courseKey, id, sid) {
+      return exists(/databases/$(database)/documents/courseStudents/$(ownerUid + '_' + courseKey + '_' + id))
+        && courseStudent(ownerUid, courseKey, id).studentId == id
+        && courseStudent(ownerUid, courseKey, id).group == sess(sid).group
+        && courseStudent(ownerUid, courseKey, id).faculty == sess(sid).faculty
+        && courseStudent(ownerUid, courseKey, id).department == sess(sid).department
+        && courseStudent(ownerUid, courseKey, id).cohort == sess(sid).cohort;
+    }
     function validCourseStudent(id) {
       return request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','name','group','faculty','department','cohort','term'])
         && request.resource.data.ownerUid is string && request.resource.data.ownerUid.size() >= 1
@@ -275,11 +283,8 @@ service cloud.firestore {
           && enr(id).uid == request.auth.uid
           && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id
           && sess(sid).status == 'open'
-          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).studentId == id
-          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).group == sess(sid).group
-          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).faculty == sess(sid).faculty
-          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).department == sess(sid).department
-          && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).cohort == sess(sid).cohort
+          && (inRoster(sess(sid).ownerUid, sess(sid).get('masterCourseKey', sess(sid).courseKey), id, sid)
+            || inRoster(sess(sid).ownerUid, sess(sid).courseKey, id, sid))
           && (
             (request.resource.data.token == live(sid).cur
               && request.time < live(sid).at + duration.value(30, 's'))

@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102g" />
+    <link rel="stylesheet" href="style.css?v=20270102i" />
   </head>
   <body>
     <div class="card">
@@ -49,10 +49,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102g"></script>
-    <script src="structure.js?v=20270102g"></script>
-    <script src="common.js?v=20270102g"></script>
-    <script src="monitor.js?v=20270102g"></script>
+    <script src="firebase-config.js?v=20270102i"></script>
+    <script src="structure.js?v=20270102i"></script>
+    <script src="common.js?v=20270102i"></script>
+    <script src="monitor.js?v=20270102i"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
       let posCache = null, posAt = 0, posErr = null;
@@ -173,10 +173,13 @@
         if (!sess || !sess.ownerUid)
           return msg("actMsg", "امسح باركود المحاضرة بكاميرا الموبايل الأول، وبعدين اكتب رقمك الجامعي.", "warn");
         const courseKey = sess.courseKey || courseKeyOf(sess.subject, sess);
-        const entry = await db.collection("courseStudents")
+        const masterKey = sess.masterCourseKey || masterRosterCourseKey(sess, sess.term);
+        let entry = await db.collection("courseStudents")
+          .doc(courseDocId(sess.ownerUid, masterKey, id)).get().catch(() => null);
+        if (!entry || !entry.exists) entry = await db.collection("courseStudents")
           .doc(courseDocId(sess.ownerUid, courseKey, id)).get().catch(() => null);
         if (!entry || !entry.exists)
-          return msg("actMsg", `الرقم ده مش موجود في كشف ${sess.subject || "المادة دي"} - ${scopeLabel(sess)}. راجع الرقم، أو كلّم الدكتور يضيفك في كشف مادته.`, "err");
+          return msg("actMsg", `الرقم ده مش موجود في كشف ${termLabel(sess.term)} الرئيسي - ${scopeLabel(sess)}. راجع الرقم، أو كلّم الدكتور يضيفك في كشف السنة.`, "err");
         // الربط مربوط بالحساب المجهول، وده بيتغيّر لو الدكتور سجّل خروج على
         // نفس المتصفح أو اللينك اتغيّر. لو معرّف الجهاز نفسه، ده نفس المتصفح:
         // ننقل الربط للحساب الجديد بدل ما نقول "موبايل تاني".
@@ -246,10 +249,13 @@
           // وجوده في مادة تانية أو عند دكتور تاني مش كفاية.
           loadStats(s);
           const ck = s.courseKey || courseKeyOf(s.subject, s);
-          const entry = s.ownerUid ? await db.collection("courseStudents")
-            .doc(courseDocId(s.ownerUid, ck, String(me.id))).get().catch(() => null) : null;
+          const masterKey = s.masterCourseKey || masterRosterCourseKey(s, s.term);
+          let entry = s.ownerUid ? await db.collection("courseStudents")
+            .doc(courseDocId(s.ownerUid, masterKey, String(me.id))).get().catch(() => null) : null;
+          if ((!entry || !entry.exists) && s.ownerUid) entry = await db.collection("courseStudents")
+            .doc(courseDocId(s.ownerUid, ck, String(me.id))).get().catch(() => null);
           if (!entry || !entry.exists)
-            throw `انت مش مسجل في كشف ${s.subject || "المادة دي"} - ${scopeLabel(s)}. قول للدكتور يضيفك في كشف مادته أو يفتح الجلسة على سنتك وجروبك.`;
+            throw `انت مش مسجل في كشف ${termLabel(s.term)} الرئيسي - ${scopeLabel(s)}. قول للدكتور يضيفك في كشف السنة أو يفتح الجلسة على سنتك وجروبك.`;
 
           const rec = {
             studentId: me.id,
@@ -303,6 +309,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20270102g"></script>
+      <script src="lang.js?v=20270102i"></script>
   </body>
 </html>

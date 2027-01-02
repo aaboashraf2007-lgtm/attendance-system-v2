@@ -240,6 +240,22 @@ const TERM_ROSTER_SUBJECT = "كشف السنة";
 const isTermRosterSubject = (s) => normSubject(s) === TERM_ROSTER_SUBJECT;
 const termRosterCourseKey = (scope, term) =>
   courseKeyOf(TERM_ROSTER_SUBJECT + " - " + termLabel(term), scope);
+// الكشف الرئيسي: طلاب الكلية/القسم/السنة/الترم/الجروب هم طلاب كل مواد
+// الترم، من غير نسخ لكل مادة. السجل الرئيسي هو سجل «كشف السنة» للترم،
+// والبيانات القديمة المستوردة تحت مادة واحدة بتتقرا ككشف رئيسي للترم
+// لحد ما تتجهز مرة واحدة بسجل رئيسي صريح.
+const masterRosterCourseKey = termRosterCourseKey;
+const masterRosterStudents = (rows, scope, term, group) => {
+  const x = normScope(scope || {}), seen = new Set();
+  return (rows || []).filter((r) => {
+    const y = normScope(r), uid = String(r.uid || r.studentId || "");
+    if (!uid || seen.has(uid)) return false;
+    if (y.faculty !== x.faculty || y.department !== x.department || y.cohort !== x.cohort) return false;
+    if (normTerm(r.term) !== normTerm(term)) return false;
+    if (group && String(r.group || "") !== String(group)) return false;
+    seen.add(uid); return true;
+  });
+};
 // أسماء قديمة من قبل جدول المواد (فيزكس/ماث): ما تظهرش في الاقتراحات تاني،
 // وبياناتها القديمة ما بتتمسحش من هنا.
 const LEGACY_SUBJECTS = new Set(["فيزكس", "ماث", "physics", "math", "maths"]);
