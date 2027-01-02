@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102k" />
+    <link rel="stylesheet" href="style.css?v=20270102l" />
   </head>
   <body>
     <div class="card">
@@ -161,6 +161,8 @@
         <input id="unbindInput" placeholder="اكتب أي جزء من الاسم، مثال: محمد أو أشرف أو رمضان" autocomplete="off" />
         <div id="unbindSuggest" class="list" aria-live="polite" style="max-height:340px;overflow:auto"></div>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
+        <button class="btn btn-green" id="activationBtn" onclick="makeActivationCode()">إنشاء كود تفعيل أول ربط للطالب المختار</button>
+        <p class="sub">الكود 6 أرقام، صالح 7 أيام، ويتستخدم مرة واحدة بس لأول ربط موبايل. المربوطين أصلًا مش هيتأثروا، ومفيش تسجيل حسابات جديدة للطلاب.</p>
         <div class="msg" id="unbindMsg" aria-live="polite"></div>
         </section>
 
@@ -289,11 +291,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102k"></script>
-    <script src="structure.js?v=20270102k"></script>
-    <script src="import-file.js?v=20270102k"></script>
-    <script src="common.js?v=20270102k"></script>
-    <script src="monitor.js?v=20270102k"></script>
+    <script src="firebase-config.js?v=20270102l"></script>
+    <script src="structure.js?v=20270102l"></script>
+    <script src="import-file.js?v=20270102l"></script>
+    <script src="common.js?v=20270102l"></script>
+    <script src="monitor.js?v=20270102l"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -1109,16 +1111,29 @@
           const e = await db.collection("enrollments").doc(id).get();
           if (!e.exists) return msg("unbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
           const ok = await askConfirm({ title: "فك ربط الموبايل؟",
-            body: `هيتفك ربط ${st.name}. الطالب هيكتب رقمه من الموبايل الجديد، وأول موبايل يكتب الرقم هو اللي بيتربط.`, ok: "فك الربط" });
+            body: `هيتفك ربط ${st.name}. الطالب هيحتاج كود تفعيل جديد منك عشان يربط موبايله الجديد.`, ok: "فك الربط" });
           if (!ok) return;
           const b = db.batch();
           b.delete(db.collection("enrollments").doc(id));
           if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
           await b.commit();
-          msg("unbindMsg", "تم فك الربط. الطالب يفتح الصفحة ويكتب رقمه تاني.", "ok");
+          msg("unbindMsg", "تم فك الربط. دوس إنشاء كود تفعيل وادي الكود للطالب.", "ok");
         } catch (e) {
           msg("unbindMsg", "فك الربط ماحصلش (النت؟). جرب تاني.", "err");
         } finally { unbinding = false; busyBtn("unbindBtn", false); }
+      }
+      async function makeActivationCode() {
+        const st = unbindPool().find((x) => x.uid === unbindSelectedUid);
+        if (!st) return msg("unbindMsg", "اختار الطالب الأول من الاقتراحات", "warn");
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        try {
+          await db.collection("activationCodes").doc(st.uid).set({
+            code, studentId: st.uid, ownerUid: meUid, used: false,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 7 * 24 * 3600 * 1000),
+          });
+          msg("unbindMsg", `كود تفعيل ${st.name} (${st.uid}): ${code} — اديه للطالب بس، صالح 7 أيام ومرة واحدة.`, "ok");
+        } catch (e) { msg("unbindMsg", "الكود ما اتعملش (النت؟). جرب تاني.", "err"); }
       }
       // فك الربط من الجلسة الشغالة: من غير ما نخرج منها ولا الباركود يقف
       async function unbindLive() {
@@ -2093,6 +2108,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102k"></script>
+      <script src="lang.js?v=20270102l"></script>
   </body>
 </html>

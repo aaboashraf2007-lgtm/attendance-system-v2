@@ -189,7 +189,11 @@ service cloud.firestore {
         && request.resource.data.device is string
         && request.resource.data.device.size() >= 8
         && request.resource.data.device.size() <= 64
-        && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
+        && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id
+        && getAfter(/databases/$(database)/documents/activationCodes/$(id)).data.used == true
+        && getAfter(/databases/$(database)/documents/activationCodes/$(id)).data.usedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/activationCodes/$(id)).data.attempt == get(/databases/$(database)/documents/activationCodes/$(id)).data.code
+        && get(/databases/$(database)/documents/activationCodes/$(id)).data.expiresAt > request.time;
       // استرجاع نفس المتصفح: الحساب المجهول اتغيّر بس معرّف الجهاز نفسه
       allow update: if signedIn()
         && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
@@ -201,6 +205,29 @@ service cloud.firestore {
         && request.resource.data.device == resource.data.device
         && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
       // فك الربط للأدمن أو الدكتور صاحب الربط بس، مش أي دكتور
+      allow delete: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // كود تفعيل أول ربط: الدكتور/الأدمن بس ينشئه ويقراه، الطالب ما يقراهوش.
+    // الطالب يستهلكه مرة واحدة بإدخال الكود الصح (attempt) في نفس عملية الربط.
+    match /activationCodes/{id} {
+      allow get, list: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
+      allow create, update: if (isAdmin() || isDoctor())
+        && request.resource.data.keys().hasOnly(['code','studentId','ownerUid','used','createdAt','expiresAt'])
+        && request.resource.data.studentId == id
+        && request.resource.data.code is string && request.resource.data.code.matches('[0-9]{6}')
+        && request.resource.data.used == false
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.expiresAt is timestamp && request.resource.data.expiresAt > request.time;
+      // استهلاك الطالب: مرة واحدة، بالكود الصح، قبل الانتهاء، ومن غير تغيير الكود/المالك
+      allow update: if signedIn() && resource.data.used == false
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used','usedBy','attempt','usedAt'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.attempt == resource.data.code
+        && request.resource.data.usedAt == request.time
+        && getAfter(/databases/$(database)/documents/enrollments/$(id)).data.uid == request.auth.uid;
       allow delete: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
     }
 
