@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102ag" />
+    <link rel="stylesheet" href="style.css?v=20270102ah" />
   </head>
   <body>
     <div class="card">
@@ -116,6 +116,15 @@
         <section class="prof-section" aria-labelledby="editStudentTitle">
           <div class="prof-section-head"><span class="prof-step">4</span><div><h3 id="editStudentTitle">تعديل أو حذف طالب</h3><p>اختار الطالب الأول، وبعدين عدّل بياناته أو احذفه.</p></div></div>
         <p class="sub">لو غيّرت الرقم الجامعي، حضور الطالب بينتقل مع الرقم الجديد، وموبايله بيتفك ربطه عشان يكتب الرقم الجديد مرة واحدة.</p>
+        <p class="sub">اختار الكلية والقسم والسنة والجروب الأول، والبحث هيكون في الاختيارات دي بس من غير خلط مع سنة أو جروب تاني.</p>
+        <div class="row scope-row">
+          <div><label for="editSearchFaculty">الكلية</label><select id="editSearchFaculty"></select></div>
+          <div><label for="editSearchDepartment">القسم</label><select id="editSearchDepartment"></select></div>
+          <div><label for="editSearchCohort">السنة</label><select id="editSearchCohort"></select></div>
+          <div><label for="editSearchGroup">الجروب</label>
+            <select id="editSearchGroup"><option value="" selected>كل الجروبات</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
+          </div>
+        </div>
         <label for="editStudentInput">الطالب</label>
         <input id="editStudentInput" placeholder="اكتب اسم الطالب أو رقمه الجامعي" autocomplete="off" />
         <div id="editSuggest" class="list" aria-live="polite" style="max-height:300px;overflow:auto"></div>
@@ -296,11 +305,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ag"></script>
-    <script src="structure.js?v=20270102ag"></script>
-    <script src="import-file.js?v=20270102ag"></script>
-    <script src="common.js?v=20270102ag"></script>
-    <script src="monitor.js?v=20270102ag"></script>
+    <script src="firebase-config.js?v=20270102ah"></script>
+    <script src="structure.js?v=20270102ah"></script>
+    <script src="import-file.js?v=20270102ah"></script>
+    <script src="common.js?v=20270102ah"></script>
+    <script src="monitor.js?v=20270102ah"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -315,7 +324,7 @@
         throw new Error("attendance common.js not ready");
       }
       const tabId = randToken(8);
-      ["sess","add","import","edit","agg","unbind"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
+      ["sess","add","import","edit","editSearch","agg","unbind"].forEach((p) => initScopeSelects(p+"Faculty", p+"Department", p+"Cohort"));
       // اختيار السنة (والكلية والقسم) يفضل زي ما الدكتور سابه بعد الريلود
       // أو ضغط اللوجو، بدل ما يرجع للسنة الافتراضية كل مرة. قسم التعديل بس
       // بيتبع الطالب المختار، فمش بيتحفظ.
@@ -374,12 +383,24 @@
         });
         return [...byKey.values()];
       };
+      // بحث التعديل محصور في الكلية/القسم/السنة/الجروب المختارين فوق
+      // خانة الطالب: كتابة «محمد» ما تجيبش كل محمد في أولى وتانية.
+      const editSearchCandidates = () => {
+        const scope = readScope("editSearchFaculty","editSearchDepartment","editSearchCohort");
+        const group = String($("editSearchGroup").value || "").trim().toUpperCase();
+        return editCandidates().filter((x) => {
+          const y = normScope(x);
+          return y.faculty === scope.faculty && y.department === scope.department &&
+            String(y.cohort) === String(scope.cohort) &&
+            (!group || String(x.group || "").trim().toUpperCase() === group);
+        });
+      };
       function renderEditSuggest() {
         const box = $("editSuggest"); if (!box) return;
         const q = $("editStudentInput").value.trim();
         const parts = normAr(q.replace(/\(\d{4,12}\)\s*$/, "")).split(/\s+/).filter(Boolean);
         if (!parts.length) { box.innerHTML = ""; return; }
-        const hits = editCandidates().filter((x) => {
+        const hits = editSearchCandidates().filter((x) => {
           const words = normAr(displayName(x.name)).split(/\s+/).filter(Boolean);
           return parts.every((part) => words.some((w) => w.includes(part)) ||
             String(x.uid).includes(part));
@@ -388,7 +409,7 @@
           `<div class="item"><span data-no-i18n>${escHtml(displayName(x.name))} (${escHtml(x.uid)})</span>` +
           `<span class="t"><small data-no-i18n>${escHtml(normScope(x).department)} - ${escHtml(yearLabel(normScope(x).cohort))} - ${escHtml(termLabel(x.term))} - جروب ${escHtml(x.group)}</small> ` +
           `<button type="button" class="btn btn-gray" style="margin:0" data-edit-doc="${escHtml(x.docId)}">اختيار</button></span></div>`).join("")
-          : `<div class="past">مفيش طالب بالاسم أو الرقم ده ${isAdminUser ? "في الكشوفات" : "في كشوفاتك"}</div>`;
+          : `<div class="past">مفيش طالب بالاسم أو الرقم ده في السنة والجروب المختارين</div>`;
         box.querySelectorAll("[data-edit-doc]").forEach((btn) => {
           btn.onclick = () => {
             editDocId = btn.dataset.editDoc;
@@ -401,9 +422,10 @@
       $("editStudentInput").addEventListener("input", () => {
         loadAllUnbindOnce();
         const v = $("editStudentInput").value.trim();
-        const docId = editLabels.get(v);
+        const labelDocId = editLabels.get(v);
+        const docId = editSearchCandidates().some((x) => x.docId === labelDocId) ? labelDocId : "";
         const byUidMatches = /^\d{4,12}$/.test(v)
-          ? editCandidates().filter((x) => String(x.uid) === v) : [];
+          ? editSearchCandidates().filter((x) => String(x.uid) === v) : [];
         const byUid = byUidMatches.length === 1 ? byUidMatches[0] : null;
         if (docId || byUid) {
           editDocId = docId || byUid.docId;
@@ -511,6 +533,26 @@
       ["sessFaculty","sessDepartment","sessCohort","group","sessTerm"].forEach((id) =>
         $(id).addEventListener("change", () => { syncUnbind(); renderUnbindSuggest(); }));
       syncUnbind();
+      // فلاتر بحث التعديل بتتبع الجلسة في الأول بس، وبعد ما الدكتور
+      // يغيّرها بإيده تفضل ثابتة. تغييرها يلغي اختيار طالب برا النطاق.
+      let editSearchTouched = false;
+      const syncEditSearch = () => {
+        if (editSearchTouched) return;
+        setScope("editSearchFaculty","editSearchDepartment","editSearchCohort", readScope("sessFaculty","sessDepartment","sessCohort"));
+        $("editSearchGroup").value = $("group").value || "";
+      };
+      ["sessFaculty","sessDepartment","sessCohort","group"].forEach((id) =>
+        $(id).addEventListener("change", () => { syncEditSearch(); if ($("editStudentInput").value.trim()) renderEditSuggest(); }));
+      ["editSearchFaculty","editSearchDepartment","editSearchCohort","editSearchGroup"].forEach((id) =>
+        $(id).addEventListener("change", () => {
+          editSearchTouched = true;
+          if (editDocId && !editSearchCandidates().some((x) => x.docId === editDocId)) {
+            editDocId = ""; $("editUid").value = "";
+          }
+          loadAllUnbindOnce();
+          if ($("editStudentInput").value.trim()) renderEditSuggest();
+        }));
+      syncEditSearch();
       const FV = firebase.firestore.FieldValue;
 
       const show = (id) =>
@@ -2183,6 +2225,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102ag"></script>
+      <script src="lang.js?v=20270102ah"></script>
   </body>
 </html>
