@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102ac" />
+    <link rel="stylesheet" href="style.css?v=20270102af" />
   </head>
   <body>
     <div class="card">
@@ -146,7 +146,7 @@
 
         <section class="prof-section" aria-labelledby="unbindTitle">
           <div class="prof-section-head"><span class="prof-step">5</span><div><h3 id="unbindTitle">فك ربط حساب طالب (موبايل ضاع / غيّر تليفونه)</h3><p>اختار الطالب وفك ربط موبايله القديم.</p></div></div>
-        <p class="sub">اختار الكلية والقسم والسنة والترم، وبعدين اكتب أي جزء من اسم الطالب. كل ترم لوحده: طلاب الترم المختار بس هما اللي بيظهروا، ومفيش خلط بين الترمين. الجروب اختياري: البحث في كل الجروبات، وجروب الطالب الحقيقي بيظهر جنب اسمه.</p>
+        <p class="sub">اختار الكلية والقسم والسنة والترم والجروب، وبعدين اكتب أي جزء من اسم الطالب. طلاب الكشف الرئيسي للسنة هما نفسهم في الترم الأول والتاني، فبيظهروا في الترمين من غير نسخ. مفيش خلط بين كلية أو قسم أو سنة أو جروب تاني.</p>
         <div class="row scope-row">
           <div><label for="unbindFaculty">الكلية</label><select id="unbindFaculty"></select></div>
           <div><label for="unbindDepartment">القسم</label><select id="unbindDepartment"></select></div>
@@ -296,11 +296,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ac"></script>
-    <script src="structure.js?v=20270102ac"></script>
-    <script src="import-file.js?v=20270102ac"></script>
-    <script src="common.js?v=20270102ac"></script>
-    <script src="monitor.js?v=20270102ac"></script>
+    <script src="firebase-config.js?v=20270102af"></script>
+    <script src="structure.js?v=20270102af"></script>
+    <script src="import-file.js?v=20270102af"></script>
+    <script src="common.js?v=20270102af"></script>
+    <script src="monitor.js?v=20270102af"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -935,15 +935,13 @@
         pendingImport = [];
         $("rosterFile").value = "";
       }
-      // فك الربط: البحث جوه الكلية/القسم/السنة/الترم/الجروب المختارين
-      // بس، وكل ترم لوحده من غير أي خلط: طلاب كشف الترم الأول ما
-      // يظهروش في الترم الثاني ولا العكس. لو كشف السنة موجود في الترم
-      // التاني ومفيش كشف في الترم المختار، بيظهر زرار صريح «انسخ كشف
-      // السنة للترم ده» بينسخ سجلات منظمة بالترم المختار، وبعدها
-      // الطلاب يظهروا في الترم ده بس. المقارنة بتتسامح
-      // مع اختلاف كتابة نفس الاختيار (الحوسبة/حوسبة، همزات، مسافات،
-      // سنة متخزنة 1 بدل cohort، ترم متخزن كنص) عشان كشف مستورد في أي
-      // قسم يتلاقى باختياراته الصح، والاسم بيتلاقى بأي جزء منه.
+      // فك الربط: البحث جوه الكلية/القسم/السنة/الجروب المختارين بس،
+      // من غير خلط بينهم. الطالب في الكشف الرئيسي للسنة هو نفسه في
+      // الترم الأول والتاني، حتى لو سجل الاستيراد اتحفظ تحت ترم واحد
+      // (حوسبة أولى اتستوردت تحت مادة ترم تاني مثلًا)، فالترم المختار
+      // ما بيخفيش طلاب السنة ومفيش نسخ كشف بين الترمين. المقارنة
+      // بتتسامح مع اختلاف كتابة نفس الاختيار (الحوسبة/حوسبة، همزات،
+      // مسافات، سنة متخزنة 1 بدل cohort) والاسم بيتلاقى بأي جزء منه.
       let unbindSelectedUid = "";
       const normAr = (v) => String(v || "").normalize("NFKC")
         .replace(/[\u064B-\u0652\u0640]/g, "")
@@ -970,7 +968,7 @@
         const t = String(v || "").trim().toUpperCase().replace(/^جروب\s*/, "").trim();
         return /^[A-H]$/.test(t) ? t : t;
       };
-      function unbindScopeRows(termWanted) {
+      function unbindScopeRows() {
         const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
         const group = groupOf($("unbindGroup").value);
         const source = unbindStudents.length ? unbindStudents : students;
@@ -980,69 +978,14 @@
           return normScopeText(y.faculty) === normScopeText(scope.faculty) &&
             normScopeText(y.department) === normScopeText(scope.department) &&
             cohortOf(x.cohort) === cohortOf(scope.cohort) &&
-            termOf(x.term) === termWanted &&
             (!group || groupOf(x.group) === group) &&
             !seen.has(x.uid) && seen.add(x.uid);
         });
       }
+      // نفس طلاب السنة في الترمين: الترم المختار للعرض بس،
+      // مش فلتر بيخفي الكشف الرئيسي المستورد تحت الترم التاني.
       function unbindPool() {
-        return unbindScopeRows(termOf($("unbindTerm").value));
-      }
-      // الطلاب الناقصين في كشف الترم المختار: موجودين في كشف نفس
-      // الكلية/القسم/السنة/الجروب في الترم التاني، ولسه مفيش ليهم سجل
-      // «كشف السنة» في الترم المختار. لو الترم المختار فيه كشف مادة
-      // أصلًا ومفيش كشف سنة منسوخ، ما بنعرضش النسخ عشان ما نزودش سجلات.
-      function unbindTermCopyPlan() {
-        const term = termOf($("unbindTerm").value);
-        const target = unbindScopeRows(term);
-        const targetRoster = target.filter((x) => isTermRosterSubject(x.subject));
-        if (target.length && !targetRoster.length) return null;
-        const have = new Set(targetRoster.map((x) => x.uid));
-        const missing = unbindScopeRows(term === 2 ? 1 : 2)
-          .filter((x) => !have.has(x.uid));
-        return missing.length ? { term, missing, targetCount: target.length } : null;
-      }
-      let copyingTermRoster = false;
-      async function copyTermRoster() {
-        if (copyingTermRoster) return;
-        const plan = unbindTermCopyPlan();
-        if (!plan) return renderUnbindSuggest();
-        const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
-        const group = groupOf($("unbindGroup").value);
-        const fromTerm = plan.term === 2 ? 1 : 2;
-        if (!confirm(`انسخ كشف السنة من ${termLabel(fromTerm)} إلى ${termLabel(plan.term)}؟\nالمكان: ${scope.faculty} - ${scope.department} - ${yearLabel(scope.cohort)}${group ? " - جروب " + group : " - كل الجروبات"}.\nالكشف الأصلي هيفضل زي ما هو، والمنسوخ هيظهر في ${termLabel(plan.term)} بس.`)) return;
-        copyingTermRoster = true;
-        const btn = $("copyTermRosterBtn");
-        if (btn) btn.disabled = true;
-        try {
-          let done = 0;
-          for (let i = 0; i < plan.missing.length; i += 400) {
-            const chunk = plan.missing.slice(i, i + 400);
-            const b = db.batch();
-            chunk.forEach((x) => {
-              const rowScope = { faculty: scope.faculty, department: scope.department,
-                cohort: scope.cohort, group: groupOf(x.group) || "A" };
-              const courseKey = termRosterCourseKey(rowScope, plan.term);
-              const ownerUid = x.ownerUid || meUid;
-              b.set(db.collection("courseStudents").doc(courseDocId(ownerUid, courseKey, x.uid)), {
-                ownerUid, subject: TERM_ROSTER_SUBJECT,
-                subjectKey: subjectKeyOf(TERM_ROSTER_SUBJECT), courseKey,
-                studentId: String(x.uid), name: String(x.name || "").slice(0, 80),
-                group: rowScope.group, faculty: rowScope.faculty,
-                department: rowScope.department, cohort: rowScope.cohort,
-                term: String(plan.term) });
-            });
-            await b.commit();
-            done += chunk.length;
-            msg("unbindMsg", `بينسخ كشف السنة للترم ده… ${done} من ${plan.missing.length}`);
-          }
-          await loadRoster();
-          msg("unbindMsg", `اتنسخ ${done} طالب إلى ${termLabel(plan.term)}. اختار الطالب واعمل فك الربط.`, "ok");
-          renderUnbindSuggest();
-        } catch (e) {
-          msg("unbindMsg", "النسخ ما كملش (النت؟). دوس نسخ تاني، والموجود مش هيتكرر.", "err");
-          renderUnbindSuggest();
-        } finally { copyingTermRoster = false; }
+        return unbindScopeRows();
       }
       // أسماء مستوردة من PDF ممكن تتخزن معكوسة الحروف (دمحا بدل احمد).
       // بنعرفها من كلمات معكوسة مشهورة، ونعرضها صح ونبحث فيها بالاسم الصح.
@@ -1070,49 +1013,36 @@
         source.forEach((x) => {
           const y = normScope(x);
           if (normScopeText(y.faculty) !== normScopeText(faculty)) return;
-          const key = [y.department, cohortOf(x.cohort), termOf(x.term)].join("|");
-          if (!map.has(key)) map.set(key, { department: y.department, cohort: cohortOf(x.cohort), term: termOf(x.term), uids: new Set() });
+          const key = [y.department, cohortOf(x.cohort)].join("|");
+          if (!map.has(key)) map.set(key, { department: y.department, cohort: cohortOf(x.cohort), uids: new Set() });
           map.get(key).uids.add(x.uid);
         });
         return [...map.values()]
           .sort((a, b) => a.department.localeCompare(b.department, "ar") || b.cohort - a.cohort)
-          .map((x) => `${x.department} - ${yearLabel(x.cohort)} - ${termLabel(x.term)}`);
+          .map((x) => `${x.department} - ${yearLabel(x.cohort)}`);
       }
       function renderUnbindSuggest() {
         const box = $("unbindSuggest"); if (!box) return;
         const q = $("unbindInput").value.trim();
         const pool = unbindPool();
         const hits = unbindMatches(pool, q);
-        const copyPlan = unbindTermCopyPlan();
-        const copyBtnHtml = copyPlan
-          ? `<button type="button" class="btn btn-green" id="copyTermRosterBtn" style="margin:8px 0 0">انسخ كشف السنة للترم ده</button>`
-          : "";
         if (!hits.length) {
           if (!pool.length) {
             const scope = readScope("unbindFaculty","unbindDepartment","unbindCohort");
-            const term = termOf($("unbindTerm").value);
             const group = groupOf($("unbindGroup").value);
-            if (copyPlan) {
-              box.innerHTML = `<div class="past">مفيش كشف طلاب في ${escHtml(scope.faculty)} - ${escHtml(scope.department)} - ${escHtml(yearLabel(scope.cohort))} - ${escHtml(termLabel(term))}${group ? " - جروب " + escHtml(group) : ""} لسه. كشف السنة موجود في ${escHtml(termLabel(term === 2 ? 1 : 2))}، ومش بيظهر هنا عشان كل ترم لوحده.</div>` + copyBtnHtml;
-            } else {
-              const avail = unbindAvailableScopes(scope.faculty);
-              box.innerHTML = `<div class="past">مفيش كشف طلاب في الاختيارات دي أصلًا.` +
-                (avail.length ? ` الكشوفات الموجودة في ${escHtml(scope.faculty)}: ${escHtml(avail.slice(0, 6).join(" · "))}` : "") +
-                `</div>`;
-            }
+            const avail = unbindAvailableScopes(scope.faculty);
+            box.innerHTML = `<div class="past">مفيش كشف طلاب في ${escHtml(scope.faculty)} - ${escHtml(scope.department)} - ${escHtml(yearLabel(scope.cohort))}${group ? " - جروب " + escHtml(group) : ""} لسه.` +
+              (avail.length ? ` الكشوفات الموجودة في ${escHtml(scope.faculty)}: ${escHtml(avail.slice(0, 6).join(" · "))}` : "") +
+              `</div>`;
           } else {
             box.innerHTML = `<div class="past">مفيش طالب بالاسم ده في الاختيارات دي</div>`;
           }
-          const cb = $("copyTermRosterBtn");
-          if (cb) cb.onclick = copyTermRoster;
           return;
         }
-        box.innerHTML = `<div class="past">طلاب ${escHtml(termLabel(termOf($("unbindTerm").value)))} في الاختيارات دي: ${hits.length} — مرّر لتحت عشان تشوفهم كلهم، أو اكتب جزء من الاسم أو الرقم للتصفية</div>` + copyBtnHtml + hits.map((x) =>
+        box.innerHTML = `<div class="past">طلاب الكشف الرئيسي في الاختيارات دي (${escHtml(termLabel(termOf($("unbindTerm").value)))}): ${hits.length} — مرّر لتحت عشان تشوفهم كلهم، أو اكتب جزء من الاسم أو الرقم للتصفية</div>` + hits.map((x) =>
           `<div class="item"><span data-no-i18n>${escHtml(displayName(x.name))} (${escHtml(x.uid)})</span>` +
-          `<span class="t"><small data-no-i18n>${escHtml(x.department)} - ${escHtml(yearLabel(cohortOf(x.cohort)))} - ${escHtml(termLabel(termOf(x.term)))} - جروب ${escHtml(x.group)}</small> ` +
+          `<span class="t"><small data-no-i18n>${escHtml(x.department)} - ${escHtml(yearLabel(cohortOf(x.cohort)))} - ${escHtml(termLabel(termOf($("unbindTerm").value)))} - جروب ${escHtml(x.group)}</small> ` +
           `<button type="button" class="btn btn-gray" style="margin:0" data-unbind-uid="${escHtml(x.uid)}">اختيار</button></span></div>`).join("");
-        const cb2 = $("copyTermRosterBtn");
-        if (cb2) cb2.onclick = copyTermRoster;
         box.querySelectorAll("[data-unbind-uid]").forEach((btn) => {
           btn.onclick = () => {
             const st = unbindPool().find((x) => x.uid === btn.dataset.unbindUid);
@@ -2226,6 +2156,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102ac"></script>
+      <script src="lang.js?v=20270102af"></script>
   </body>
 </html>
