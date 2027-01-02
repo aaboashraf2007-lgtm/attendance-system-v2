@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102v" />
+    <link rel="stylesheet" href="style.css?v=20270102x" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -222,7 +222,7 @@
           <div><label for="subjectDepartmentFilter">القسم</label><select id="subjectDepartmentFilter"><option value="">كل الأقسام</option></select></div>
           <div><label for="subjectYearFilter">السنة</label><select id="subjectYearFilter"></select></div>
           <div><label for="subjectTermFilter">الترم</label><select id="subjectTermFilter"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
-          <div><label for="subjectGroupFilter">الجروب</label><select id="subjectGroupFilter"><option value="">كل الجروبات</option></select></div>
+          <div><label for="subjectGroupFilter">الجروب</label><select id="subjectGroupFilter"></select></div>
           <div class="subject-cell"><label for="subjectPickFilter">المادة</label><select id="subjectPickFilter"><option value="">اختار المادة ▾</option></select></div>
         </div>
         <div id="subjectsList"><div class="empty">جاري تحميل المواد…</div></div>
@@ -311,11 +311,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102v"></script>
-    <script src="structure.js?v=20270102v"></script>
-    <script src="import-file.js?v=20270102v"></script>
-    <script src="monitor.js?v=20270102v"></script>
-    <script src="passkey.js?v=20270102v"></script>
+    <script src="firebase-config.js?v=20270102x"></script>
+    <script src="structure.js?v=20270102x"></script>
+    <script src="import-file.js?v=20270102x"></script>
+    <script src="monitor.js?v=20270102x"></script>
+    <script src="passkey.js?v=20270102x"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -1084,11 +1084,14 @@
           });
           var groupNames=[]; adminCourses.forEach(function(c){ if(c.group && groupNames.indexOf(c.group)===-1) groupNames.push(c.group); });
           groupNames.sort();
-          if (groupNames.indexOf(selectedSubjectGroup)===-1) selectedSubjectGroup="";
+          // جروب واحد بس يظهر: المختار، أو أول جروب لو لسه ما اختارش.
+          // مفيش «كل الجروبات» عشان ما تتكررش أقسام PDF تحت بعض.
+          if (groupNames.indexOf(selectedSubjectGroup)===-1)
+            selectedSubjectGroup=groupNames[0]||"";
           var gSel=$("subjectGroupFilter");
-          gSel.innerHTML='<option value="">كل الجروبات</option>'+groupNames.map(function(g){return '<option value="'+esc(g)+'">جروب '+esc(g)+'</option>';}).join("");
+          gSel.innerHTML=groupNames.map(function(g){return '<option value="'+esc(g)+'">جروب '+esc(g)+'</option>';}).join("");
           gSel.value=selectedSubjectGroup;
-          if (selectedSubjectGroup) adminCourses=adminCourses.filter(function(c){return c.group===selectedSubjectGroup;});
+          adminCourses=adminCourses.filter(function(c){return c.group===selectedSubjectGroup;}).slice(0,1);
           if (!selectedSubjectPick) adminCourses=[];
         }
         $("subjectsBadge").textContent = "";
@@ -1099,9 +1102,9 @@
           return;
         }
         // صندوق PDF كبير واحد للمادة المختارة من السهم، وجواه
-        // كل جروب بقسمه. مفيش كروت مواد كتير تحت بعض.
+        // الجروب المختار بس، مرة واحدة. مفيش أقسام مكررة تحت.
         var first = adminCourses[0];
-        var html = '<section class="pdf-big-box"><h3 data-no-i18n>PDFات ' +
+        var html = '<section class="pdf-big-box"><h3 data-no-i18n>PDF ' +
           esc(first.subject) + '</h3><p class="sub" style="margin:4px 0 0">' +
           esc(first.faculty) + " · " + esc(first.department) + " · " +
           esc(yearLabel(first.cohort)) + " · " +
@@ -1114,7 +1117,7 @@
               (c.students.length ? "" : " disabled") + ">🖨️ فتح PDF الكشف</button>" +
             '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
-            '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">مجمع ▾</summary>' +
+            '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">مجمع</summary>' +
             '<div class="report-menu-list">' +
             '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
@@ -2043,6 +2046,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102v"></script>
+      <script src="lang.js?v=20270102x"></script>
   </body>
 </html>
