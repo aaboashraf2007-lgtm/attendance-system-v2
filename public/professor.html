@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102j" />
+    <link rel="stylesheet" href="style.css?v=20270102k" />
   </head>
   <body>
     <div class="card">
@@ -285,15 +285,15 @@
       }, true);
       window.__profBootTimer = setTimeout(window.__profBootFailed, 8000);
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102j"></script>
-    <script src="structure.js?v=20270102j"></script>
-    <script src="import-file.js?v=20270102j"></script>
-    <script src="common.js?v=20270102j"></script>
-    <script src="monitor.js?v=20270102j"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="firebase-config.js?v=20270102k"></script>
+    <script src="structure.js?v=20270102k"></script>
+    <script src="import-file.js?v=20270102k"></script>
+    <script src="common.js?v=20270102k"></script>
+    <script src="monitor.js?v=20270102k"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -582,7 +582,7 @@
       async function loadRoster() {
         // كشوفاتي أنا بس: كل مادة ليها طلابها، ومفيش دكتور تاني شايفهم
         const snap = await db.collection("courseStudents").where("ownerUid", "==", meUid).get();
-        students = snap.docs.map((d) => ({ docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...d.data(), ...normScope(d.data()) }))
+        students = snap.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         // بحث فك الربط: الدكتور في كشوفاته هو بس، والأدمن في كل
         // الكشوفات المستوردة (كل الكليات والأقسام والسنين) عشان يقدر
@@ -591,7 +591,7 @@
         if (isAdminUser) {
           try {
             const all = await db.collection("courseStudents").get();
-            unbindStudents = all.docs.map((d) => ({ docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...d.data(), ...normScope(d.data()) }))
+            unbindStudents = all.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
               .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
           } catch (e) { unbindStudents = students; }
         }
@@ -878,7 +878,7 @@
         try {
           list = await RosterImport.parseFile(f, $("rosterFileType").value);
         } catch (e) {
-          return msg("rosterMsg", "مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.", "err");
+          return msg("rosterMsg", (e && /[\u0600-\u06FF]/.test(e.message || "")) ? e.message : "مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.", "err");
         }
         if (!list.length) return msg("rosterMsg", "الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.", "err");
         pendingImport = list;
@@ -1522,6 +1522,7 @@
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
             sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+            sc.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"; sc.crossOrigin = "anonymous"; sc.referrerPolicy = "no-referrer";
             sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
           });
           const ws = XLSX.utils.aoa_to_sheet(data);
@@ -1674,6 +1675,7 @@
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
             sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+            sc.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"; sc.crossOrigin = "anonymous"; sc.referrerPolicy = "no-referrer";
             sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
           });
           const ws = XLSX.utils.aoa_to_sheet(data);
@@ -1765,7 +1767,7 @@
         refreshSubjectList(); renderLectureMenu();
         const term = normTerm($("aggTerm").value);
         const shown = snap.docs.filter((d) => normTerm(d.data().term) === term);
-        $("pastList").innerHTML = !shown.length ? `<div class="past">مفيش محاضرات في ${termLabel(term)} لسه</div>` : "";
+        $("pastList").innerHTML = !shown.length ? `<div class="past">مفيش محاضرات في ${escHtml(termLabel(term))} لسه</div>` : "";
         shown.slice().sort((a,b) => (tsMs(b.data().createdAt) || 0) - (tsMs(a.data().createdAt) || 0)).slice(0, 40).forEach((d) => {
           const s = d.data();
           const div = document.createElement("div");
@@ -2091,6 +2093,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102j"></script>
+      <script src="lang.js?v=20270102k"></script>
   </body>
 </html>

@@ -11,6 +11,33 @@
     excel: ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
   };
 
+  /* حدود أمان الاستيراد: ملف كشف حقيقي أصغر من كده بكتير،
+     والحد بيمنع ملف ضخم أو مضغوط يجمّد الصفحة وقت القراءة. */
+  var LIMITS = {
+    maxBytes: 5 * 1024 * 1024,
+    maxSheets: 10,
+    maxRows: 5000,
+    maxPages: 50,
+    maxLines: 20000,
+    maxStudents: 3000,
+    maxNameLength: 120
+  };
+  var SRI = {
+    sheetjs: "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT",
+    pdfjs: "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==",
+    pdfWorker: "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2"
+  };
+  function limitError(text) { return new Error(text); }
+  function checkFileSize(file) {
+    if (!file || !file.size) throw limitError("الملف فاضي. اختار ملف PDF أو Excel فيه كشف الطلاب.");
+    if (file.size > LIMITS.maxBytes)
+      throw limitError("الملف أكبر من 5 ميجا. كشف الطلاب الحقيقي أصغر من كده، قسّم الملف أو اختار ملف الكشف بس.");
+  }
+  function cleanName(name) {
+    return String(name || "").replace(/[<>\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, LIMITS.maxNameLength).trim();
+  }
+
   function normalizeDigits(s) {
     /* NFKC بيحوّل حروف العرض العربية (ﺃﺣﻤﺪ) اللي بتطلع من طبقة نص
        ملفات PDF المولّدة لحروف عادية (أحمد)، وإلا فحص الاسم بيرفضها
@@ -90,7 +117,7 @@
           group = gm || "";
         }
       }
-      name = name.replace(/^(?:الاسم|اسم الطالب)\s*[:：]\s*/, "").trim();
+      name = cleanName(name.replace(/^(?:الاسم|اسم الطالب)\s*[:：]\s*/, ""));
       if (uid && name && /[A-Za-z؀-ۿ]/.test(name))
         out.push({ name: name, uid: uid, group: group || currentGroup || "" });
     });
@@ -138,20 +165,38 @@
          بنرجّعه صح قبل ما يدخل الكشف. */
       if (/(دمحا|دمحم|دملم|ملمد|ملمود|نيسح|ميهاربا)/.test(name))
         name = Array.from(name).reverse().join("").replace(/\s+/g, " ").trim();
+      name = cleanName(name);
       if (name && /[A-Za-z؀-ۿ]/.test(name))
         out.push({ name: name, uid: uid, group: group || currentGroup || "" });
     });
     return out;
   }
 
-  function loadScript(src) {
+  function loadScript(src, integrity) {
     return new Promise(function (resolve, reject) {
       var el = document.createElement("script");
+      if (integrity) {
+        el.integrity = integrity;
+        el.crossOrigin = "anonymous";
+        el.referrerPolicy = "no-referrer";
+      }
       el.src = src;
       el.onload = resolve;
       el.onerror = function () { reject(new Error("load")); };
       document.head.appendChild(el);
     });
+  }
+  /* Worker الـPDF ما بيقبلش integrity كسمة، فبنجيبه بـfetch
+     بنفس البصمة ونشغّله من Blob بعد ما المتصفح يتحقق منه. */
+  var pdfWorkerUrl = "";
+  async function verifiedPdfWorkerUrl() {
+    if (pdfWorkerUrl) return pdfWorkerUrl;
+    var res = await fetch(
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+      { integrity: SRI.pdfWorker, credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!res.ok) throw new Error("load");
+    pdfWorkerUrl = URL.createObjectURL(await res.blob());
+    return pdfWorkerUrl;
   }
 
   function detectType(file, chosen) {
@@ -163,24 +208,33 @@
   }
 
   async function parseExcel(file) {
+    checkFileSize(file);
     if (!window.XLSX)
-      await loadScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
+      await loadScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js", SRI.sheetjs);
     var wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+    if (!wb.SheetNames || wb.SheetNames.length > LIMITS.maxSheets)
+      throw limitError("ملف Excel فيه أوراق كتير. اختار ملف فيه كشف الطلاب بس.");
     var rows = [];
     wb.SheetNames.forEach(function (sn) {
       window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: "" })
-        .forEach(function (r) { rows.push(r); });
+        .forEach(function (r) {
+          rows.push(r);
+          if (rows.length > LIMITS.maxRows)
+            throw limitError("ملف Excel فيه صفوف أكتر من " + LIMITS.maxRows + ". قسّم الكشف على ملفات أصغر.");
+        });
     });
     return parseRows(rows);
   }
 
 
   async function parsePdf(file) {
+    checkFileSize(file);
     if (!window.pdfjsLib)
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", SRI.pdfjs);
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = await verifiedPdfWorkerUrl();
     var pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    if (pdf.numPages > LIMITS.maxPages)
+      throw limitError("ملف PDF فيه صفحات أكتر من " + LIMITS.maxPages + ". اختار ملف كشف الطلاب بس أو قسّمه.");
     var lines = [];
     for (var p = 1; p <= pdf.numPages; p++) {
       var page = await pdf.getPage(p);
@@ -195,18 +249,23 @@
         .forEach(function (y) {
           lines.push(byY[y].sort(function (a, b) { return b.x - a.x; })
             .map(function (i) { return i.s; }).join(" "));
+          if (lines.length > LIMITS.maxLines)
+            throw limitError("ملف PDF كبير على القراءة. قسّم الكشف على ملفات أصغر.");
         });
     }
     return parsePdfLines(lines);
   }
 
   async function parseFile(file, chosenType) {
+    checkFileSize(file);
     var type = detectType(file, chosenType);
     var list;
     if (type === "pdf") list = await parsePdf(file);
     else if (type === "excel") list = await parseExcel(file);
     else throw new Error("unsupported-file-type");
     list = list || [];
+    if (list.length > LIMITS.maxStudents)
+      throw limitError("الملف فيه طلاب أكتر من " + LIMITS.maxStudents + ". قسّم الكشف على ملفات أصغر.");
     /* طبقة نص بعض ملفات PDF بتطلع الأسماء مشوّشة؛ بنحذّر في المعاينة
        بدل ما ندخل أسماء غلط الكشف من غير ما حد ياخد باله. */
     var garbled = list.filter(function (x) {
@@ -251,7 +310,7 @@
 
   var api = { ACCEPT: ACCEPT, parseFile: parseFile,
     parseRows: parseRows, parsePdfLines: parsePdfLines,
-    previewText: previewText, bindTypeSelect: bindTypeSelect,
+    previewText: previewText, bindTypeSelect: bindTypeSelect, LIMITS: LIMITS, SRI: SRI, checkFileSize: checkFileSize, cleanName: cleanName,
     detectType: detectType, normalizeDigits: normalizeDigits };
   if (typeof window !== "undefined") window.RosterImport = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

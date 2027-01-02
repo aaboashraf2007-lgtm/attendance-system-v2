@@ -113,6 +113,8 @@ const yearLabel = (cohort, en = false, now = new Date()) => {
   if (en) return `Year ${n}`;
   return `سنة ${YEAR_NAMES[n - 1] || n}`;
 };
+const escStruct = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const scopeLabel = (x) => {
   const s = normScope(x);
   const term = x && x.term != null && x.term !== "" ? ` - ${termLabel(x.term)}` : "";
@@ -128,12 +130,12 @@ function initScopeSelects(fId, dId, cId, selected) {
   const sel = normScope(selected || current || {});
   // value صريحة: ترجمة English بتغيّر النص الظاهر بس، والقيمة العربية
   // اللي بتتحفظ وتتقارن في Firestore تفضل ثابتة.
-  f.innerHTML = Object.keys(UNI_STRUCTURE).map((x) => `<option value="${x}">${x}</option>`).join("");
+  f.innerHTML = Object.keys(UNI_STRUCTURE).map((x) => `<option value="${escStruct(x)}">${escStruct(x)}</option>`).join("");
   f.value = UNI_STRUCTURE[sel.faculty] ? sel.faculty : DEFAULT_FACULTY;
   const fillDept = () => {
     const depts = UNI_STRUCTURE[f.value] || [];
     const cur = d.value;
-    d.innerHTML = depts.map((x) => `<option value="${x}">${x}</option>`).join("");
+    d.innerHTML = depts.map((x) => `<option value="${escStruct(x)}">${escStruct(x)}</option>`).join("");
     d.value = depts.includes(cur) ? cur : (depts.includes(sel.department) ? sel.department : depts[0]);
   };
   // السنين حسب مدة الكلية المختارة: علوم أولى لحد رابعة بس، وصيدلة لحد
@@ -146,7 +148,7 @@ function initScopeSelects(fId, dId, cId, selected) {
     for (let n = 1; n <= max; n++) years.push(start - n + 1);
     const cur = +c.value || sel.cohort;
     if (keepExtra && !years.includes(cur)) years.push(cur);
-    c.innerHTML = years.map((y) => `<option value="${y}">${yearLabel(y)}</option>`).join("");
+    c.innerHTML = years.map((y) => `<option value="${escStruct(y)}">${escStruct(yearLabel(y))}</option>`).join("");
     c.value = years.includes(cur) ? cur : years[years.length - 1];
   };
   f.onchange = () => { fillDept(); fillYears(false); };
@@ -295,7 +297,7 @@ function fillSubjectOptions(listEl, scope, existing, term) {
         !out.some((y) => sameSubjectName(y, name))) out.push(name);
   });
   listEl.innerHTML = out.map((x) =>
-    `<option data-no-i18n value="${x.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></option>`).join("");
+    `<option data-no-i18n value="${escStruct(x)}"></option>`).join("");
 }
 const courseDocId = (ownerUid, courseKey, studentId) =>
   [ownerUid, courseKey, studentId].join("_");

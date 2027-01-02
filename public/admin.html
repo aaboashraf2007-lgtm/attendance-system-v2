@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102j" />
+    <link rel="stylesheet" href="style.css?v=20270102k" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -298,14 +298,14 @@
       </details>
     </div>
 
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102j"></script>
-    <script src="structure.js?v=20270102j"></script>
-    <script src="import-file.js?v=20270102j"></script>
-    <script src="monitor.js?v=20270102j"></script>
-    <script src="passkey.js?v=20270102j"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="firebase-config.js?v=20270102k"></script>
+    <script src="structure.js?v=20270102k"></script>
+    <script src="import-file.js?v=20270102k"></script>
+    <script src="monitor.js?v=20270102k"></script>
+    <script src="passkey.js?v=20270102k"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -766,7 +766,7 @@
             esc(String(st.uid || st.studentId || "")) + "</td><td>" + esc(grp) + "</td><td>" +
             (adminTermOf(st.term || courseTerm(c)) === 2 ? "الترم الثاني" : "الترم الأول") + "</td></tr>";
         }).join("");
-        var title = "كشف طلاب " + c.subject + (c.group ? " — جروب " + c.group : "");
+        var title = "كشف طلاب " + c.subject + (c.group ? " — جروب " + esc(c.group) : "");
         printAdminReport(
           "<h2>" + esc(title) + "</h2>" +
           '<div class="meta"><span>' + esc(c.faculty) + "</span><span>" + esc(c.department) +
@@ -1163,6 +1163,7 @@
         if (!window.XLSX) await new Promise(function (resolve, reject) {
           var sc = document.createElement("script");
           sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+          sc.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"; sc.crossOrigin = "anonymous"; sc.referrerPolicy = "no-referrer";
           sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
         });
         var ws = XLSX.utils.aoa_to_sheet(rows);
@@ -1303,7 +1304,7 @@
         rosterMsg("جاري قراءة الملف…", "warn");
         var list;
         try { list = await RosterImport.parseFile(f, $("rosterFileType").value); }
-        catch (e) { return rosterMsg("مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.", "err"); }
+        catch (e) { return rosterMsg((e && /[\u0600-\u06FF]/.test(e.message || "")) ? e.message : "مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.", "err"); }
         if (!list.length)
           return rosterMsg("الملف مفيهوش طلاب. لازم يكون فيه الرقم الجامعي والاسم.", "err");
         try { await loadRosterExisting(); }
@@ -2039,6 +2040,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102j"></script>
+      <script src="lang.js?v=20270102k"></script>
   </body>
 </html>
