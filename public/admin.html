@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102m" />
+    <link rel="stylesheet" href="style.css?v=20270102o" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -301,11 +301,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102m"></script>
-    <script src="structure.js?v=20270102m"></script>
-    <script src="import-file.js?v=20270102m"></script>
-    <script src="monitor.js?v=20270102m"></script>
-    <script src="passkey.js?v=20270102m"></script>
+    <script src="firebase-config.js?v=20270102o"></script>
+    <script src="structure.js?v=20270102o"></script>
+    <script src="import-file.js?v=20270102o"></script>
+    <script src="monitor.js?v=20270102o"></script>
+    <script src="passkey.js?v=20270102o"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -1061,7 +1061,7 @@
         $("subjectsList").innerHTML = html;
       }
       async function loadSubjects() {
-        var snap = await db.collection("sessions").get();
+        var snap = await db.collection("sessions").limit(1000).get();
         allSessions = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         render();
       }
@@ -1285,7 +1285,7 @@
         e.className = "msg " + (kind || "");
       }
       async function loadRosterExisting() {
-        var snap = await db.collection("courseStudents").get();
+        var snap = await db.collection("courseStudents").limit(5000).get();
         rosterExisting = snap.docs.map(function (d) {
           var x = d.data();
           return Object.assign({ docId: d.id, uid: String(x.studentId) }, x);
@@ -1377,9 +1377,16 @@
           rosterMsg(bits.join(" · "), add.length ? "ok" : "warn");
           pendingImport = [];
           $("rosterFile").value = "";
-          await loadRosterExisting();
-          if (typeof loadSubjects === "function") await loadSubjects();
-          loadHealth();
+          // أداء: تحديث محلي من غير إعادة قراءة الكشف والجلسات كلها
+          if (rosterExisting) {
+            var haveDoc = {};
+            rosterExisting.forEach(function (x) { haveDoc[x.docId] = true; });
+            add.forEach(function (x) {
+              if (!haveDoc[x.docId]) rosterExisting.push(Object.assign({ uid: x.studentId }, x));
+            });
+            $("rosterBadge").textContent = rosterExisting.length;
+            renderStudentOptions(); render();
+          }
         } catch (e) {
           $("importRosterBtn").disabled = false;
           rosterMsg("الاستيراد ماحصلش (" + ((e && e.code) || "النت؟") + "). جرب تاني.", "err");
@@ -2040,6 +2047,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102m"></script>
+      <script src="lang.js?v=20270102o"></script>
   </body>
 </html>

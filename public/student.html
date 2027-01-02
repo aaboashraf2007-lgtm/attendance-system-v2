@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102n" />
+    <link rel="stylesheet" href="style.css?v=20270102o" />
   </head>
   <body>
     <div class="card">
@@ -53,10 +53,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102n"></script>
-    <script src="structure.js?v=20270102n"></script>
-    <script src="common.js?v=20270102n"></script>
-    <script src="monitor.js?v=20270102n"></script>
+    <script src="firebase-config.js?v=20270102o"></script>
+    <script src="structure.js?v=20270102o"></script>
+    <script src="common.js?v=20270102o"></script>
+    <script src="monitor.js?v=20270102o"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
       let posCache = null, posAt = 0, posErr = null;
@@ -65,7 +65,7 @@
       const setStatus = (id, text, cls) => { $(id).innerText = text; $(id).className = cls; };
       const say = (t, cls) => msg("alertMessage", t, cls);
 
-      // ---- الموقع: بنجيبه بدري، عشان الكود بيتبدّل كل 30 ثانية ----
+      // ---- الموقع: بنجيبه بدري، عشان الكود بيتبدّل كل 60 ثانية ----
       async function refreshPos(ms = 7000) {
         try { const p = await getPosition(ms); posCache = p; posAt = Date.now(); posErr = null; return p; }
         catch (e) { posErr = e; return null; }
@@ -86,12 +86,8 @@
         }
         sessionId = p.s; token = p.t; sent = false; syncSubmitBtn();
         setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
-        db.collection("sessions").doc(p.s).get().then((d) => {
-          if (d.exists) loadStats(d.data());
-          if (d.exists && d.data().useLoc === false) setStatus("gpsStatus", "التحقق من الموقع مقفول في الجلسة دي", "ok");
-          else if (d.exists) setStatus("gpsStatus", "لازم تكون جوا القاعة (نطاق " + (d.data().radius || 200) + " متر)", "warn");
-          if ((!d.exists || d.data().useLoc !== false) && (!posCache || Date.now() - posAt > 60000)) refreshPos();
-        }).catch(() => {});
+        // أداء: مفيش قراءة جلسة هنا؛ submitAttendance بيقراها مرة واحدة بس.
+        if (!posCache || Date.now() - posAt > 60000) refreshPos();
         if (me) submitAttendance(); // مربوط = تسجيل مباشر
       }
 
@@ -171,12 +167,8 @@
           return msg("actMsg", "امسح باركود المحاضرة بكاميرا الموبايل الأول، وبعدين اكتب رقمك الجامعي.", "warn");
         const courseKey = sess.courseKey || courseKeyOf(sess.subject, sess);
         const masterKey = sess.masterCourseKey || masterRosterCourseKey(sess, sess.term);
-        let entry = await db.collection("courseStudents")
-          .doc(courseDocId(sess.ownerUid, masterKey, id)).get().catch(() => null);
-        if (!entry || !entry.exists) entry = await db.collection("courseStudents")
-          .doc(courseDocId(sess.ownerUid, courseKey, id)).get().catch(() => null);
-        if (!entry || !entry.exists)
-          return msg("actMsg", `الرقم ده مش موجود في كشف ${termLabel(sess.term)} الرئيسي - ${scopeLabel(sess)}. راجع الرقم، أو كلّم الدكتور يضيفك في كشف السنة.`, "err");
+        // أداء: فحص الكشف بيحصل في قواعد Firestore وقت إرسال الطلب،
+        // فمش بنقرأ كشف الطالب من الموبايل هنا.
         // الربط مربوط بالحساب المجهول، وده بيتغيّر لو الدكتور سجّل خروج على
         // نفس المتصفح أو اللينك اتغيّر. لو معرّف الجهاز نفسه، ده نفس المتصفح:
         // ننقل الربط للحساب الجديد بدل ما نقول "موبايل تاني".
@@ -221,7 +213,7 @@
             at: firebase.firestore.FieldValue.serverTimestamp(),
           });
         } catch (e) {
-          return msg("actMsg", "طلب الربط ما اتبعتش. امسح الباركود اللي على شاشة الدكتور دلوقتي وحاول تاني وانت في القاعة.", "err");
+          return msg("actMsg", "طلب الربط ما اتبعتش. اتأكد إن رقمك في كشف السنة، وامسح الباركود اللي على شاشة الدكتور دلوقتي وحاول تاني وانت في القاعة.", "err");
         }
         msg("actMsg", "طلب الربط وصل للدكتور ⏳ استنى يوافق عليه من شاشة الجلسة، ومتقفلش الصفحة.", "warn");
         const unsubReq = reqRef.onSnapshot(async (d) => {
@@ -263,22 +255,10 @@
           if (!sDoc.exists) throw "الجلسة غير موجودة";
           const s = sDoc.data();
           if (s.status !== "open") throw "الجلسة انتهت";
-          // متسجل في الجلسة دي قبل كده؟ دي مش غلطة، ومتحاولش تكتب فوقه (القواعد هترفض)
-          const mine = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
-          if (mine && mine.exists) {
-            return finishLecture("✅ حضورك متسجل في المحاضرة دي خلاص. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد.");
-          }
-          // لازم الطالب يكون في كشف مادة الدكتور صاحب الجلسة نفسها:
-          // وجوده في مادة تانية أو عند دكتور تاني مش كفاية.
-          loadStats(s);
-          const ck = s.courseKey || courseKeyOf(s.subject, s);
-          const masterKey = s.masterCourseKey || masterRosterCourseKey(s, s.term);
-          let entry = s.ownerUid ? await db.collection("courseStudents")
-            .doc(courseDocId(s.ownerUid, masterKey, String(me.id))).get().catch(() => null) : null;
-          if ((!entry || !entry.exists) && s.ownerUid) entry = await db.collection("courseStudents")
-            .doc(courseDocId(s.ownerUid, ck, String(me.id))).get().catch(() => null);
-          if (!entry || !entry.exists)
-            throw `انت مش مسجل في كشف ${termLabel(s.term)} الرئيسي - ${scopeLabel(s)}. قول للدكتور يضيفك في كشف السنة أو يفتح الجلسة على سنتك وجروبك.`;
+          if (s.useLoc === false) setStatus("gpsStatus", "التحقق من الموقع مقفول في الجلسة دي", "ok");
+          // أداء: مفيش فحص تكرار ولا فحص كشف من الموبايل؛ القواعد بتمنع
+          // التكرار وبتتحقق من الكشف الرئيسي. لو الرفض بسبب تكرار،
+          // بنقرأ سجل الحضور مرة واحدة بس في معالج الخطأ تحت.
 
           const rec = {
             studentId: me.id,
@@ -312,6 +292,7 @@
             Object.assign(rec, { distance: dist, lat, lng });
           }
           await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).set(rec);
+          loadStats(s); // ملخص المادة بعد التسجيل (قراءة واحدة)
           finishLecture(`🎉 تم تسجيل حضورك في ${s.subject || "المحاضرة"} - ${scopeLabel(s)} الساعة ${fmtTime(Date.now())}. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد.`);
         } catch (e) {
           sent = false;
@@ -321,7 +302,7 @@
           if (e && e.code === "permission-denied") {
             const again = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
             if (again && again.exists) { return finishLecture("✅ حضورك متسجل في المحاضرة دي خلاص. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد."); }
-            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 30 ثانية، والكود اللي قبله بيتقبل 10 ثواني كمان) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
+            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 60 ثانية، والكود اللي قبله بيتقبل 15 ثانية كمان) أو رقمك مش في كشف الجلسة دي — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
           }
           say("حصل خطأ، حاول تاني", "err");
         }
@@ -330,6 +311,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20270102n"></script>
+      <script src="lang.js?v=20270102o"></script>
   </body>
 </html>

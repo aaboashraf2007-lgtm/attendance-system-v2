@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102m" />
+    <link rel="stylesheet" href="style.css?v=20270102o" />
   </head>
   <body>
     <div class="card">
@@ -217,7 +217,7 @@
         <p class="sub" id="liveTitle"></p>
         <div class="msg err" id="liveWarn"></div>
         <div id="qrcode"></div>
-        <div class="timer-box">كود QR بيتغيّر كل 30 ثانية — فاضل <span id="timer">30</span> ثانية</div>
+        <div class="timer-box">كود QR بيتغيّر كل 60 ثانية — فاضل <span id="timer">60</span> ثانية · الجلسة بتقفل لوحدها بعد ساعتين</div>
         </section>
         <section class="prof-section" aria-labelledby="pendingBindTitle">
           <div class="prof-section-head"><span class="prof-step">؟</span><div><h3 id="pendingBindTitle">طلبات ربط أول مرة</h3><p>طالب أول مرة يمسح الباركود ويكتب رقمه، طلبه يظهر هنا. وافق بس لو الطالب واقف قدامك في القاعة.</p></div></div>
@@ -295,11 +295,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102m"></script>
-    <script src="structure.js?v=20270102m"></script>
-    <script src="import-file.js?v=20270102m"></script>
-    <script src="common.js?v=20270102m"></script>
-    <script src="monitor.js?v=20270102m"></script>
+    <script src="firebase-config.js?v=20270102o"></script>
+    <script src="structure.js?v=20270102o"></script>
+    <script src="import-file.js?v=20270102o"></script>
+    <script src="common.js?v=20270102o"></script>
+    <script src="monitor.js?v=20270102o"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -580,27 +580,22 @@
         document.getElementById("bootReload").classList.add("hidden");
         try { await loadRoster(); }
         catch (e) { msg("rosterMsg", "الكشف ما اتحمّلش (النت أو الصلاحيات). دوس على اللوجو للتحديث.", "err"); }
-        loadPast(); refreshStats();
+        loadPast(); // أداء: مفيش إعادة حساب إحصائيات كل التاريخ عند كل فتح
       });
       function logout() { auth.signOut().then(() => location.replace("index.html")); }
 
       // ---- قائمة الطلاب (خاصة: من قاعدة البيانات للدكتور بس) ----
       async function loadRoster() {
         // كشوفاتي أنا بس: كل مادة ليها طلابها، ومفيش دكتور تاني شايفهم
-        const snap = await db.collection("courseStudents").where("ownerUid", "==", meUid).get();
+        const snap = await db.collection("courseStudents").where("ownerUid", "==", meUid).limit(3000).get();
         students = snap.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
           .sort((a, b) => a.name.localeCompare(b.name, "ar"));
         // بحث فك الربط: الدكتور في كشوفاته هو بس، والأدمن في كل
         // الكشوفات المستوردة (كل الكليات والأقسام والسنين) عشان يقدر
         // يفك ربط أي طالب. كشف الجلسة والتقارير يفضلوا بتوع صاحب الحساب.
         unbindStudents = students;
-        if (isAdminUser) {
-          try {
-            const all = await db.collection("courseStudents").get();
-            unbindStudents = all.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
-              .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
-          } catch (e) { unbindStudents = students; }
-        }
+        // أداء: الأدمن ما بيحمّلش كل طلاب الجامعة عند كل فتح؛ التحميل الكامل
+        // بيحصل مرة واحدة بس لما يفتح بحث فك الربط (loadAllUnbindOnce).
         refreshSubjectList();
         const groups = [...new Set(["A","B","C","D","E","F","G","H", ...students.map((x) => x.group).filter(Boolean)])].sort();
         ["group","addGroup","editGroup","aggGroup"].forEach((id) => {
@@ -697,7 +692,15 @@
             await writeChunk(false);
           }
         }
-        if (add.length) await loadRoster();
+        if (add.length) {
+          // أداء: تحديث محلي من غير إعادة قراءة الكشف كله بعد الاستيراد
+          const fresh = add.map((x) => ({ ...x, id: +x.uid, ...normScope(x) }));
+          const haveDoc = new Set(students.map((x) => x.docId));
+          students = [...students, ...fresh.filter((x) => !haveDoc.has(x.docId))]
+            .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+          if (unbindStudents === students || !isAdminUser) unbindStudents = students;
+          refreshSubjectList(); renderStudentSelectors();
+        }
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
       }
 
@@ -1098,8 +1101,19 @@
           };
         });
       }
-      $("unbindInput").addEventListener("input", () => { unbindSelectedUid = ""; renderUnbindSuggest(); });
-      $("unbindInput").addEventListener("focus", renderUnbindSuggest);
+      let allUnbindLoaded = false;
+      async function loadAllUnbindOnce() {
+        if (!isAdminUser || allUnbindLoaded) return;
+        allUnbindLoaded = true;
+        try {
+          const all = await db.collection("courseStudents").limit(5000).get();
+          unbindStudents = all.docs.map((d) => ({ ...d.data(), docId: d.id, id: +d.data().studentId, uid: String(d.data().studentId), ...normScope(d.data()) }))
+            .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+          renderUnbindSuggest();
+        } catch (e) { allUnbindLoaded = false; }
+      }
+      $("unbindInput").addEventListener("input", () => { unbindSelectedUid = ""; loadAllUnbindOnce(); renderUnbindSuggest(); });
+      $("unbindInput").addEventListener("focus", () => { loadAllUnbindOnce(); renderUnbindSuggest(); });
       ["unbindFaculty","unbindDepartment","unbindCohort","unbindTerm","unbindGroup"].forEach((id) =>
         $(id).addEventListener("change", () => { unbindTouched = true; unbindSelectedUid = ""; renderUnbindSuggest(); }));
 
@@ -1260,8 +1274,7 @@
         try {
           const today = new Date();
           const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-          const dupSnap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
-          const dup = dupSnap.docs.map((d) => d.data()).find((x) => x.date === dateStr && normTerm(x.term) === currentTerm() && (x.courseKey || courseKeyOf(x.subject, x)) === courseKey && +x.lecture === +$("lecture").value);
+          const dup = (mySessions || []).find((x) => x.date === dateStr && normTerm(x.term) === currentTerm() && (x.courseKey || courseKeyOf(x.subject, x)) === courseKey && +x.lecture === +$("lecture").value);
           if (dup) {
             const go = await askConfirm({ title: "في جلسة زي دي النهاردة",
               body: `في محاضرة ${subject} جروب ${group} رقم ${$("lecture").value} النهاردة (${dup.status === "open" ? "لسه مفتوحة" : "انتهت"}). تفتح واحدة جديدة برضه؟`, ok: "افتح جديدة" });
@@ -1321,7 +1334,8 @@
         } finally { startingSession = false; busyBtn("startBtn", false); }
       }
 
-      // ---- الجلسة الشغالة: الدكتور بيكتب الكود الحالي كل 30 ثانية، والقواعد بتتحقق منه ----
+      // ---- الجلسة الشغالة: الدكتور بيكتب الكود الحالي كل 60 ثانية، والقواعد بتتحقق منه ----
+      let autoCloseId = null, pendingReqs = [];
       function openLive(id, data) {
         stopLive(); // جلسة/مادة جديدة: اقفل تدوير ومتابعة الجلسة اللي قبلها الأول
         const gen = ++liveGen;
@@ -1357,6 +1371,9 @@
         });
         rotate(true, gen);
         rotId = setInterval(() => rotate(false, gen), SLOT_MS);
+        // قفل تلقائي بعد ساعتين: جلسة منسية ما تفضلش تدوّر باركود وتستهلك كتابة
+        clearTimeout(autoCloseId);
+        autoCloseId = setTimeout(() => { if (gen === liveGen && sessionId === id) endSession(true); }, 2 * 60 * 60 * 1000);
         timerId = setInterval(() => {
           if (document.hidden) return; // التاب في الخلفية (طباعة مثلًا): مفيش داعي نحدّث الشاشة
           const left = String(Math.max(0, Math.ceil((lastRot + SLOT_MS - Date.now()) / 1000)));
@@ -1364,7 +1381,8 @@
         }, 500);
       }
       async function rotate(first, gen) {
-        if (!owner || gen !== liveGen || Date.now() - rotatingAt < 15000) return; // مفيش تدويرين فوق بعض
+        if (!owner || gen !== liveGen || Date.now() - rotatingAt < 10000) return; // مفيش تدويرين فوق بعض
+        if (first !== true && lastRot && Date.now() - lastRot < 45000) return; // الكود لسه صالح: مفيش كتابة زيادة
         if (document.hidden && first !== true) return; // الباركود مش باين أصلًا والتاب مخفية
         rotatingAt = Date.now();
         const ref = liveRef, sid = sessionId;
@@ -1397,9 +1415,12 @@
         new QRCode($("qrcode"), { text: url.href, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.H });
       }
       function renderPendingBinds(reqs) {
+        pendingReqs = reqs;
         const box = $("pendingBindList"); if (!box) return;
         if (!reqs.length) { box.innerHTML = '<p class="sub">مفيش طلبات ربط دلوقتي.</p>'; return; }
-        box.innerHTML = reqs.map((r) => {
+        box.innerHTML = (reqs.length > 1
+          ? `<button class="btn btn-green" style="margin:0 0 10px" onclick="decideBindAll()">موافقة على كل طلبات الربط (${reqs.length})</button>` : "")
+          + reqs.map((r) => {
           const st = students.find((x) => x.uid === r.studentId);
           return `<div class="row" style="align-items:center;gap:10px">
             <div style="flex:2"><strong>${escHtml(st ? st.name : "طالب")}</strong><br><small>${escHtml(r.studentId)}</small></div>
@@ -1424,8 +1445,29 @@
           msg("pendingBindMsg", ok ? "تمت الموافقة واتربط موبايل الطالب. يقوله يمسح الباركود تاني عشان يسجل حضوره." : "اترفض طلب الربط.", ok ? "ok" : "warn");
         } catch (e) { msg("pendingBindMsg", "القرار ما اتنفذش (النت أو الصلاحيات). جرب تاني.", "err"); }
       }
+      // موافقة جماعية: دفعة واحدة لكل 200 طلب، من غير قراءة كل طلب لوحده
+      async function decideBindAll() {
+        const reqs = pendingReqs.filter((r) => r.status === "pending");
+        if (!reqs.length) return;
+        if (!confirm(`توافق على ربط ${reqs.length} طالب؟ وافق بس لو الطلاب دول واقفين قدامك في القاعة.`)) return;
+        try {
+          for (let i = 0; i < reqs.length; i += 200) {
+            const b = db.batch();
+            reqs.slice(i, i + 200).forEach((r) => {
+              b.set(db.collection("enrollments").doc(r.studentId), {
+                uid: r.uid, device: r.device, at: FV.serverTimestamp(),
+                studentId: r.studentId, ownerUid: r.ownerUid, courseKey: r.courseKey,
+              });
+              b.update(db.collection("pendingBinds").doc(r.reqId),
+                { status: "approved", decidedAt: FV.serverTimestamp(), decidedBy: meUid });
+            });
+            await b.commit();
+          }
+          msg("pendingBindMsg", `تمت الموافقة على ${reqs.length} طلب ربط. قولهم يمسحوا الباركود تاني عشان يسجلوا حضورهم.`, "ok");
+        } catch (e) { msg("pendingBindMsg", "الموافقة الجماعية ما اتنفذتش (النت أو الصلاحيات). جرب تاني أو وافق واحد واحد.", "err"); }
+      }
       function stopLive() {
-        liveGen++; owner = false; clearInterval(rotId); clearInterval(timerId);
+        liveGen++; owner = false; clearInterval(rotId); clearInterval(timerId); clearTimeout(autoCloseId);
         if (unsub) unsub(); if (unsubLive) unsubLive(); if (unsubPending) unsubPending();
         unsub = null; unsubLive = null; unsubPending = null;
       }
@@ -1574,14 +1616,14 @@
       function csvCurrent() { if (session) csvReport(session, attendance); }
 
       let endingSession = false;
-      async function endSession() {
+      async function endSession(auto) {
         if (endingSession || !session) return;
-        const ok = await askConfirm({ title: "إنهاء الجلسة؟",
+        const ok = auto || await askConfirm({ title: "إنهاء الجلسة؟",
           body: "الطلاب مش هيقدروا يسجلوا بعد كده، وهيتفتح تقرير الحضور للطباعة.", ok: "إنهاء الجلسة" });
         if (!ok) return;
         endingSession = true; busyBtn("endSessionBtn", true, "جاري الإنهاء…");
-        const printTab = openPrintTab(); // نفتح التاب دلوقتي عشان المتصفح ميحجبهاش بعد الانتظار
-        const sid = sessionId, sess = session, att = attendance;
+        const printTab = auto ? null : openPrintTab(); // نفتح التاب دلوقتي عشان المتصفح ميحجبهاش بعد الانتظار
+        const sid = sessionId, sess = session, att = attendance, roster = groupStudents();
         try {
           await db.collection("sessions").doc(sid).update({ status: "closed", endedAt: FV.serverTimestamp() });
         } catch (e) {
@@ -1590,12 +1632,13 @@
           return msg("liveWarn", "إنهاء الجلسة ماحصلش (النت؟). الجلسة لسه شغالة، جرب تاني.", "err");
         }
         stopLive();
-        printReport(sess, att, printTab);
+        if (!auto) printReport(sess, att, printTab);
+        else msg("setupMsg", "الجلسة اتقفلت لوحدها بعد ساعتين. التقرير موجود في المحاضرات السابقة.", "warn");
         show("setupBox");
         if (+$("lecture").value) $("lecture").value = +$("lecture").value + 1; // المحاضرة الجاية جاهزة
         endingSession = false; busyBtn("endSessionBtn", false);
         loadPast();
-        refreshStats();
+        refreshStatsForSession(sess, att, roster); // إحصائيات طلاب الجلسة دي بس
       }
 
 
@@ -1606,12 +1649,12 @@
         const term = normTerm($("aggTerm").value);
         const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
         const courseKey = courseKeyOf(subject, scope);
-        const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
+        const snap = await db.collection("sessions").where("courseKey", "==", courseKey).limit(200).get();
         const inAggScope = (x) => { const y = normScope(x);
           return y.faculty.trim() === scope.faculty.trim() &&
             y.department.trim() === scope.department.trim() && y.cohort === scope.cohort; };
         const allSessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-          .filter((x) => x.status === "closed" && normTerm(x.term) === term);
+          .filter((x) => x.ownerUid === meUid && x.status === "closed" && normTerm(x.term) === term);
         let sessions = allSessions.filter((x) =>
           (x.courseKey || courseKeyOf(x.subject, x)) === courseKey);
         sessions = sessions
@@ -1798,7 +1841,7 @@
 
       async function loadPast() {
         let snap;
-        try { snap = await db.collection("sessions").where("ownerUid", "==", meUid).get(); }
+        try { snap = await db.collection("sessions").where("ownerUid", "==", meUid).limit(300).get(); }
         catch (e) { $("pastList").innerHTML = '<div class="past">المحاضرات السابقة ما اتحملتش (النت؟). دوس على اللوجو للتحديث.</div>'; return; }
         mySessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
           .sort((a,b) => (tsMs(b.createdAt) || 0) - (tsMs(a.createdAt) || 0));
@@ -2080,7 +2123,37 @@
         msg("dangerMsg", "اتمسحت بياناتك. استورد كشف المادة وابدأ جلسة جديدة.", "ok");
       }
 
-      // ---- ملخص حضور كل طالب: بيتحسب في الخلفية عشان الطالب يشوفه من صفحته ----
+      // ---- إحصائيات جلسة واحدة: طلاب الجلسة بس، زيادة على الملخص الحالي ----
+      async function refreshStatsForSession(sess, att, roster) {
+        if (!sess || !roster || !roster.length || !meUid) return;
+        try {
+          const ck = sess.courseKey || courseKeyOf(sess.subject, sess);
+          const sm = tsMs(sess.createdAt);
+          const refs = roster.map((st) => db.collection("stats").doc(courseDocId(meUid, ck, st.uid)));
+          const snaps = [];
+          for (let i = 0; i < refs.length; i += 100)
+            snaps.push(...await Promise.all(refs.slice(i, i + 100).map((r) => r.get().catch(() => null))));
+          for (let i = 0; i < roster.length; i += 400) {
+            const b = db.batch();
+            roster.slice(i, i + 400).forEach((st, j) => {
+              const old = snaps[i + j] && snaps[i + j].exists ? snaps[i + j].data() : {};
+              const p = { present: old.present || 0, late: old.late || 0,
+                excused: old.excused || 0, absent: old.absent || 0 };
+              p[effStatus(att[st.uid], sm)]++;
+              const total = (old.total || 0) + 1;
+              b.set(refs[i + j], {
+                ownerUid: meUid, subject: sess.subject, subjectKey: sess.subjectKey || subjectKeyOf(sess.subject),
+                courseKey: ck, studentId: st.uid, term: String(normTerm(sess.term)),
+                ...p, total,
+                pct: Math.round((100 * (p.present + p.late + p.excused)) / total),
+                updatedAt: Date.now(),
+              });
+            });
+            await b.commit();
+          }
+        } catch (e) { /* ملخص الطالب هيتحدث في الجلسة الجاية */ }
+      }
+      // ---- ملخص حضور كل طالب: إعادة حساب كاملة نادرة (حذف/تعديل محاضرة قديمة بس) ----
       let statsRunning = false, statsQueued = false;
       async function refreshStats() {
         if (!students.length || !meUid) return;
@@ -2131,6 +2204,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102m"></script>
+      <script src="lang.js?v=20270102o"></script>
   </body>
 </html>

@@ -227,9 +227,9 @@ service cloud.firestore {
         && (inRoster(request.resource.data.ownerUid, request.resource.data.masterCourseKey, id, request.resource.data.sessionId)
           || inRoster(request.resource.data.ownerUid, request.resource.data.courseKey, id, request.resource.data.sessionId))
         && ((request.resource.data.token == live(request.resource.data.sessionId).cur
-              && request.time < live(request.resource.data.sessionId).at + duration.value(30, 's'))
+              && request.time < live(request.resource.data.sessionId).at + duration.value(60, 's'))
             || (request.resource.data.token == live(request.resource.data.sessionId).prev
-              && request.time < live(request.resource.data.sessionId).at + duration.value(10, 's')));
+              && request.time < live(request.resource.data.sessionId).at + duration.value(15, 's')));
       // قرار الدكتور/الأدمن بس: موافقة أو رفض، من غير تغيير بيانات الطلب
       allow update: if (isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid))
         && resource.data.status == 'pending'
@@ -247,7 +247,7 @@ service cloud.firestore {
         || (signedIn() && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == resource.data.studentId);
       allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow create, update: if owns(request.resource.data)
-        && request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','present','late','excused','absent','total','pct','updatedAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid','subject','subjectKey','courseKey','studentId','term','present','late','excused','absent','total','pct','updatedAt'])
         && id == request.resource.data.ownerUid + '_' + request.resource.data.courseKey + '_' + request.resource.data.studentId;
       allow delete: if owns(resource.data);
     }
@@ -323,10 +323,10 @@ service cloud.firestore {
             || inRoster(sess(sid).ownerUid, sess(sid).courseKey, id, sid))
           && (
             (request.resource.data.token == live(sid).cur
-              && request.time < live(sid).at + duration.value(30, 's'))
+              && request.time < live(sid).at + duration.value(60, 's'))
             ||
             (request.resource.data.token == live(sid).prev
-              && request.time < live(sid).at + duration.value(10, 's'))
+              && request.time < live(sid).at + duration.value(15, 's'))
           )
         );
         // صاحب الجلسة بيسجّل/بيعدّل يدوي (متأخر، بعذر، استثناء موقع)
