@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102p" />
+    <link rel="stylesheet" href="style.css?v=20270102z" />
   </head>
   <body>
     <div class="card">
@@ -295,11 +295,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102p"></script>
-    <script src="structure.js?v=20270102p"></script>
-    <script src="import-file.js?v=20270102p"></script>
-    <script src="common.js?v=20270102p"></script>
-    <script src="monitor.js?v=20270102p"></script>
+    <script src="firebase-config.js?v=20270102z"></script>
+    <script src="structure.js?v=20270102z"></script>
+    <script src="import-file.js?v=20270102z"></script>
+    <script src="common.js?v=20270102z"></script>
+    <script src="monitor.js?v=20270102z"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -361,7 +361,11 @@
         const q = $("editStudentInput").value.trim();
         const parts = normAr(q.replace(/\(\d{4,12}\)\s*$/, "")).split(/\s+/).filter(Boolean);
         if (!parts.length) { box.innerHTML = ""; return; }
-        const hits = subjectStudents().filter((x) => {
+        const seenEdit = new Set();
+        const hits = students.filter((x) => {
+          if (!x.uid || seenEdit.has(x.uid)) return false;
+          seenEdit.add(x.uid); return true;
+        }).filter((x) => {
           const words = normAr(displayName(x.name)).split(/\s+/).filter(Boolean);
           return parts.every((part) => words.some((w) => w.includes(part)) ||
             String(x.uid).includes(part));
@@ -370,7 +374,7 @@
           `<div class="item"><span data-no-i18n>${escHtml(displayName(x.name))} (${escHtml(x.uid)})</span>` +
           `<span class="t"><small data-no-i18n>${escHtml(termLabel(x.term))} - جروب ${escHtml(x.group)}</small> ` +
           `<button type="button" class="btn btn-gray" style="margin:0" data-edit-doc="${escHtml(x.docId)}">اختيار</button></span></div>`).join("")
-          : `<div class="past">مفيش طالب بالاسم أو الرقم ده في كشف المادة الحالية</div>`;
+          : `<div class="past">مفيش طالب بالاسم أو الرقم ده في كشوفاتك</div>`;
         box.querySelectorAll("[data-edit-doc]").forEach((btn) => {
           btn.onclick = () => {
             editDocId = btn.dataset.editDoc;
@@ -383,7 +387,7 @@
         const v = $("editStudentInput").value.trim();
         const docId = editLabels.get(v);
         const byUid = /^\d{4,12}$/.test(v)
-          ? subjectStudents().find((x) => String(x.uid) === v) : null;
+          ? students.find((x) => String(x.uid) === v) : null;
         if (docId || byUid) {
           editDocId = docId || byUid.docId;
           fillStudentForm();
@@ -421,15 +425,22 @@
       });
       const refreshSubjectList = () => {
         const scope = readScope("sessFaculty","sessDepartment","sessCohort"), term = currentTerm();
-        // مواد الجدول بفلتر الترم، ومواد ليها كشف أو محاضرات موجودة
-        // بتفضل ظاهرة مهما كان ترمها (COM101 ترم ثاني وكشفها موجود).
+        // مواد الترم المختار بس: مادة ترم ثاني (COM101) ما تظهرش في
+        // الترم الأول حتى لو كشف السنة مستورد تحتها، والعكس.
         const inScope = (x) => { const y = normScope(x);
           return y.faculty === scope.faculty && y.department === scope.department &&
             y.cohort === scope.cohort; };
         subjectOptions = [];
-        [...subjectsForScope(scope, term),
-         ...students.filter(inScope).map((x) => x.subject),
-         ...mySessions.filter(inScope).map((x) => x.subject)].forEach((x) => {
+        const catalogTerm = subjectsForScope(scope, term);
+        const otherTerm = subjectsForScope(scope, term === 2 ? 1 : 2);
+        const inThisTerm = (x) => {
+          if (catalogTerm.some((y) => sameSubjectName(y, x.subject))) return true;
+          if (otherTerm.some((y) => sameSubjectName(y, x.subject))) return false;
+          return normTerm(x.term) === term;
+        };
+        [...catalogTerm,
+         ...students.filter(inScope).filter(inThisTerm).map((x) => x.subject),
+         ...mySessions.filter(inScope).filter(inThisTerm).map((x) => x.subject)].forEach((x) => {
           const name = normSubject(x);
           if (name && !isLegacySubject(name) && !isTermRosterSubject(name) &&
               !subjectOptions.some((y) => sameSubjectName(y, name)))
@@ -447,7 +458,10 @@
         const existingSubject = students.concat(mySessions).some((x) => {
           const y = normScope(x);
           return y.faculty === scope.faculty && y.department === scope.department &&
-            y.cohort === scope.cohort && sameSubjectName(x.subject, currentSubject());
+            y.cohort === scope.cohort && normTerm(x.term) === currentTerm() &&
+            sameSubjectName(x.subject, currentSubject()) &&
+            !subjectsForScope(scope, currentTerm() === 2 ? 1 : 2)
+              .some((n) => sameSubjectName(n, x.subject));
         });
         if (currentSubject() && !existingSubject && !subjectsForScope(scope, currentTerm())
             .some((x) => sameSubjectName(x, currentSubject()))) {
@@ -2204,6 +2218,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102p"></script>
+      <script src="lang.js?v=20270102z"></script>
   </body>
 </html>

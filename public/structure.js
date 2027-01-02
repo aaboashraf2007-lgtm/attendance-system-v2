@@ -291,7 +291,10 @@ const subjectsForScope = (scope, term) => {
 function fillSubjectOptions(listEl, scope, existing, term) {
   if (!listEl) return;
   const out = [];
-  [...subjectsForScope(scope, term), ...(existing || [])].forEach((x) => {
+  const otherTerm = subjectsForScope(scope, normTerm(term) === 2 ? 1 : 2);
+  [...subjectsForScope(scope, term),
+   ...(existing || []).filter((x) => !otherTerm.some((y) => sameSubjectName(y, x)))]
+    .forEach((x) => {
     const name = normSubject(x);
     if (name && !isLegacySubject(name) && !isTermRosterSubject(name) &&
         !out.some((y) => sameSubjectName(y, name))) out.push(name);

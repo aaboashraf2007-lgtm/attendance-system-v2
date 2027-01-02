@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102y" />
+    <link rel="stylesheet" href="style.css?v=20270102z" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -315,11 +315,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102y"></script>
-    <script src="structure.js?v=20270102y"></script>
-    <script src="import-file.js?v=20270102y"></script>
-    <script src="monitor.js?v=20270102y"></script>
-    <script src="passkey.js?v=20270102y"></script>
+    <script src="firebase-config.js?v=20270102z"></script>
+    <script src="structure.js?v=20270102z"></script>
+    <script src="import-file.js?v=20270102z"></script>
+    <script src="monitor.js?v=20270102z"></script>
+    <script src="passkey.js?v=20270102z"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -850,14 +850,12 @@
         });
       }
       function courseTerm(c) {
-        if (+c.term === 2) return 2;
-        if (+c.term === 1) return 1;
         var scope = { faculty: c.faculty, department: c.department, cohort: c.cohort };
         var t2 = subjectsForScope(scope, 2), t1 = subjectsForScope(scope, 1);
-        var key = normSubject(c.subject).toLowerCase();
-        var inList = function (list) { return list.some(function (x) { return normSubject(x).toLowerCase() === key; }); };
+        var inList = function (list) { return list.some(function (x) { return sameSubjectName(x, c.subject); }); };
         if (inList(t2) && !inList(t1)) return 2;
-        return 1;
+        if (inList(t1) && !inList(t2)) return 1;
+        return normTerm(c.term);
       }
       var ADMIN_LECTURE_ORDINALS = ["الأولى","الثانية","الثالثة","الرابعة","الخامسة","السادسة","السابعة","الثامنة","التاسعة","العاشرة","الحادية عشرة","الثانية عشرة"];
       function adminLectureName(n) {
@@ -989,24 +987,24 @@
         // الجدول اللي اسمها بيحتوي اسم مادة مسجلة (Probability جوه
         // Introduction to Probability) ما تتكررش جنبها.
         var pickNames = [];
-        inTerm.forEach(function (c) { if (pickNames.indexOf(c.subject) === -1) pickNames.push(c.subject); });
-        var actualNames = pickNames.slice();
+        var actualNames = inTerm.map(function (c) { return c.subject; });
         var pickCohort = academicYearStart() - selectedSubjectYear + 1;
         (fSel.value ? [fSel.value] : faculties).forEach(function (fac) {
           (UNI_STRUCTURE[fac] || []).forEach(function (dept) {
             if (selectedSubjectDepartment && dept !== selectedSubjectDepartment) return;
             subjectsForScope({ faculty: fac, department: dept, cohort: pickCohort },
               selectedSubjectTerm).forEach(function (n) {
-              var key = normSubject(n).toLowerCase();
-              var dup = pickNames.some(function (x) {
-                return normSubject(x).toLowerCase() === key;
-              }) || actualNames.some(function (x) {
-                var xk = normSubject(x).toLowerCase();
-                return key.indexOf(xk) !== -1 || xk.indexOf(key) !== -1;
-              });
-              if (!dup) pickNames.push(n);
+              if (!pickNames.some(function (x) { return sameSubjectName(x, n); }))
+                pickNames.push(n);
             });
           });
+        });
+        inTerm.forEach(function (c) {
+          var scope2 = { faculty: c.faculty, department: c.department, cohort: c.cohort };
+          var known = subjectsForScope(scope2, 1).concat(subjectsForScope(scope2, 2))
+            .some(function (n) { return sameSubjectName(n, c.subject); });
+          if (!known && !pickNames.some(function (x) { return sameSubjectName(x, c.subject); }))
+            pickNames.push(c.subject);
         });
         pickNames.sort(function (a, b) { return a.localeCompare(b, "ar"); });
         if (pickNames.indexOf(selectedSubjectPick) === -1) selectedSubjectPick = "";
@@ -2057,6 +2055,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102y"></script>
+      <script src="lang.js?v=20270102z"></script>
   </body>
 </html>
