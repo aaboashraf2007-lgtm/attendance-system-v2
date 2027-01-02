@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102ac" />
+    <link rel="stylesheet" href="style.css?v=20270102ad" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -330,11 +330,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ac"></script>
-    <script src="structure.js?v=20270102ac"></script>
-    <script src="import-file.js?v=20270102ac"></script>
-    <script src="monitor.js?v=20270102ac"></script>
-    <script src="passkey.js?v=20270102ac"></script>
+    <script src="firebase-config.js?v=20270102ad"></script>
+    <script src="structure.js?v=20270102ad"></script>
+    <script src="import-file.js?v=20270102ad"></script>
+    <script src="monitor.js?v=20270102ad"></script>
+    <script src="passkey.js?v=20270102ad"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -390,6 +390,19 @@
         } catch (e) { return ""; }
       }
 
+      // فتح الأدمن مرة واحدة لكل تاب: sessionStorage يعيش مع الريفريش
+      // ويموت بقفل التاب، فالريفريش يفضل جوه والقفل يطلب الباسورد تاني.
+      var ADMIN_UNLOCK_KEY = "attAdminUnlockedUid";
+      function markAdminUnlocked(user) {
+        try { sessionStorage.setItem(ADMIN_UNLOCK_KEY, user.uid); } catch (e) {}
+      }
+      function isAdminUnlocked(user) {
+        try { return sessionStorage.getItem(ADMIN_UNLOCK_KEY) === user.uid; } catch (e) { return false; }
+      }
+      function clearAdminUnlocked() {
+        try { sessionStorage.removeItem(ADMIN_UNLOCK_KEY); } catch (e) {}
+      }
+
       async function checkAdmin(user) {
         var snap = await db.collection("admins").doc(user.uid).get();
         if (snap.exists) return true;
@@ -430,12 +443,14 @@
             : await auth.signInWithEmailAndPassword(email, pass);
           if (!cred.user) { showLogin("جلستك خلصت. ادخل بكلمة المرور مرة واحدة."); return false; }
           if (!(await checkAdmin(cred.user))) {
+            clearAdminUnlocked();
             await auth.signOut();
             showLogin("الحساب ده مش أدمن. ادخل بحساب الأدمن.");
             return false;
           }
           if (!fromPasskey && pass && window.AttPasskey)
             await AttPasskey.afterPasswordLogin(email, pass);
+          markAdminUnlocked(cred.user);
           openDash(cred.user);
           return true;
         } catch (e) {
@@ -2126,6 +2141,7 @@
       $("deleteStudentBtn").onclick = deleteStudentAdmin;
       renderStudentOptions();
       $("logoutBtn").onclick = async function () {
+        clearAdminUnlocked();
         await auth.signOut();
         showLoginView();
       };
@@ -2140,6 +2156,8 @@
         for (var attempt = 0; attempt < 2; attempt++) {
           try {
             if (await checkAdmin(user)) {
+              // اتفتح بالباسورد/البصمة في التاب ده قبل كده: الريفريش يفضل جوه
+              if (isAdminUnlocked(user)) { openDash(user); return; }
               // قفل الأدمن: الجلسة المحفوظة لوحدها ما تفتحش اللوحة ولا تحمّل بيانات
               showLoginView();
               if (user.email) $("loginEmail").value = user.email;
@@ -2155,6 +2173,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102ac"></script>
+      <script src="lang.js?v=20270102ad"></script>
   </body>
 </html>
