@@ -3,12 +3,15 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    function emailVerified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
     // قائمة الدكاترة: بتتعمل من الـ console بس (أو من صاحب المشروع)
     function isAdmin() {
       // الأدمن معروف بمستند admins/{uid}، أو admins/{email} لو اتعمل بالإيميل من الـ console
       return signedIn() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        || (request.auth.token.email is string
+        || (emailVerified() && request.auth.token.email is string
           && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
       );
     }
@@ -53,7 +56,7 @@ service cloud.firestore {
     // الأدمن: الأدمن الحالي يضيف أدمن تاني بالإيميل من صفحة admin.html
     // (عشان تسليم المشروع للكلية من غير الرجوع لصاحب المشروع)، ويشيل غيره
     match /admins/{u} {
-      allow get: if isAdmin() || (signedIn() && (request.auth.uid == u || request.auth.token.email == u));
+      allow get: if isAdmin() || (signedIn() && (request.auth.uid == u || (emailVerified() && request.auth.token.email == u)));
       allow list: if isAdmin();
       // الإضافة بالإيميل بس: المستند اسمه الإيميل نفسه، والأدمن الجديد
       // يعمل حساب بنفس الإيميل وبعدين يدخل صفحة الأدمن
@@ -100,9 +103,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // سِجِل: حفظ بيانات الأرشيف (تجريبي، يتقفل على حسابات الشؤون قبل الاستخدام الحقيقي)
+    // سِجِل: للأدمن بس. تحذير نشر: موقع سِجِل الحالي بيحفظ بحساب مجهول،
+    // فنشر القاعدة دي قبل ما سِجِل يبقى له حساب أدمن حقيقي هيوقف حفظه.
+    // الترتيب الآمن: حساب أدمن مؤكد الإيميل لسِجِل الأول، تجربة الحفظ،
+    // وبعدين نشر القواعد.
     match /sijil/{id} {
-      allow read, write: if signedIn();
+      allow read, write: if isAdmin();
     }
 
     // الكشف القديم العام: للترحيل بس، الأدمن وحده يقراه ويعدّله.
@@ -136,12 +142,24 @@ service cloud.firestore {
         && request.resource.data.studentId is string
         && getAfter(/databases/$(database)/documents/enrollments/$(request.resource.data.studentId)).data.uid == u;
       // إعادة ربط نفس الموبايل برقم جديد بعد فك الربط، بنفس شرط الإنشاء
+      // ممنوع تبديل الرقم طول ما الربط القديم لسه شغال على نفس الحساب:
+      // لازم الدكتور/الأدمن يفك الربط الأول (يمسح enrollments القديم).
       allow update: if signedIn() && request.auth.uid == u
         && request.resource.data.keys().hasOnly(['studentId'])
         && request.resource.data.studentId is string
+        && (request.resource.data.studentId == resource.data.studentId
+          || !exists(/databases/$(database)/documents/enrollments/$(resource.data.studentId))
+          || get(/databases/$(database)/documents/enrollments/$(resource.data.studentId)).data.uid != u)
         && getAfter(/databases/$(database)/documents/enrollments/$(request.resource.data.studentId)).data.uid == u;
-      // الطالب ينضّف ربطه القديم بنفسه (بعد ما الدكتور يفك الربط)
-      allow delete: if isDoctor() || (signedIn() && request.auth.uid == u);
+      // فك الربط: الأدمن أو الدكتور صاحب الربط بس. الطالب ينضّف ربطه
+      // القديم بنفسه بعد فك الربط بس، مش والربط لسه شغال.
+      allow delete: if isAdmin()
+        || (isDoctor()
+          && exists(/databases/$(database)/documents/enrollments/$(resource.data.studentId))
+          && get(/databases/$(database)/documents/enrollments/$(resource.data.studentId)).data.ownerUid == request.auth.uid)
+        || (signedIn() && request.auth.uid == u
+          && (!exists(/databases/$(database)/documents/enrollments/$(resource.data.studentId))
+            || get(/databases/$(database)/documents/enrollments/$(resource.data.studentId)).data.uid != u));
     }
 
     // رقم جامعي -> جهاز واحد (حساب مجهول بيتعمل تلقائي). بيتعمل مرة واحدة
@@ -172,7 +190,8 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && request.resource.data.device == resource.data.device
         && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id;
-      allow delete: if isDoctor();
+      // فك الربط للأدمن أو الدكتور صاحب الربط بس، مش أي دكتور
+      allow delete: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
     }
 
     // ملخص حضور الطالب (بيكتبه الدكتور، والطالب بيقرا ملخصه هو بس)
@@ -252,6 +271,7 @@ service cloud.firestore {
             && request.resource.data.lng - sess(sid).lng <= sess(sid).dLngMax
             && sess(sid).lng - request.resource.data.lng <= sess(sid).dLngMax))
           && enr(id).uid == request.auth.uid
+          && get(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id
           && sess(sid).status == 'open'
           && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).studentId == id
           && courseStudent(sess(sid).ownerUid, sess(sid).courseKey, id).group == sess(sid).group

@@ -33,7 +33,7 @@ function distanceM(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-// الموقع بقى شرط للتسجيل الذاتي: بنطلبه بدري عشان الكود (20 ثانية) ما يخلصش واحنا مستنيين الـ GPS.
+// الموقع بقى شرط للتسجيل الذاتي: بنطلبه بدري عشان الكود (30 ثانية) ما يخلصش واحنا مستنيين الـ GPS.
 function getPosition(timeout = 6000) {
   return new Promise((res, rej) => {
     if (!("geolocation" in navigator)) return rej(new Error("nogps"));

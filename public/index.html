@@ -183,13 +183,15 @@
         btn.disabled = true; btn.textContent = "جاري إرسال الطلب…";
         try {
           var c = await auth.createUserWithEmailAndPassword(email, pass);
+          // تأكيد الإيميل شرط لصلاحية الأدمن بالإيميل في القواعد
+          try { await c.user.sendEmailVerification(); } catch (e) {}
           try { await c.user.updateProfile({ displayName: name.slice(0, 60) }); } catch (e) {}
           await db.collection("doctorRequests").doc(c.user.uid).set({
             email: email, name: name.slice(0, 60), faculty: faculty,
             at: firebase.firestore.FieldValue.serverTimestamp(),
           });
           await auth.signOut();
-          showSignup("اتبعت الطلب ✅ استنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
+          showSignup("اتبعت الطلب ✅ أكّد إيميلك من الرسالة اللي وصلتك، واستنى موافقة الأدمن وبعدها ادخل بنفس الإيميل والباسورد.", true);
         } catch (e) {
           // لو الحساب اتعمل قبل كده والطلب ما اتبعتش، ندخل ونبعت الطلب دلوقتي
           if (e && e.code === "auth/email-already-in-use") {

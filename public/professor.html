@@ -163,7 +163,7 @@
           <div class="prof-section-head"><span class="prof-step">6</span><div><h3 id="pastTitle">المحاضرات السابقة</h3><p>محاضراتك انت بس في المادة الحالية وكل موادك، وتقاريرها وسجلاتها.</p></div></div>
         <div class="inner-box" id="aggregateSection">
           <h4 style="margin:4px 0 8px">التقرير المجمع لكل المحاضرات (لآخر السنة)</h4>
-          <p class="sub">بيجمع محاضرات المادة الحالية المنتهية في الترم المختار في جدول واحد فيه 12 محاضرة (م1 لحد م12، واللي لسه ما اتعملتش بتظهر غائب ✗): حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب والنسبة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
+          <p class="sub">بيجمع محاضرات المادة الحالية المنتهية في الترم المختار في جدول واحد فيه 12 محاضرة (م1 لحد م12، واللي لسه ما اتعملتش بتظهر غائب ✗): حالة كل طالب في كل محاضرة، ومجموع الحضور والغياب، والنسبة من 12 محاضرة بس، من غير درجة — الدرجات الدكتور بيحسبها بنفسه.</p>
           <div class="row scope-row">
             <div><label for="aggFaculty">الكلية</label><select id="aggFaculty"></select></div>
             <div><label for="aggDepartment">القسم</label><select id="aggDepartment"></select></div>
@@ -1157,7 +1157,7 @@
         } finally { startingSession = false; busyBtn("startBtn", false); }
       }
 
-      // ---- الجلسة الشغالة: الدكتور بيكتب الكود الحالي كل 20 ثانية، والقواعد بتتحقق منه ----
+      // ---- الجلسة الشغالة: الدكتور بيكتب الكود الحالي كل 30 ثانية، والقواعد بتتحقق منه ----
       function openLive(id, data) {
         stopLive(); // جلسة/مادة جديدة: اقفل تدوير ومتابعة الجلسة اللي قبلها الأول
         const gen = ++liveGen;
@@ -1362,7 +1362,7 @@
         (async () => {
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
-            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.19.3/xlsx.full.min.js";
             sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
           });
           const ws = XLSX.utils.aoa_to_sheet(data);
@@ -1420,16 +1420,10 @@
           .sort((a,b) => (+a.lecture || 0) - (+b.lecture || 0) ||
             String(a.date || "").localeCompare(String(b.date || "")) ||
             (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
-        // الكشف: نفس المادة والجروب، ولو فاضي نفس المادة أي جروب، ولو
-        // فاضي طلاب نفس الكلية/القسم/السنة من أي مادة (نفس الطلاب).
-        // المجمع بيطلع دايمًا حتى لو المحاضرات صفر.
-        // الكشف من القسم والسنة والجروب المختارين، بغض النظر عن اسم
-        // المادة اللي اتستورد بيها الكشف (المادة ممكن تختلف فتفضي الأسماء).
-        const roster0 = students.filter((x) => { const y = normScope(x);
-          return y.faculty.trim() === scope.faculty.trim() &&
-            y.department.trim() === scope.department.trim() &&
-            y.cohort === scope.cohort && y.group === scope.group; })
-          .sort((a,b) => (b.courseKey === courseKey) - (a.courseKey === courseKey));
+        // المجمع بيطلع دايمًا حتى لو المحاضرات صفر، والنسبة من 12.
+        // كشف المجمع = كشف المادة والجروب المختارين بالظبط، مش أي مادة
+        // تانية لنفس القسم والسنة والجروب.
+        const roster0 = students.filter((x) => x.courseKey === courseKey);
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -1440,7 +1434,7 @@
           }));
           atts.push(...part);
         }
-        // أسماء كشف القسم/السنة/الجروب بس، من غير خلط قسم أو سنة أو جروب تاني.
+        // أسماء كشف المادة والجروب المختارين بس.
         const roster = roster0;
         const byUid = new Map(roster.map((x) => [x.uid, x]));
         const rows = [...byUid.values()]
@@ -1481,7 +1475,7 @@
           <div class="meta"><span>${escHtml(scope.faculty)}</span><span>${escHtml(scope.department)}</span>
             <span>${escHtml(yearLabel(scope.cohort, en))}</span><span>${en ? "Group" : "الجروب"}: ${escHtml(scope.group)}</span>
             <span>${escHtml(termLabel(term, en))}</span>
-            <span>${en ? "Lectures held" : "محاضرات اتعملت"}: ${sessions.length} ${en ? "of" : "من"} 12</span>
+            <span>${en ? "Lectures held" : "محاضرات اتعملت"}: ${sessions.length} ${en ? "of" : "من"} 12</span><span>${en ? "Rate out of 12 lectures" : "النسبة من 12 محاضرة"}</span>
 </div>
           <table><thead><tr><th>${en ? "#" : "م"}</th><th>${en ? "Name" : "الاسم"}</th><th>${en ? "University ID" : "الرقم الجامعي"}</th>${head}
             <th>${en ? "Present" : "حاضر"}</th><th>${en ? "Late" : "متأخر"}</th><th>${en ? "Excused" : "بعذر"}</th><th>${en ? "Absent" : "غائب"}</th>
@@ -1516,11 +1510,11 @@
             r.present, r.late, r.excused, r.absent, r.attended, r.total, r.pct,
           ]));
           data.push([]);
-          data.push(en ? ["Subject", subject, "Note", "Late and excused count as attended in the rate"]
-                       : ["المادة", subject, "ملحوظة", "المتأخر وبعذر محسوبين حضور في النسبة"]);
+          data.push(en ? ["Subject", subject, "Note", "Rate out of 12 lectures; late and excused count as attended"]
+                       : ["المادة", subject, "ملحوظة", "النسبة من 12 محاضرة؛ المتأخر وبعذر محسوبين حضور في النسبة"]);
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
-            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.19.3/xlsx.full.min.js";
             sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
           });
           const ws = XLSX.utils.aoa_to_sheet(data);

@@ -61,7 +61,7 @@
       const setStatus = (id, text, cls) => { $(id).innerText = text; $(id).className = cls; };
       const say = (t, cls) => msg("alertMessage", t, cls);
 
-      // ---- الموقع: بنجيبه بدري، عشان الكود بيتبدّل كل 20 ثانية ----
+      // ---- الموقع: بنجيبه بدري، عشان الكود بيتبدّل كل 30 ثانية ----
       async function refreshPos(ms = 7000) {
         try { const p = await getPosition(ms); posCache = p; posAt = Date.now(); posErr = null; return p; }
         catch (e) { posErr = e; return null; }
@@ -294,7 +294,7 @@
           if (e && e.code === "permission-denied") {
             const again = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
             if (again && again.exists) { sent = true; doneSession = sessionId; return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok"); }
-            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 20 ثانية، وبيفضل صالح 30 ثانية) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
+            return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 30 ثانية، والكود اللي قبله بيتقبل 10 ثواني كمان) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
           }
           say("حصل خطأ، حاول تاني", "err");
         }

@@ -361,9 +361,13 @@
         var snap = await db.collection("admins").doc(user.uid).get();
         if (snap.exists) return true;
         // لو مستند الأدمن اتعمل بالإيميل بدل الـ uid
-        if (user.email) {
+        if (user.email && user.emailVerified) {
           var byEmail = await db.collection("admins").doc(user.email).get();
           return byEmail.exists;
+        }
+        if (user.email && !user.emailVerified) {
+          try { await user.sendEmailVerification(); } catch (e) {}
+          showLogin("أكّد إيميلك الأول من رسالة التأكيد اللي اتبعتت، وبعدين ادخل تاني. صلاحية الأدمن بالإيميل مش بتشتغل من غير تأكيد.");
         }
         return false;
       }

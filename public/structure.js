@@ -237,12 +237,21 @@ const LEGACY_SUBJECTS = new Set(["فيزكس", "ماث", "physics", "math", "mat
 const isLegacySubject = (s) => LEGACY_SUBJECTS.has(normSubject(s).toLowerCase());
 // اسم المادة من غير كودها بين القوسين، عشان «Probability» المسجلة في
 // كشف و«Introduction to Probability (MAT203)» في الجدول ما يظهروش مرتين.
-const subjectBase = (v) => normSubject(v).replace(/\([^)]*\)/g, " ")
+const subjectBase = (v) => normSubject(v).toLowerCase().replace(/\([^)]*\)/g, " ")
   .replace(/—\s*اختياري/g, " ").replace(/\bintroduction to\b/g, " ")
-  .replace(/\s+/g, " ").trim().toLowerCase().replace(/s\b/g, "");
+  .replace(/\s+/g, " ").trim().replace(/s\b/g, "");
+const subjectCodeOf = (v) => {
+  const m = normSubject(v).match(/\(([A-Za-z]{2,}\d[\w-]*)\)/);
+  return m ? m[1].toUpperCase() : "";
+};
+// المقارنة بكود المادة لو موجود في الطرفين (MAT001 تأهيلي ≠ MAT101
+// رياضيات 1)، ولو مفيش كود مطابقة كاملة للاسم الأساسي من غير includes
+// عشان «رياضيات» ما تبلعش «تأهيلي رياضيات».
 const sameSubjectName = (a, b) => {
+  const ca = subjectCodeOf(a), cb = subjectCodeOf(b);
+  if (ca && cb) return ca === cb;
   const x = subjectBase(a), y = subjectBase(b);
-  return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+  return !!x && !!y && x === y;
 };
 const subjectsForScope = (scope, term) => {
   const x = normScope(scope || {});
