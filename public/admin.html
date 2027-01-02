@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102c" />
+    <link rel="stylesheet" href="style.css?v=20270102d" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -229,6 +229,7 @@
           <div style="flex:1;min-width:160px"><label for="importFaculty">الكلية</label><select id="importFaculty"></select></div>
           <div style="flex:1;min-width:160px"><label for="importDepartment">القسم</label><select id="importDepartment"></select></div>
           <div style="flex:1;min-width:120px"><label for="importCohort">السنة</label><select id="importCohort"></select></div>
+          <div style="flex:1;min-width:120px"><label for="importTerm">الترم</label><select id="importTerm"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></div>
         </div>
         <div class="roster-import">
           <div style="flex:0 1 190px"><label for="rosterFileType">نوع الملف</label>
@@ -296,11 +297,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102c"></script>
-    <script src="structure.js?v=20270102c"></script>
-    <script src="import-file.js?v=20270102c"></script>
-    <script src="monitor.js?v=20270102c"></script>
-    <script src="passkey.js?v=20270102c"></script>
+    <script src="firebase-config.js?v=20270102d"></script>
+    <script src="structure.js?v=20270102d"></script>
+    <script src="import-file.js?v=20270102d"></script>
+    <script src="monitor.js?v=20270102d"></script>
+    <script src="passkey.js?v=20270102d"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -315,8 +316,8 @@
         // اقتراحات مادة الاستيراد من نفس الكلية/القسم/السنة المختارة بس،
         // مش كل الكشوفات والمحاضرات، وإلا مواد أقسام وسنين تانية تظهر
         // هنا وهي مش تبع الاختيار. الأسماء المختصرة المتخزنة («تحاليل»)
-        // بتتوحد بالاسم الرسمي قبل المقارنة. قسم الاستيراد مفيهوش اختيار
-        // ترم، فمواد الجدول بتتاخد من الترمين لنفس القسم والسنة.
+        // بتتوحد بالاسم الرسمي قبل المقارنة. مواد الجدول بتتفلتر بالترم
+        // المختار، ومواد ليها كشف موجود بتفضل ظاهرة مهما كان الترم.
         var scope = readScope("importFaculty","importDepartment","importCohort");
         var existing = (typeof rosterExisting !== "undefined" && rosterExisting ? rosterExisting : [])
           .concat(typeof allSessions !== "undefined" && allSessions ? allSessions : [])
@@ -327,9 +328,9 @@
           })
           .map(function (x) { return x.subject; });
         fillSubjectOptions($("importSubjectList"), scope,
-          subjectsForScope(scope, 2).concat(existing), 1);
+          existing, +$("importTerm").value || 1);
       }
-      ["importFaculty","importDepartment","importCohort"].forEach(function (id) {
+      ["importFaculty","importDepartment","importCohort","importTerm"].forEach(function (id) {
         $(id).addEventListener("change", refreshImportSubjectList);
       });
       refreshImportSubjectList();
@@ -1250,16 +1251,13 @@
             have[uid] = true;
             var scope = normScope(Object.assign({}, scope0, { group: group }));
             var courseKey = courseKeyOf(subject, scope);
-            // الترم من جدول المواد الحقيقي: المادة دي ترم أول ولا ثاني
-            var inT2 = subjectsForScope(scope, 2).some(function (n) {
-              return sameSubjectName(n, subject); });
-            var inT1 = subjectsForScope(scope, 1).some(function (n) {
-              return sameSubjectName(n, subject); });
+            // الترم المختار في قسم الاستيراد هو اللي بيتحفظ مع الطالب
+            var importTerm = String(+$("importTerm").value || 1);
             add.push({ docId: courseDocId(ownerUid, courseKey, uid), ownerUid: ownerUid,
               subject: subject, subjectKey: subjectKey, courseKey: courseKey,
               studentId: uid, name: name.slice(0, 80), group: group,
               faculty: scope.faculty, department: scope.department, cohort: scope.cohort,
-              term: inT2 && !inT1 ? "2" : "1" });
+              term: importTerm });
           });
           for (var i = 0; i < add.length; i += 400) {
             var chunk = add.slice(i, i + 400);
@@ -1847,6 +1845,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102c"></script>
+      <script src="lang.js?v=20270102d"></script>
   </body>
 </html>
