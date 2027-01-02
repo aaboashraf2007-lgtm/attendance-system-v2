@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102ak" />
+    <link rel="stylesheet" href="style.css?v=20270102al" />
   </head>
   <body>
     <div class="card">
@@ -74,14 +74,14 @@
         <label for="addName">اسم الطالب (مطلوب)</label><input id="addName" placeholder="مثال: أحمد محمود سيد" />
         <div class="row">
           <div>
-            <label for="addUid">الرقم الجامعي (اختياري)</label><input id="addUid" placeholder="250600063" dir="ltr" inputmode="numeric" />
+            <label for="addUid">الرقم الجامعي (مطلوب)</label><input id="addUid" placeholder="250600063" dir="ltr" inputmode="numeric" required aria-required="true" />
           </div>
           <div>
             <label for="addGroup">الجروب</label>
             <select id="addGroup"><option value="A" selected>A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
           </div>
         </div>
-        <p class="sub" style="margin-top:-6px">لو مش عارف الرقم الجامعي، سيبه فاضي وهيتحط رقم داخلي مؤقت، وتقدر تحطه بعدين من (تعديل بيانات طالب).</p>
+        <p class="sub" style="margin-top:-6px">لازم تكتب الرقم الجامعي عشان الطالب يعرف يسجل حضوره من موبايله.</p>
         <button class="btn btn-green" id="addStudentBtn" onclick="addStudent()">إضافة الطالب للكشف</button>
         <div class="msg" id="addMsg" aria-live="polite"></div>
         </section>
@@ -303,11 +303,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ak"></script>
-    <script src="structure.js?v=20270102ak"></script>
-    <script src="import-file.js?v=20270102ak"></script>
-    <script src="common.js?v=20270102ak"></script>
-    <script src="monitor.js?v=20270102ak"></script>
+    <script src="firebase-config.js?v=20270102al"></script>
+    <script src="structure.js?v=20270102al"></script>
+    <script src="import-file.js?v=20270102al"></script>
+    <script src="common.js?v=20270102al"></script>
+    <script src="monitor.js?v=20270102al"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -811,7 +811,7 @@
         if (missing.length) await loadRoster();
         return list.length;
       }
-      // إضافة طالب واحد من الفورم: الاسم مطلوب، الرقم الجامعي اختياري
+      // إضافة طالب واحد من الفورم: الاسم والرقم الجامعي مطلوبين
       let addingStudent = false;
       async function addStudent() {
         if (addingStudent) return;
@@ -819,9 +819,9 @@
         if (currentSubject().length < 2) return msg("addMsg", "اكتب اسم المادة الحالية فوق الأول", "err");
         const group = $("addGroup").value.trim() || mainGroup();
         if (name.length < 3) return msg("addMsg", "اكتب اسم الطالب كامل", "err");
-        if (uid && !/^\d{4,12}$/.test(uid)) return msg("addMsg", "الرقم الجامعي لازم يكون أرقام بس (4 لـ 12 رقم) أو تسيبه فاضي", "err");
+        if (!/^\d{4,12}$/.test(uid)) { $("addUid").focus(); return msg("addMsg", "اكتب الرقم الجامعي (أرقام بس، 4 لـ 12 رقم)", "err"); }
         const addScope = readScope("addFaculty","addDepartment","addCohort");
-        if (uid && subjectStudents().some((s) => s.uid === uid && s.faculty === addScope.faculty && s.department === addScope.department && s.cohort === addScope.cohort))
+        if (subjectStudents().some((s) => s.uid === uid && s.faculty === addScope.faculty && s.department === addScope.department && s.cohort === addScope.cohort))
           return msg("addMsg", `الرقم ${uid} موجود في كشف المادة دي أصلًا`, "err");
         addingStudent = true; busyBtn("addStudentBtn", true, "جاري الإضافة…");
         msg("addMsg", "جاري الإضافة…", "warn");
@@ -832,10 +832,7 @@
           return msg("addMsg", "الإضافة ماحصلتش (النت؟). جرب تاني.", "err");
         } finally { addingStudent = false; busyBtn("addStudentBtn", false); }
         $("addName").value = ""; $("addUid").value = ""; $("addGroup").value = group;
-        const autoId = r.autoIds[0];
-        msg("addMsg", autoId
-          ? `اتضاف ${name} في جروب ${group} برقم داخلي ${autoId}. مش هيعرف يسجل من موبايله غير لما تحط رقمه الجامعي من (تعديل أو حذف طالب).`
-          : `اتضاف ${name} - ${uid} في كشف ${currentSubject()} (${termLabel($("addTerm").value)}) جروب ${group}.`, autoId ? "warn" : "ok");
+        msg("addMsg", `اتضاف ${name} - ${uid} في كشف ${currentSubject()} (${termLabel($("addTerm").value)}) جروب ${group}.`, "ok");
         $("addName").focus();
       }
       // تعديل بيانات طالب (الاسم / الرقم الجامعي / الجروب)
@@ -2292,6 +2289,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102ak"></script>
+      <script src="lang.js?v=20270102al"></script>
   </body>
 </html>
