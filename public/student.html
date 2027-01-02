@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102l" />
+    <link rel="stylesheet" href="style.css?v=20270102m" />
   </head>
   <body>
     <div class="card">
@@ -17,12 +17,10 @@
 
       <!-- 1) أول مرة: الرقم الجامعي بس -->
       <section id="actBox" class="hidden">
-        <p class="sub">أول مرة: اكتب رقمك الجامعي وكود التفعيل اللي الدكتور اداهولك. هيتربط بموبايلك ده، وبعد كده كل اللي عليك تمسح الكود بكاميرا الموبايل وتسجل. مفيش تسجيل حساب جديد.</p>
+        <p class="sub">أول مرة: امسح باركود المحاضرة وانت في القاعة واكتب رقمك الجامعي بس. طلب الربط هيظهر للدكتور في الجلسة يوافق عليه، وبعدها موبايلك يتربط. مفيش أكواد ومفيش تسجيل حساب جديد.</p>
         <label for="uidIn">الرقم الجامعي</label>
         <input type="text" id="uidIn" inputmode="numeric" placeholder="الرقم الجامعي" dir="ltr" autocomplete="off" />
-        <label for="codeIn">كود التفعيل من الدكتور</label>
-        <input type="text" id="codeIn" inputmode="numeric" maxlength="6" placeholder="6 أرقام" dir="ltr" autocomplete="one-time-code" />
-        <button class="btn btn-green" id="bindBtn" onclick="bindId()">تأكيد الرقم وكود التفعيل</button>
+        <button class="btn btn-green" id="bindBtn" onclick="bindId()">ابعت طلب الربط للدكتور</button>
         <div class="msg" id="actMsg" aria-live="polite"></div>
       </section>
 
@@ -51,10 +49,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102l"></script>
-    <script src="structure.js?v=20270102l"></script>
-    <script src="common.js?v=20270102l"></script>
-    <script src="monitor.js?v=20270102l"></script>
+    <script src="firebase-config.js?v=20270102m"></script>
+    <script src="structure.js?v=20270102m"></script>
+    <script src="common.js?v=20270102m"></script>
+    <script src="monitor.js?v=20270102m"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
       let posCache = null, posAt = 0, posErr = null;
@@ -155,13 +153,11 @@
         if (binding) return;
         const id = $("uidIn").value.trim();
         if (!/^\d{4,12}$/.test(id)) return msg("actMsg", "اكتب الرقم الجامعي (أرقام بس)", "err");
-        const code = $("codeIn").value.trim();
-        if (!/^\d{6}$/.test(code)) return msg("actMsg", "اكتب كود التفعيل 6 أرقام اللي الدكتور اداهولك", "err");
         const u = auth.currentUser;
         if (!u) return msg("actMsg", "استنى ثانية وحاول تاني", "warn");
         binding = true; $("bindBtn").disabled = true; $("bindBtn").innerText = "جاري التأكيد…";
-        try { await bindIdInner(id, u, code); }
-        finally { binding = false; $("bindBtn").disabled = false; $("bindBtn").innerText = "تأكيد الرقم وكود التفعيل"; }
+        try { await bindIdInner(id, u); }
+        finally { binding = false; $("bindBtn").disabled = false; $("bindBtn").innerText = "ابعت طلب الربط للدكتور"; }
       }
       async function scanSession() {
         let saved = null;
@@ -170,9 +166,9 @@
         const p = parseScan(location.href) || saved;
         if (!p) return null;
         const d = await db.collection("sessions").doc(p.s).get().catch(() => null);
-        return d && d.exists ? { id: p.s, ...d.data() } : null;
+        return d && d.exists ? { id: p.s, token: p.t, ...d.data() } : null;
       }
-      async function bindIdInner(id, u, code) {
+      async function bindIdInner(id, u) {
         const sess = await scanSession();
         if (!sess || !sess.ownerUid)
           return msg("actMsg", "امسح باركود المحاضرة بكاميرا الموبايل الأول، وبعدين اكتب رقمك الجامعي.", "warn");
@@ -217,23 +213,33 @@
           try { await reclaim(); msg("actMsg", ""); return route(u); }
           catch (e2) { return msg("actMsg", "الرقم ده مربوط بموبايل تاني. كلّم الدكتور عشان يفك الربط.", "err"); }
         }
+        if (sess.status !== "open") return msg("actMsg", "الجلسة انتهت. امسح باركود محاضرة شغالة وانت في القاعة.", "warn");
+        const reqId = id; // طلب واحد لكل طالب
+        const reqRef = db.collection("pendingBinds").doc(reqId);
         try {
-          const b = db.batch();
-          b.set(db.collection("uids").doc(u.uid), { studentId: id });
-          b.set(db.collection("enrollments").doc(id), {
-            uid: u.uid, device: deviceId(), at: firebase.firestore.FieldValue.serverTimestamp(),
-            studentId: id, ownerUid: sess.ownerUid, courseKey,
+          await reqRef.set({
+            studentId: id, uid: u.uid, device: deviceId(), sessionId: sess.id,
+            ownerUid: sess.ownerUid, courseKey, masterCourseKey: masterKey,
+            token: sess.token, status: "pending",
+            at: firebase.firestore.FieldValue.serverTimestamp(),
           });
-          b.update(db.collection("activationCodes").doc(id), {
-            used: true, usedBy: u.uid, attempt: code,
-            usedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          });
-          await b.commit();
-          msg("actMsg", "");
-          route(u);
         } catch (e) {
-          msg("actMsg", "كود التفعيل غلط أو منتهي أو اتستخدم قبل كده. كلّم الدكتور يطلعلك كود جديد.", "err");
+          return msg("actMsg", "طلب الربط ما اتبعتش. امسح الباركود اللي على شاشة الدكتور دلوقتي وحاول تاني وانت في القاعة.", "err");
         }
+        msg("actMsg", "طلب الربط وصل للدكتور ⏳ استنى يوافق عليه من شاشة الجلسة، ومتقفلش الصفحة.", "warn");
+        const unsubReq = reqRef.onSnapshot(async (d) => {
+          if (!d.exists) return;
+          const st = d.data().status;
+          if (st === "approved") {
+            unsubReq();
+            await db.collection("uids").doc(u.uid).set({ studentId: id }).catch(() => {});
+            msg("actMsg", "الدكتور وافق ✅ موبايلك اتربط برقمك. امسح الباركود تاني عشان تسجل حضورك.", "ok");
+            route(u);
+          } else if (st === "rejected") {
+            unsubReq();
+            msg("actMsg", "الدكتور رفض طلب الربط. اتأكد من رقمك وكلم الدكتور وانت في القاعة.", "err");
+          }
+        }, () => {});
       }
 
       // ---- تسجيل الحضور ----
@@ -317,6 +323,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20270102l"></script>
+      <script src="lang.js?v=20270102m"></script>
   </body>
 </html>

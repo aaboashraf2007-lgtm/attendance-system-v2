@@ -179,21 +179,20 @@ service cloud.firestore {
       allow list: if isAdmin();
       // أول ربط من باركود مادة الطالب مسجل في كشفها عند صاحب الجلسة.
       // ربط الموبايل نفسه عام: مرة واحدة لكل المواد والدكاترة.
-      allow create: if signedIn()
+      // أول ربط: الدكتور/الأدمن بس ينشئه، وبموافقة على طلب ربط اتبعت
+      // من باركود جلسة شغالة في نفس العملية. الطالب ما يربطش نفسه مباشرة.
+      allow create: if (isAdmin() || isDoctor())
         && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
         && request.resource.data.keys().hasAll(['uid','at','device','studentId','ownerUid','courseKey'])
         && request.resource.data.studentId == id
         && courseStudent(request.resource.data.ownerUid, request.resource.data.courseKey, id).studentId == id
-        && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.device is string
         && request.resource.data.device.size() >= 8
         && request.resource.data.device.size() <= 64
-        && getAfter(/databases/$(database)/documents/uids/$(request.auth.uid)).data.studentId == id
-        && getAfter(/databases/$(database)/documents/activationCodes/$(id)).data.used == true
-        && getAfter(/databases/$(database)/documents/activationCodes/$(id)).data.usedBy == request.auth.uid
-        && getAfter(/databases/$(database)/documents/activationCodes/$(id)).data.attempt == get(/databases/$(database)/documents/activationCodes/$(id)).data.code
-        && get(/databases/$(database)/documents/activationCodes/$(id)).data.expiresAt > request.time;
+        && getAfter(/databases/$(database)/documents/pendingBinds/$(id)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/pendingBinds/$(id)).data.uid == request.resource.data.uid
+        && getAfter(/databases/$(database)/documents/pendingBinds/$(id)).data.studentId == id;
       // استرجاع نفس المتصفح: الحساب المجهول اتغيّر بس معرّف الجهاز نفسه
       allow update: if signedIn()
         && request.resource.data.keys().hasOnly(['uid','at','device','studentId','ownerUid','courseKey'])
@@ -208,27 +207,37 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
     }
 
-    // كود تفعيل أول ربط: الدكتور/الأدمن بس ينشئه ويقراه، الطالب ما يقراهوش.
-    // الطالب يستهلكه مرة واحدة بإدخال الكود الصح (attempt) في نفس عملية الربط.
-    match /activationCodes/{id} {
-      allow get, list: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
-      allow create, update: if (isAdmin() || isDoctor())
-        && request.resource.data.keys().hasOnly(['code','studentId','ownerUid','used','createdAt','expiresAt'])
+    // طلب ربط أول مرة: الطالب يبعته من باركود جلسة شغالة (توكن قصير)،
+    // والدكتور صاحب الجلسة يوافق أو يرفض من شاشة الجلسة. مفيش أكواد.
+    // مستند واحد لكل طالب: pendingBinds/{studentId}
+    match /pendingBinds/{id} {
+      allow get: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['studentId','uid','device','sessionId','ownerUid','courseKey','masterCourseKey','token','status','at'])
         && request.resource.data.studentId == id
-        && request.resource.data.code is string && request.resource.data.code.matches('[0-9]{6}')
-        && request.resource.data.used == false
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.expiresAt is timestamp && request.resource.data.expiresAt > request.time;
-      // استهلاك الطالب: مرة واحدة، بالكود الصح، قبل الانتهاء، ومن غير تغيير الكود/المالك
-      allow update: if signedIn() && resource.data.used == false
-        && resource.data.expiresAt > request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used','usedBy','attempt','usedAt'])
-        && request.resource.data.used == true
-        && request.resource.data.usedBy == request.auth.uid
-        && request.resource.data.attempt == resource.data.code
-        && request.resource.data.usedAt == request.time
-        && getAfter(/databases/$(database)/documents/enrollments/$(id)).data.uid == request.auth.uid;
-      allow delete: if isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid);
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.at == request.time
+        && request.resource.data.device is string
+        && request.resource.data.device.size() >= 8 && request.resource.data.device.size() <= 64
+        && !exists(/databases/$(database)/documents/enrollments/$(id))
+        && sess(request.resource.data.sessionId).status == 'open'
+        && sess(request.resource.data.sessionId).ownerUid == request.resource.data.ownerUid
+        && (inRoster(request.resource.data.ownerUid, request.resource.data.masterCourseKey, id, request.resource.data.sessionId)
+          || inRoster(request.resource.data.ownerUid, request.resource.data.courseKey, id, request.resource.data.sessionId))
+        && ((request.resource.data.token == live(request.resource.data.sessionId).cur
+              && request.time < live(request.resource.data.sessionId).at + duration.value(30, 's'))
+            || (request.resource.data.token == live(request.resource.data.sessionId).prev
+              && request.time < live(request.resource.data.sessionId).at + duration.value(10, 's')));
+      // قرار الدكتور/الأدمن بس: موافقة أو رفض، من غير تغيير بيانات الطلب
+      allow update: if (isAdmin() || (isDoctor() && resource.data.ownerUid == request.auth.uid))
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decidedAt','decidedBy'])
+        && request.resource.data.status in ['approved','rejected']
+        && request.resource.data.decidedAt == request.time
+        && request.resource.data.decidedBy == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     // ملخص حضور الطالب (بيكتبه الدكتور، والطالب بيقرا ملخصه هو بس)

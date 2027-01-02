@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102l" />
+    <link rel="stylesheet" href="style.css?v=20270102m" />
   </head>
   <body>
     <div class="card">
@@ -161,8 +161,7 @@
         <input id="unbindInput" placeholder="اكتب أي جزء من الاسم، مثال: محمد أو أشرف أو رمضان" autocomplete="off" />
         <div id="unbindSuggest" class="list" aria-live="polite" style="max-height:340px;overflow:auto"></div>
         <button class="btn btn-gray" id="unbindBtn" onclick="unbind()">فك ربط الموبايل</button>
-        <button class="btn btn-green" id="activationBtn" onclick="makeActivationCode()">إنشاء كود تفعيل أول ربط للطالب المختار</button>
-        <p class="sub">الكود 6 أرقام، صالح 7 أيام، ويتستخدم مرة واحدة بس لأول ربط موبايل. المربوطين أصلًا مش هيتأثروا، ومفيش تسجيل حسابات جديدة للطلاب.</p>
+        <p class="sub">أول ربط موبايل بيتم من جلسة المحاضرة: الطالب يمسح الباركود ويكتب رقمه، وطلب الربط يظهرلك في الجلسة توافق أو ترفض. مفيش أكواد ومفيش تسجيل حسابات جديدة للطلاب.</p>
         <div class="msg" id="unbindMsg" aria-live="polite"></div>
         </section>
 
@@ -219,6 +218,11 @@
         <div class="msg err" id="liveWarn"></div>
         <div id="qrcode"></div>
         <div class="timer-box">كود QR بيتغيّر كل 30 ثانية — فاضل <span id="timer">30</span> ثانية</div>
+        </section>
+        <section class="prof-section" aria-labelledby="pendingBindTitle">
+          <div class="prof-section-head"><span class="prof-step">؟</span><div><h3 id="pendingBindTitle">طلبات ربط أول مرة</h3><p>طالب أول مرة يمسح الباركود ويكتب رقمه، طلبه يظهر هنا. وافق بس لو الطالب واقف قدامك في القاعة.</p></div></div>
+          <div class="list" id="pendingBindList"><p class="sub">مفيش طلبات ربط دلوقتي.</p></div>
+          <div class="msg" id="pendingBindMsg" aria-live="polite"></div>
         </section>
         <section class="prof-section" aria-labelledby="liveUnbindTitle">
           <div class="prof-section-head"><span class="prof-step">!</span><div><h3 id="liveUnbindTitle">فك ربط موبايل طالب</h3><p>لو طالب واقف معاه مشكلة الربط، اكتب اسمه وهيظهر (رقمه الجامعي) وفك الربط من هنا، والجلسة والباركود هيفضلوا شغالين.</p></div></div>
@@ -291,16 +295,16 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102l"></script>
-    <script src="structure.js?v=20270102l"></script>
-    <script src="import-file.js?v=20270102l"></script>
-    <script src="common.js?v=20270102l"></script>
-    <script src="monitor.js?v=20270102l"></script>
+    <script src="firebase-config.js?v=20270102m"></script>
+    <script src="structure.js?v=20270102m"></script>
+    <script src="import-file.js?v=20270102m"></script>
+    <script src="common.js?v=20270102m"></script>
+    <script src="monitor.js?v=20270102m"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
       let meUid = "", isAdminUser = false, mySessions = [];
-      let timerId = null, rotId = null, unsub = null, unsubLive = null;
+      let timerId = null, rotId = null, unsub = null, unsubLive = null, unsubPending = null;
       let curToken = null, prevToken = null, lastRot = 0, liveRef = null, owner = false, liveGen = 0;
       let rotatingAt = 0, renderQueued = false;
       if (!window.__attCommonReady) {
@@ -1111,29 +1115,16 @@
           const e = await db.collection("enrollments").doc(id).get();
           if (!e.exists) return msg("unbindMsg", "الطالب ده مش مفعّل أصلًا", "warn");
           const ok = await askConfirm({ title: "فك ربط الموبايل؟",
-            body: `هيتفك ربط ${st.name}. الطالب هيحتاج كود تفعيل جديد منك عشان يربط موبايله الجديد.`, ok: "فك الربط" });
+            body: `هيتفك ربط ${st.name}. الطالب هيمسح باركود محاضرة شغالة ويكتب رقمه، وطلب الربط هيظهرلك في الجلسة توافق عليه.`, ok: "فك الربط" });
           if (!ok) return;
           const b = db.batch();
           b.delete(db.collection("enrollments").doc(id));
           if (e.data().uid) b.delete(db.collection("uids").doc(e.data().uid));
           await b.commit();
-          msg("unbindMsg", "تم فك الربط. دوس إنشاء كود تفعيل وادي الكود للطالب.", "ok");
+          msg("unbindMsg", "تم فك الربط. الطالب يمسح باركود المحاضرة ويبعت طلب ربط من موبايله الجديد.", "ok");
         } catch (e) {
           msg("unbindMsg", "فك الربط ماحصلش (النت؟). جرب تاني.", "err");
         } finally { unbinding = false; busyBtn("unbindBtn", false); }
-      }
-      async function makeActivationCode() {
-        const st = unbindPool().find((x) => x.uid === unbindSelectedUid);
-        if (!st) return msg("unbindMsg", "اختار الطالب الأول من الاقتراحات", "warn");
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        try {
-          await db.collection("activationCodes").doc(st.uid).set({
-            code, studentId: st.uid, ownerUid: meUid, used: false,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 7 * 24 * 3600 * 1000),
-          });
-          msg("unbindMsg", `كود تفعيل ${st.name} (${st.uid}): ${code} — اديه للطالب بس، صالح 7 أيام ومرة واحدة.`, "ok");
-        } catch (e) { msg("unbindMsg", "الكود ما اتعملش (النت؟). جرب تاني.", "err"); }
       }
       // فك الربط من الجلسة الشغالة: من غير ما نخرج منها ولا الباركود يقف
       async function unbindLive() {
@@ -1351,6 +1342,10 @@
             requestAnimationFrame(() => { renderQueued = false; if (gen === liveGen) renderList(); });
           }
         });
+        unsubPending = db.collection("pendingBinds").where("sessionId", "==", id).onSnapshot((snap) => {
+          if (gen !== liveGen) return;
+          renderPendingBinds(snap.docs.map((d) => ({ reqId: d.id, ...d.data() })).filter((x) => x.status === "pending"));
+        }, () => {});
         // لو تبويب تاني استلم الجلسة، نوقف التدوير هنا
         unsubLive = liveRef.onSnapshot((s) => {
           if (gen !== liveGen) return;
@@ -1401,10 +1396,38 @@
         }
         new QRCode($("qrcode"), { text: url.href, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.H });
       }
+      function renderPendingBinds(reqs) {
+        const box = $("pendingBindList"); if (!box) return;
+        if (!reqs.length) { box.innerHTML = '<p class="sub">مفيش طلبات ربط دلوقتي.</p>'; return; }
+        box.innerHTML = reqs.map((r) => {
+          const st = students.find((x) => x.uid === r.studentId);
+          return `<div class="row" style="align-items:center;gap:10px">
+            <div style="flex:2"><strong>${escHtml(st ? st.name : "طالب")}</strong><br><small>${escHtml(r.studentId)}</small></div>
+            <button class="btn btn-green" style="margin:0" onclick="decideBind('${r.reqId}', true)">موافقة على الربط</button>
+            <button class="btn btn-red" style="margin:0" onclick="decideBind('${r.reqId}', false)">رفض</button>
+          </div>`;
+        }).join("");
+      }
+      async function decideBind(reqId, ok) {
+        try {
+          const ref = db.collection("pendingBinds").doc(reqId);
+          const d = await ref.get();
+          if (!d.exists || d.data().status !== "pending") return;
+          const r = d.data();
+          const b = db.batch();
+          if (ok) b.set(db.collection("enrollments").doc(r.studentId), {
+            uid: r.uid, device: r.device, at: FV.serverTimestamp(),
+            studentId: r.studentId, ownerUid: r.ownerUid, courseKey: r.courseKey,
+          });
+          b.update(ref, { status: ok ? "approved" : "rejected", decidedAt: FV.serverTimestamp(), decidedBy: meUid });
+          await b.commit();
+          msg("pendingBindMsg", ok ? "تمت الموافقة واتربط موبايل الطالب. يقوله يمسح الباركود تاني عشان يسجل حضوره." : "اترفض طلب الربط.", ok ? "ok" : "warn");
+        } catch (e) { msg("pendingBindMsg", "القرار ما اتنفذش (النت أو الصلاحيات). جرب تاني.", "err"); }
+      }
       function stopLive() {
         liveGen++; owner = false; clearInterval(rotId); clearInterval(timerId);
-        if (unsub) unsub(); if (unsubLive) unsubLive();
-        unsub = null; unsubLive = null;
+        if (unsub) unsub(); if (unsubLive) unsubLive(); if (unsubPending) unsubPending();
+        unsub = null; unsubLive = null; unsubPending = null;
       }
 
       const sessionCourseKey = () => session && (session.courseKey || courseKeyOf(session.subject, session));
@@ -2108,6 +2131,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102l"></script>
+      <script src="lang.js?v=20270102m"></script>
   </body>
 </html>
