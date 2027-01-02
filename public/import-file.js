@@ -1,4 +1,4 @@
-/* قراءة ملف كشف الطلاب: PDF أو Excel أو Word أو CSV/TXT/JSON.
+/* قراءة ملف كشف الطلاب: PDF أو Excel بس.
    المكتبات بتتحمّل من CDN وقت الحاجة بس، عشان الصفحة ما تتقلش.
    النتيجة دايمًا قائمة {name, uid, group}، والمعاينة قبل الاستيراد
    مسؤولية الصفحة: الطالب ما يدخلش الكشف غير بضغطة الاستيراد. */
@@ -6,11 +6,9 @@
   "use strict";
 
   var ACCEPT = {
-    auto: ".pdf,.xlsx,.xls,.docx,.doc,.csv,.txt,.json,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/csv,text/plain,application/json",
+    auto: ".pdf,.xlsx,.xls,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel",
     pdf: ".pdf,application/pdf",
-    excel: ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel",
-    word: ".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword",
-    csv: ".csv,.txt,.json,text/csv,text/plain,application/json"
+    excel: ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
   };
 
   function normalizeDigits(s) {
@@ -40,7 +38,7 @@
   }
   function isUid(s) { return /^\d{4,12}$/.test(s); }
 
-  /* صفوف جدول (Excel/Word/CSV): بنتعرف على العناوين الأول لو موجودة،
+  /* صفوف جدول Excel: بنتعرف على العناوين الأول لو موجودة،
      فعمود المجموعة الرقمي (1/2/3) ما يتلخبطش مع عمود المسلسل (م). */
   function parseRows(rows) {
     var out = [], cols = null, currentGroup = "";
@@ -99,57 +97,7 @@
     return out;
   }
 
-  function splitCsvLine(line) {
-    var out = [], cur = "", q = false;
-    for (var i = 0; i < line.length; i++) {
-      var c = line[i];
-      if (q) {
-        if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
-        else cur += c;
-      } else if (c === '"') q = true;
-      else if (c === "," || c === ";" || c === "\t") { out.push(cur); cur = ""; }
-      else cur += c;
-    }
-    out.push(cur);
-    return out;
-  }
 
-  function parseText(text) {
-    var t = normalizeDigits(text).replace(/^\uFEFF/, "").trim();
-    if (!t) return [];
-    if (t[0] === "[") {
-      return JSON.parse(t).map(function (x) {
-        return { name: x.name || "", uid: cleanCell(x.uid || x.id || ""),
-          faculty: x.faculty, department: x.department, cohort: x.cohort,
-          group: groupLetter(x.group) || cleanCell(x.group || "") };
-      }).filter(function (x) { return x.name && isUid(x.uid); });
-    }
-    var rows = t.split(/\r?\n/).map(function (line) {
-      if (/[,;\t]/.test(line)) return splitCsvLine(line);
-      return line.trim().split(/\s{2,}|\s*\|\s*/);
-    });
-    var list = parseRows(rows);
-    if (list.length) return list;
-    /* سطور حرة (Word من غير جدول): الرقم والاسم في نفس السطر */
-    var out = [], currentGroup = "";
-    t.split(/\r?\n/).forEach(function (line) {
-      var s = line.trim();
-      if (!s) return;
-      var marker = s.match(/^(?:مجموعة|جروب|GROUP)\s*([1-8A-Ha-h])\s*[:：]?$/i);
-      if (marker) { currentGroup = groupLetter(marker[1]) || currentGroup; return; }
-      var uid = (s.match(/\d{4,12}/) || [""])[0];
-      if (!uid) return;
-      var gm = s.match(/(?:مجموعة|جروب|GROUP)\s*([1-8A-Ha-h])\b/i);
-      var name = s.replace(uid, " ")
-        .replace(/(?:مجموعة|جروب|GROUP)\s*[1-8A-Ha-h]\b/gi, " ")
-        .replace(/^\s*\d{1,3}\s*[-.)]?\s*/, " ")
-        .replace(/[,;\t|]/g, " ").replace(/\s+/g, " ").trim();
-      if (name && /[A-Za-z؀-ۿ]/.test(name))
-        out.push({ name: name, uid: uid,
-          group: (gm ? groupLetter(gm[1]) : "") || currentGroup || "" });
-    });
-    return out;
-  }
 
   /* سطور PDF: كل سطر فيه المسلسل والرقم والاسم، والمجموعة ممكن تكون
      عنوان قسم (مجموعة 1) أو عمود. الاسم الملفوف على سطرين بيتلحق
@@ -211,8 +159,7 @@
     var name = String((file && file.name) || "").toLowerCase();
     if (/\.pdf$/.test(name)) return "pdf";
     if (/\.(xlsx|xls)$/.test(name)) return "excel";
-    if (/\.docx?$/.test(name)) return "word";
-    return "csv";
+    return "";
   }
 
   async function parseExcel(file) {
@@ -227,29 +174,6 @@
     return parseRows(rows);
   }
 
-  async function parseWord(file) {
-    var name = String(file.name || "").toLowerCase();
-    if (/\.docx$/.test(name)) {
-      if (!window.mammoth)
-        await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
-      var res = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
-      var doc = new DOMParser().parseFromString(res.value || "", "text/html");
-      var rows = [];
-      doc.querySelectorAll("table tr").forEach(function (tr) {
-        rows.push(Array.prototype.map.call(tr.querySelectorAll("td,th"),
-          function (td) { return td.textContent; }));
-      });
-      var list = parseRows(rows);
-      if (list.length) return list;
-      return parseText(doc.body ? doc.body.innerText : "");
-    }
-    /* .doc القديم: بنطلع النصوص المقروءة منه على قد ما نقدر */
-    var buf = new Uint8Array(await file.arrayBuffer());
-    var text = "";
-    try { text = new TextDecoder("utf-16le").decode(buf); } catch (e) { text = ""; }
-    var runs = text.match(/[؀-ۿA-Za-z0-9][؀-ۿA-Za-z0-9 \t,;|.\-]{3,}/g) || [];
-    return parseText(runs.join("\n"));
-  }
 
   async function parsePdf(file) {
     if (!window.pdfjsLib)
@@ -281,8 +205,7 @@
     var list;
     if (type === "pdf") list = await parsePdf(file);
     else if (type === "excel") list = await parseExcel(file);
-    else if (type === "word") list = await parseWord(file);
-    else list = parseText(await file.text());
+    else throw new Error("unsupported-file-type");
     list = list || [];
     /* طبقة نص بعض ملفات PDF بتطلع الأسماء مشوّشة؛ بنحذّر في المعاينة
        بدل ما ندخل أسماء غلط الكشف من غير ما حد ياخد باله. */
@@ -307,7 +230,7 @@
     var text = "الملف فيه " + list.length + " طالب (" + bits + "). أول أسماء: " +
       first + ". راجع الأسماء، وبعدين اضغط (استيراد الطلاب من الملف) عشان يضافوا.";
     if (list.garbledNames)
-      text += " تنبيه: أسماء الـPDF طالعة مشوّشة من طبقة النص، فالأحسن ترفع نفس الكشف Excel أو Word أو CSV عشان الأسماء تدخل صح.";
+      text += " تنبيه: أسماء الـPDF طالعة مشوّشة من طبقة النص، فالأحسن ترفع نفس الكشف Excel عشان الأسماء تدخل صح.";
     return text;
   }
 
@@ -326,7 +249,7 @@
     apply();
   }
 
-  var api = { ACCEPT: ACCEPT, parseFile: parseFile, parseText: parseText,
+  var api = { ACCEPT: ACCEPT, parseFile: parseFile,
     parseRows: parseRows, parsePdfLines: parsePdfLines,
     previewText: previewText, bindTypeSelect: bindTypeSelect,
     detectType: detectType, normalizeDigits: normalizeDigits };

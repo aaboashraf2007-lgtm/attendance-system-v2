@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20261225c" />
+    <link rel="stylesheet" href="style.css?v=20270102a" />
   </head>
   <body class="login-body">
     <!-- صفحة الدخول الواحدة: الإيميل وكلمة المرور الحقيقيين (Firebase) بشكل منصة الجامعة -->
@@ -40,12 +40,12 @@
         <div class="login-field"><span>🏛️</span>
           <select id="signupFaculty">
             <option value="">اختار الكلية</option>
-            <option>كلية الطب البيطري</option>
-            <option>كلية التمريض</option>
-            <option>كلية العلوم</option>
-            <option>كلية الحاسبات والمعلومات والذكاء الاصطناعي</option>
-            <option>كلية الأعمال</option>
-            <option>كلية الصيدلة</option>
+            <option value="كلية العلوم">كلية العلوم</option>
+            <option value="كلية الحاسبات والمعلومات والذكاء الاصطناعي">كلية الحاسبات والمعلومات والذكاء الاصطناعي</option>
+            <option value="كلية الطب البيطري">كلية الطب البيطري</option>
+            <option value="كلية التمريض">كلية التمريض</option>
+            <option value="كلية الأعمال">كلية الأعمال</option>
+            <option value="كلية الصيدلة">كلية الصيدلة</option>
           </select>
         </div>
         <label for="signupPass">كلمة المرور</label>
@@ -60,11 +60,22 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20261224c"></script>
-    <script src="monitor.js?v=20261224c"></script>
-    <script src="passkey.js?v=20261225c"></script>
+    <script src="structure.js?v=20270102a"></script>
+    <script src="firebase-config.js?v=20270102a"></script>
+    <script src="monitor.js?v=20270102a"></script>
+    <script src="passkey.js?v=20270102a"></script>
     <script>
       // الدخول الحقيقي بـ Firebase من أول صفحة، مفيش بوابة تجريبية
+      // قائمة كليات إنشاء الحساب من هيكل الجامعة نفسه (6 كليات حقيقية بس)
+      (function () {
+        var sel = document.getElementById("signupFaculty");
+        if (sel && typeof UNI_STRUCTURE !== "undefined") {
+          sel.innerHTML = '<option value="">اختار الكلية</option>' +
+            Object.keys(UNI_STRUCTURE).map(function (f) {
+              return '<option value="' + f + '">' + f + "</option>";
+            }).join("");
+        }
+      })();
       var EMU = ["localhost", "127.0.0.1"].includes(location.hostname) && /[?&]emu=1/.test(location.search);
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -232,6 +243,6 @@
       wireEye("signupEyeBtn", "signupPass");
       if (window.AttPasskey) AttPasskey.init({ auth: auth, loginWith: doLoginWith, showMsg: showMsg });
     </script>
-    <script src="lang.js?v=20261228a"></script>
+    <script src="lang.js?v=20270102a"></script>
   </body>
 </html>

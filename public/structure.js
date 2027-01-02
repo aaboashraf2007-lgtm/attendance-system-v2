@@ -183,34 +183,49 @@ const courseKeyOf = (subject, scope) => {
     [x.faculty, x.department, x.cohort, x.group].join("|"));
 };
 
-// المواد الحقيقية المؤكدة بس (قرار محمد 2027-01-01): علوم أولى وثانية
-// (حوسبة وتحليل) هي الجزء المطبق فعليًا، وباقي الكليات والأقسام والسنين
-// هيكل بس من غير أسماء مواد لحد ما توصل جداولها الحقيقية — مفيش مواد
-// متخمنة. تحاليل أولى ترم ثاني وثانية، وحوسبة ثانية ترم ثاني، فاضيين
-// لحد ما محمد يبعت الجداول الحقيقية (معاه جدول تحاليل الأربع سنين).
+// المواد الحقيقية من لائحة كلية العلوم 2025 اللي بعتها محمد 2027-01-02:
+// حوسبة وصناعة البرمجيات الذكية + التحاليل البيولوجية والكيميائية
+// التطبيقية، الأربع سنين بالترمين، إجباري واختياري (الاختياري معلّم
+// بـ«اختياري»). ده المصدر الوحيد للمواد في المشروع كله: لوحة الدكتور
+// والأدمن والاستيراد وفك الربط والمجمع كلهم بياخدوا منه. باقي الكليات
+// هيكل بس من غير مواد لحد ما توصل جداولها الحقيقية.
 const SUBJECT_CATALOG = {
   "كلية العلوم": {
     "حوسبة وصناعة البرمجيات": {
-      1: { 1: ["علم الحيوان (ZOO 101)", "تأهيلي رياضيات (MAT001)",
-        "رياضيات (1) (MAT101)", "جيولوجيا عامة (GEO 101)",
-        "فيزياء (1) (PHY 101)", "كيمياء (1) (CHE 101)",
-        "اللغة الإنجليزية للعلوم (URC101)"],
-        2: ["رياضيات (2)", "فيزياء (2)", "كيمياء (2)", "أساسيات البرمجة",
-        "إلكترونيات", "علم النبات"] },
-      2: { 1: ["الثقافة البيئية (URC107)", "Programming Fundamentals (COM201)",
-        "Introduction to Probability (MAT203)", "Computer Architecture (COM215)",
-        "Basic Web (COM219)", "Digital circuits (PHY201)",
-        "Information system (COM205)", "Discrete structures (COM203)"],
-        2: [] },
-      3: { 1: [], 2: [] }, 4: { 1: [], 2: [] },
+      1: {
+        1: ["تأهيلي رياضيات (MAT001)", "رياضيات (1) (MAT101)", "كيمياء (1) (CHE101)", "أحياء (1) (علم الحيوان) (ZOO101)", "فيزياء (1) (PHY101)", "جيولوجيا عامة (GEO101)", "اللغة الإنجليزية للعلوم (URC101)"],
+        2: ["رياضيات (2) (MAT102)", "كيمياء (2) (CHE102)", "أحياء (2) (علم النبات) (BOT101)", "فيزياء (2) (PHY102)", "مقدمة في علوم الحاسب (COM101)", "تكنولوجيا المعلومات (URC102)"],
+      },
+      2: {
+        1: ["Programming Fundamentals (COM201)", "Discrete Structures for Computing (COM203)", "Introduction to Probability (MAT203)", "Introduction to Information Systems (COM205)", "Computer Architecture (COM215)", "Digital Circuits (PHY201)", "Ordinary Differential Equations (MAT217) — اختياري", "Basic Web Programming (COM219) — اختياري", "Linear Algebra for Machine Learning (MAT201) — اختياري", "Computational Mathematics with MATLAB (MAT231) — اختياري", "تاريخ وفلسفة العلوم (URC103) — اختياري", "الولاء والانتماء والمواطنة (URC105) — اختياري", "الثقافة البيئية (URC107) — اختياري"],
+        2: ["Computing Theory (COM214)", "Database Fundamentals (COM206)", "Data Structures and File Processing (COM204)", "Advanced Programming (OOP) (COM202)", "Introduction to Software Engineering (COM216)", "Mathematical Logic of Computing (MAT218) — اختياري", "Probability & Statistics for Data Science (MAT209) — اختياري", "Software Design and Engineering (COM222) — اختياري", "Online Multimedia and Information Access (COM224) — اختياري", "الأمان المعملي (URC104) — اختياري", "مهارات التواصل (URC106) — اختياري", "أساليب البحث العلمي (URC108) — اختياري"],
+      },
+      3: {
+        1: ["Introduction to Algorithm Design (COM317)", "Introduction to Artificial Intelligence (COM301)", "Introduction to Image Processing (COM311)", "Computer Networks (COM321)", "Object Oriented Design (COM313) — اختياري", "Robotics Programming (COM327) — اختياري", "Mobile Application Development (COM315) — اختياري", "System Programming (COM325) — اختياري"],
+        2: ["Advanced Algorithms (COM312)", "Operating Systems (COM314)", "Pattern Recognition and Computer Vision (COM320)", "Training (COM350)", "Systems Analysis and Design (COM316) — اختياري", "Cyber Security Fundamentals (COM322) — اختياري", "Introduction to Cloud Computing (COM318) — اختياري", "Information Storage and Retrieval (COM324) — اختياري", "Numerical Optimization (MAT334) — اختياري"],
+      },
+      4: {
+        1: ["Cloud Programming (COM411)", "Machine Learning (COM413)", "Data Analysis (COM415)", "Information Security (COM421)", "Capstone Project I (COM451-A)", "Internet of Things (IoT) (COM417) — اختياري", "Software Testing and Quality (COM423) — اختياري", "Intelligent Machines (COM425) — اختياري", "Parallel Computation (COM427) — اختياري"],
+        2: ["Introduction to Deep Learning (COM412)", "System Simulation and Modeling (COM414)", "Software Project Management (COM416)", "Capstone Project II (COM451-B)", "Data Mining (COM420)", "Advance Operating Systems (COM422) — اختياري", "Selected Topic in Artificial Intelligence (COM418) — اختياري", "Digital Libraries (COM424) — اختياري", "Distributed Systems (COM426) — اختياري"],
+      },
     },
     "التحاليل البيولوجية والكيميائية التطبيقية": {
-      1: { 1: ["علم الحيوان (ZOO 101)", "رياضيات (1) (MAT101)",
-        "جيولوجيا عامة (GEO 101)", "فيزياء (1) (PHY 101)",
-        "كيمياء (1) (CHE 101)", "اللغة الإنجليزية للعلوم (URC101)"],
-        2: [] },
-      2: { 1: [], 2: [] },
-      3: { 1: [], 2: [] }, 4: { 1: [], 2: [] },
+      1: {
+        1: ["رياضيات (1) (MAT101)", "كيمياء (1) (CHE101)", "أحياء (1) (علم الحيوان) (ZOO101)", "فيزياء (1) (PHY101)", "جيولوجيا عامة (GEO101)", "اللغة الإنجليزية للعلوم (URC101)"],
+        2: ["رياضيات (2) (MAT102)", "كيمياء (2) (CHE102)", "أحياء (2) (علم النبات) (BOT101)", "فيزياء (2) (PHY102)", "مقدمة في علوم الحاسب (COM101)", "تكنولوجيا المعلومات (URC102)"],
+      },
+      2: {
+        1: ["Physiology & Anatomy (ZOO201)", "General Organic Chemistry (1) (CHE201)", "Embryology (ZOO203)", "Analytical Chemistry 1 (CHE203)", "Medical Entomology (ZOO205) — اختياري", "Infection Control (MIC201) — اختياري", "Probability & Statistics for Data Science (MAT209) — اختياري", "تاريخ وفلسفة العلوم (URC103) — اختياري", "الولاء والانتماء والمواطنة (URC105) — اختياري", "الثقافة البيئية (URC107) — اختياري"],
+        2: ["Organic Chemistry (2) (CHE202)", "Chemistry of Biomolecules (CHE204)", "Molecular Biology (1) (ZOO204)", "Analytical Chemistry (2) (CHE206)", "Basics of Immunology (ZOO206)", "Toxicology (ZOO210)", "Human Genetics (ZOO208) — اختياري", "Bacteriology (MIC202) — اختياري", "Bioethics (ZOO212) — اختياري", "الأمان المعملي (URC104) — اختياري", "مهارات التواصل (URC106) — اختياري", "أساليب البحث العلمي (URC108) — اختياري"],
+      },
+      3: {
+        1: ["Pathophysiology (ZOO301)", "Biology of Metabolism (ZOO303)", "Molecular Biology (2) (ZOO305)", "Diagnostic Immunology (ZOO307)", "Parasitology (ZOO309)", "Laboratory Techniques (ZOO311) — اختياري", "Occupational Safety (CHE303) — اختياري", "Bioinformatics (ZOO313) — اختياري", "Epigenetics (ZOO315) — اختياري"],
+        2: ["Hematology (ZOO302)", "Endocrinology (ZOO304)", "Biological Fluids Analysis (ZOO306)", "Histopathology (ZOO310)", "Virology (MIC302)", "Metabolic Disorders (ZOO308) — اختياري", "Genomics & Proteomics (ZOO312) — اختياري", "AI Programming Basics (COM302) — اختياري"],
+      },
+      4: {
+        1: ["Advanced Embryology & IVF (ZOO401)", "Molecular Basis of Disease (ZOO403)", "Enzymology 1 (ZOO405)", "Research Project (ZOO489)", "Computational Biology (COM401) — اختياري", "Molecular Genetics (ZOO407) — اختياري", "Stem Cell Biology and Tissue Culture (ZOO409) — اختياري", "Food and Nutrition Chemistry (CHE401) — اختياري"],
+        2: ["Forensic Chemistry (CHE402)", "Cancer Biology & Tumor Markers (ZOO402)", "Enzymology (2) (ZOO404)", "Hemostasis & Coagulopathy (ZOO406)", "Research Project (ZOO490)", "Neuroscience (ZOO408) — اختياري", "Quality Control and Method Validation (CHE404) — اختياري", "Molecular Therapeutics (ZOO410) — اختياري"],
+      },
     },
   },
 };
@@ -223,7 +238,8 @@ const isLegacySubject = (s) => LEGACY_SUBJECTS.has(normSubject(s).toLowerCase())
 // اسم المادة من غير كودها بين القوسين، عشان «Probability» المسجلة في
 // كشف و«Introduction to Probability (MAT203)» في الجدول ما يظهروش مرتين.
 const subjectBase = (v) => normSubject(v).replace(/\([^)]*\)/g, " ")
-  .replace(/\s+/g, " ").trim().toLowerCase();
+  .replace(/—\s*اختياري/g, " ").replace(/\bintroduction to\b/g, " ")
+  .replace(/\s+/g, " ").trim().toLowerCase().replace(/s\b/g, "");
 const sameSubjectName = (a, b) => {
   const x = subjectBase(a), y = subjectBase(b);
   return !!x && !!y && (x === y || x.includes(y) || y.includes(x));

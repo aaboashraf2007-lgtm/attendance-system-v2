@@ -90,7 +90,12 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin()
         && exists(/databases/$(database)/documents/doctorRequests/$(u));
-      allow update: if false;
+      // الأدمن يعدّل اسم الدكتور المعتمد بس (مثلًا اللي اتوافق عليه من غير اسم)
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 60;
       // الأدمن يقدر يشيل دكتور من النظام من صفحة admin.html
       allow delete: if isAdmin();
     }

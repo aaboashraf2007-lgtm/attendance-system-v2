@@ -83,7 +83,7 @@
     "🖨️ PDF النهاردة": "🖨️ Today's PDF", "🖨️ PDF مجمع": "🖨️ Aggregate PDF", "Excel مجمع": "Aggregate Excel",
     "جاري تحميل المواد…": "Loading subjects…",
     "الدكتور صاحب الكشف": "Roster owner (doctor)",
-    "اختار الدكتور والمادة الأول، وبعدين ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.": "Choose the doctor and subject first, then the roster file (JSON, CSV or TXT: university ID, name and group). The file goes into that doctor's roster for that subject only.",
+    "اختار الدكتور والمادة الأول، وبعدين ملف الكشف (PDF أو Excel: الرقم الجامعي والاسم والجروب). الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.": "Choose the doctor and subject first, then the roster file (PDF or Excel: university ID, name and group). The file goes into that doctor's roster for that subject only.",
     "طالب من كشف دكتور ومادة": "Student from a doctor's subject roster",
     "فك ربط أو حذف طالب": "Unlink or remove a student",
     "اختار بالترتيب: الكلية ← القسم ← السنة ← المادة ← الجروب، وبعدين الطالب. فك الربط لو الطالب غيّر موبايله، والحذف يشيله من كشف المادة المختارة بس، ووجوده في مواد تانية وربط موبايله مش هيتأثروا.": "Choose in order: faculty, department, year, subject, group, then the student. Unlink if the student changed phones; deleting removes them from the selected subject roster only, and other subjects and their phone link are not affected.",
@@ -110,12 +110,12 @@
     "إضافة طالب واحد": "Add one student", "لإضافة طالب جديد للكشف يدويًا.": "Add a new student to the roster manually.",
     "اختار الكلية والقسم والسنة، وبعدين ارفع ملف طلابهم.": "Choose the faculty, department and year, then upload their student file.",
     "سنة أولى": "Year 1", "سنة ثانية": "Year 2", "سنة ثالثة": "Year 3", "سنة رابعة": "Year 4", "سنة خامسة": "Year 5", "سنة سادسة": "Year 6", "سنة سابعة": "Year 7", "سنة ثامنة": "Year 8", "سنة أولى (قادمة)": "Incoming first year",
-    "ملف الكشف JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.": "Roster file in JSON, CSV or TXT: university ID, name and group. Only new students are added; existing ones stay unchanged.",
+    "ملف الكشف PDF أو Excel: الرقم الجامعي والاسم والجروب. الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.": "Roster file in PDF or Excel: university ID, name and group. Only new students are added; existing ones stay unchanged.",
     "ملف الكشف": "Roster file", "الطالب": "Student",
     "نوع الملف": "File type",
     "تلقائي (حسب الملف)": "Automatic (by file)",
-    "اختار نوع الملف من السهم: PDF أو Excel أو Word أو CSV، وارفع الكشف كله مرة واحدة. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.": "Choose the file type from the arrow: PDF, Excel, Word or CSV, then upload the whole roster at once. Only new students are added to the current subject roster; existing ones stay unchanged, and other doctors' and subjects' rosters are not affected.",
-    "اختار الدكتور والكلية والقسم والسنة، وبعدين المادة من القائمة (مواد علوم أولى وتانية جاهزة من الجدول) أو اكتبها وعدّلها بإيدك، وبعدين اختار نوع الملف من السهم (PDF أو Excel أو Word أو CSV) وارفع الكشف كله مرة واحدة. الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.": "Choose the doctor, faculty, department and year, then the subject from the list (Science year 1 and 2 subjects are ready from the timetable) or type and edit it yourself, then choose the file type from the arrow (PDF, Excel, Word or CSV) and upload the whole roster at once. The file goes into that doctor's roster for that subject only.",
+    "اختار نوع الملف من السهم: PDF أو Excel، وارفع الكشف كله مرة واحدة. الطلاب الجدد بس هيتضافوا لكشف المادة الحالية، والموجود فيها قبل كده مش هيتغير، وكشوفات الدكاترة والمواد التانية مش هتتأثر.": "Choose the file type from the arrow: PDF or Excel, then upload the whole roster at once. Only new students are added to the current subject roster; existing ones stay unchanged, and other doctors' and subjects' rosters are not affected.",
+    "اختار الدكتور والكلية والقسم والسنة، وبعدين المادة من القائمة (مواد علوم أولى وتانية جاهزة من الجدول) أو اكتبها وعدّلها بإيدك، وبعدين اختار نوع الملف من السهم (PDF أو Excel) وارفع الكشف كله مرة واحدة. الملف هيدخل في كشف الدكتور والمادة دول بس، ومش هيتلخبط مع أي دكتور أو مادة تانية.": "Choose the doctor, faculty, department and year, then the subject from the list (Science year 1 and 2 subjects are ready from the timetable) or type and edit it yourself, then choose the file type from the arrow (PDF or Excel) and upload the whole roster at once. The file goes into that doctor's roster for that subject only.",
     "جاري قراءة الملف…": "Reading the file…",
     "مش قادر أقرا الملف. اتأكد إن نوع الملف من السهم مطابق للملف، وإن فيه الرقم الجامعي والاسم.": "Could not read the file. Make sure the file type from the arrow matches the file, and that it contains the university ID and name.",
     "اختار الطالب الأول، وبعدين عدّل بياناته أو احذفه.": "Choose the student first, then edit their details or delete them.",
@@ -132,7 +132,7 @@
     "كشف الطلاب": "Student roster",
     "مش قادر أقرأ الكشف الحالي (النت؟). جرب تاني.": "Cannot read the current roster (internet?). Try again.",
     "اختار ملف الأول": "Choose a file first",
-    "اختار ملف الكشف (JSON أو CSV أو TXT: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.": "Choose the roster file (JSON, CSV or TXT: university ID, name and group). Only new students are added; existing ones stay unchanged.",
+    "اختار ملف الكشف (PDF أو Excel: الرقم الجامعي والاسم والجروب). الطلاب الجدد بس هيتضافوا، والموجود قبل كده مش هيتغير.": "Choose the roster file (PDF or Excel: university ID, name and group). Only new students are added; existing ones stay unchanged.",
     "استيراد الطلاب من الملف": "Import students from file",
     "طالب من الكشف": "Student from the roster",
     "جاري تحميل الطلاب…": "Loading students…",
@@ -303,6 +303,11 @@
     "مش قادر أتحقق من الحساب دلوقتي (النت؟). دوس إعادة تحميل.": "Cannot verify the account right now (internet?). Press reload.",
     "البحث": "Search",
     "النسخة الاحتياطية فيها بيانات حساسة (كشف الطلاب وربط الموبايلات وبيانات سِجِل). احفظها في مكان آمن ومتشاركهاش.": "The backup contains sensitive data (student roster, phone links and Sijil data). Keep it somewhere safe and do not share it.",
+    "تفعيل الدخول بالبصمة": "Enable fingerprint sign-in",
+    "أقسام لوحة الدكتور": "Doctor dashboard sections", "عرض المواد": "Show subjects",
+    "البحث عن دكتور": "Search for a doctor", "ملف كشف الطلاب": "Student roster file",
+    "تعديل الاسم": "Edit name", "عرض دكتور كمان": "Show one more doctor",
+    "إخفاء وارجع لاتنين": "Hide and back to two",
     "الأحد": "Sunday", "الاثنين": "Monday", "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday",
     "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday"
   };
@@ -383,8 +388,9 @@
       shown.set(n, v);
       if (n.nodeValue !== v) n.nodeValue = v;
     });
-    root.querySelectorAll("[placeholder],[title],[alt]:not([data-no-i18n])").forEach(function (el) {
-      ["placeholder", "title", "alt"].forEach(function (a) {
+    root.querySelectorAll("[placeholder],[title],[alt],[aria-label]").forEach(function (el) {
+      if (el.closest && el.closest("[data-no-i18n]")) return;
+      ["placeholder", "title", "alt", "aria-label"].forEach(function (a) {
         if (!el.hasAttribute(a)) return;
         var k = "data-ar-" + a;
         if (!el.hasAttribute(k)) el.setAttribute(k, el.getAttribute(a));

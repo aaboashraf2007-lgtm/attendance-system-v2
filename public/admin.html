@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20261225c" />
+    <link rel="stylesheet" href="style.css?v=20270102a" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -48,9 +48,8 @@
       /* الدكاترة: أول اتنين باينين مرقّمين، وسهم في الجنب يفتح الباقي تحتهم */
       .person .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
         background:#0B5FA5;color:#fff;font-weight:800;font-size:.85rem}
-      .expand-row{display:flex;justify-content:flex-end;padding:8px 0 2px}
       .expand-btn{border:1.5px solid #DCE6F1;background:#EEF5FC;color:#084A82;border-radius:99px;
-        padding:7px 16px;min-height:38px;cursor:pointer;font:inherit;font-weight:800;font-size:.88rem}
+        padding:7px 12px;min-height:40px;white-space:nowrap;cursor:pointer;font:inherit;font-weight:800;font-size:.88rem}
       .expand-btn:hover{border-color:#1280CE;background:#fff}
       /* فلاتر الدكاترة المعتمدين: كلية/قسم، سنة/ترم، والمادة بالعرض */
       .doctor-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
@@ -297,11 +296,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20261224c"></script>
-    <script src="structure.js?v=20270101a"></script>
-    <script src="import-file.js?v=20261229a"></script>
-    <script src="monitor.js?v=20261224c"></script>
-    <script src="passkey.js?v=20261225c"></script>
+    <script src="firebase-config.js?v=20270102a"></script>
+    <script src="structure.js?v=20270102a"></script>
+    <script src="import-file.js?v=20270102a"></script>
+    <script src="monitor.js?v=20270102a"></script>
+    <script src="passkey.js?v=20270102a"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -335,7 +334,7 @@
       });
       refreshImportSubjectList();
       var requests = [], doctors = [], admins = [], busy = false, currentUser = null;
-      var expandedReq = false, expandedDoc = false;
+      var visibleReq = 2, visibleDoc = 2;
       var docFilter = { faculty: "", department: "", year: "", term: "", subject: "" };
 
       function esc(s) {
@@ -440,18 +439,19 @@
         if (!q) return true;
         return ((p.name || "") + " " + (p.email || "") + " " + (p.faculty || "")).toLowerCase().indexOf(q) !== -1;
       }
-      function personHtml(p, kind, num) {
+      function personHtml(p, kind, num, arrowHtml) {
         var initial = esc((p.name || "؟").trim().charAt(0) || "؟");
         var date = fmtDate(kind === "req" ? p.at : p.approvedAt);
         var acts = kind === "req"
           ? '<button class="mini-btn ok" data-act="approve" data-id="' + esc(p.id) + '">موافقة</button>' +
             '<button class="mini-btn no" data-act="reject" data-id="' + esc(p.id) + '">رفض</button>'
-          : '<button class="mini-btn no" data-act="remove" data-id="' + esc(p.id) + '">إزالة</button>';
+          : '<button class="mini-btn" data-act="rename" data-id="' + esc(p.id) + '">تعديل الاسم</button>' +
+            '<button class="mini-btn no" data-act="remove" data-id="' + esc(p.id) + '">إزالة</button>';
         return '<div class="person">' + (num ? '<div class="num">' + num + '</div>' : '') +
           '<div class="avatar">' + initial + '</div>' +
           '<div class="info"><b>' + esc(p.name || "من غير اسم") + '</b>' +
           '<small>' + esc(p.faculty || "كلية غير مذكورة") + (date ? " — " + esc(date) : "") + '</small></div>' +
-          '<div class="acts">' + acts + '</div></div>';
+          '<div class="acts">' + acts + (arrowHtml || "") + '</div></div>';
       }
 
       function renderImportDoctors() {
@@ -574,21 +574,22 @@
           list.innerHTML = '<div class="empty">' + esc(emptyText) + "</div>";
           return;
         }
-        var expanded = kind === "req" ? expandedReq : expandedDoc;
-        var shown = expanded ? filtered : filtered.slice(0, 2);
-        var html = shown.slice(0, 2).map(function (p) {
-          return personHtml(p, kind, all.indexOf(p) + 1);
+        // أول اتنين، والسهم جنب إزالة ينزّل دكتور واحد كل ضغطة
+        var visible = kind === "req" ? visibleReq : visibleDoc;
+        visible = Math.min(Math.max(2, visible), Math.max(2, filtered.length));
+        if (kind === "req") visibleReq = visible; else visibleDoc = visible;
+        var shown = filtered.slice(0, visible);
+        var remaining = filtered.length - shown.length;
+        var arrow = "";
+        if (filtered.length > 2)
+          arrow = '<button class="expand-btn" data-expand="' + kind +
+            '" data-expand-mode="' + (remaining > 0 ? "more" : "hide") +
+            '" title="' + (remaining > 0 ? "عرض دكتور كمان" : "إخفاء وارجع لاتنين") + '">' +
+            (remaining > 0 ? "⌄ باقي " + remaining : "إخفاء ⌃") + "</button>";
+        list.innerHTML = shown.map(function (p, idx) {
+          return personHtml(p, kind, all.indexOf(p) + 1,
+            idx === shown.length - 1 ? arrow : "");
         }).join("");
-        if (filtered.length > 2) {
-          html += '<div class="expand-row"><button class="expand-btn" data-expand="' + kind + '">' +
-            (expanded ? "إخفاء الباقي ⌃" : "عرض الباقي (" + (filtered.length - 2) + ") ⌄") +
-            "</button></div>";
-          if (expanded)
-            html += shown.slice(2).map(function (p) {
-              return personHtml(p, kind, all.indexOf(p) + 1);
-            }).join("");
-        }
-        list.innerHTML = html;
       }
       function render() {
         renderAdminName();
@@ -693,6 +694,20 @@
         if (!p) return;
         if (kind === "reject" && !confirm("ترفض طلب " + (p.name || "الدكتور") + "؟")) return;
         if (kind === "remove" && !confirm("تشيل " + (p.name || "الدكتور") + " من الدكاترة؟ مش هيقدر يدخل النظام تاني.")) return;
+        if (kind === "rename") {
+          var newName = prompt("اسم الدكتور:", p.name || "");
+          if (!newName || newName.trim().length < 3)
+            return showDash("اكتب اسم الدكتور كامل (3 حروف على الأقل)");
+          busy = true; if (btn) btn.disabled = true;
+          try {
+            await db.collection("doctors").doc(id).update({ name: newName.trim().slice(0, 60) });
+            showDash("اتعدّل اسم الدكتور لـ " + newName.trim() + " ✅", true);
+            await loadAll();
+          } catch (e) {
+            showDash("تعديل الاسم ما تمش. غالبًا قواعد Firestore الجديدة لسه ما اتنشرتش في Firebase Console.");
+          } finally { busy = false; if (btn) btn.disabled = false; }
+          return;
+        }
         if (kind === "approve" && !p.name) {
           var written = prompt("الطلب ده من غير اسم. اكتب اسم الدكتور:");
           if (!written || written.trim().length < 3) return showDash("اكتب اسم الدكتور عشان توافق على الطلب");
@@ -1227,18 +1242,33 @@
             have[uid] = true;
             var scope = normScope(Object.assign({}, scope0, { group: group }));
             var courseKey = courseKeyOf(subject, scope);
+            // الترم من جدول المواد الحقيقي: المادة دي ترم أول ولا ثاني
+            var inT2 = subjectsForScope(scope, 2).some(function (n) {
+              return sameSubjectName(n, subject); });
+            var inT1 = subjectsForScope(scope, 1).some(function (n) {
+              return sameSubjectName(n, subject); });
             add.push({ docId: courseDocId(ownerUid, courseKey, uid), ownerUid: ownerUid,
               subject: subject, subjectKey: subjectKey, courseKey: courseKey,
               studentId: uid, name: name.slice(0, 80), group: group,
-              faculty: scope.faculty, department: scope.department, cohort: scope.cohort });
+              faculty: scope.faculty, department: scope.department, cohort: scope.cohort,
+              term: inT2 && !inT1 ? "2" : "1" });
           });
           for (var i = 0; i < add.length; i += 400) {
-            var b = db.batch();
-            add.slice(i, i + 400).forEach(function (x) {
-              var data = Object.assign({}, x); delete data.docId;
-              b.set(db.collection("courseStudents").doc(x.docId), data);
-            });
-            await b.commit();
+            var chunk = add.slice(i, i + 400);
+            var writeChunk = async function (withTerm) {
+              var b = db.batch();
+              chunk.forEach(function (x) {
+                var data = Object.assign({}, x); delete data.docId;
+                if (!withTerm) delete data.term;
+                b.set(db.collection("courseStudents").doc(x.docId), data);
+              });
+              await b.commit();
+            };
+            try { await writeChunk(true); }
+            catch (e) {
+              if (String((e && e.code) || "").indexOf("permission-denied") === -1) throw e;
+              await writeChunk(false);
+            }
           }
           var bits = ["اتضاف " + add.length + " طالب لكشف " + subject];
           if (dup) bits.push(dup + " موجودين في المادة دي قبل كده");
@@ -1287,7 +1317,7 @@
       }
       var ADMIN_REVERSED_TOKENS = { "دمحا":1,"دمحم":1,"دملم":1,"ملمد":1,"ملمود":1,"ديس":1,"نيسح":1,"يلع":1,"نسح":1,"ميهاربا":1,"فسوي":1,"ركب":1,"دلاخ":1,"دعس":1,"رمع":1,"دومحم":1,"هللادبع":1 };
       function adminDisplayName(name) {
-        var t = String(name || "").normalize("NFKC").trim();
+        var t = String(name || "").normalize("NFKC").replace(/[\u200b-\u200f\ufeff]/g, "").replace(/\s+/g, " ").trim();
         var hit = adminNormAr(t).split(/\s+/).some(function (w) { return ADMIN_REVERSED_TOKENS[w]; });
         return hit ? Array.from(t).reverse().join("").replace(/\s+/g, " ").trim() : t;
       }
@@ -1693,8 +1723,10 @@
         if (rm) return removeAdmin(rm.getAttribute("data-admin-remove"), rm);
         var expBtn = e.target.closest ? e.target.closest("[data-expand]") : null;
         if (expBtn) {
-          if (expBtn.getAttribute("data-expand") === "req") expandedReq = !expandedReq;
-          else expandedDoc = !expandedDoc;
+          var more = expBtn.getAttribute("data-expand-mode") === "more";
+          if (expBtn.getAttribute("data-expand") === "req")
+            visibleReq = more ? visibleReq + 1 : 2;
+          else visibleDoc = more ? visibleDoc + 1 : 2;
           render(); return;
         }
         var btn = e.target.closest ? e.target.closest("[data-act]") : null;
@@ -1737,22 +1769,22 @@
       $("backupJsonBtn").onclick = backupJson;
       $("healthBtn").onclick = loadHealth;
       $("clearErrBtn").onclick = clearErrors;
-      $("searchBox").addEventListener("input", render);
+      $("searchBox").addEventListener("input", function () { visibleReq = 2; visibleDoc = 2; render(); });
       $("docFacultyFilter").addEventListener("change", function () {
         docFilter.faculty = this.value;
-        docFilter.department = ""; docFilter.subject = ""; render();
+        docFilter.department = ""; docFilter.subject = ""; visibleDoc = 2; render();
       });
       $("docDepartmentFilter").addEventListener("change", function () {
-        docFilter.department = this.value; docFilter.subject = ""; render();
+        docFilter.department = this.value; docFilter.subject = ""; visibleDoc = 2; render();
       });
       $("docYearFilter").addEventListener("change", function () {
-        docFilter.year = this.value; docFilter.subject = ""; render();
+        docFilter.year = this.value; docFilter.subject = ""; visibleDoc = 2; render();
       });
       $("docTermFilter").addEventListener("change", function () {
-        docFilter.term = this.value; docFilter.subject = ""; render();
+        docFilter.term = this.value; docFilter.subject = ""; visibleDoc = 2; render();
       });
       $("docSubjectFilter").addEventListener("change", function () {
-        docFilter.subject = this.value; render();
+        docFilter.subject = this.value; visibleDoc = 2; render();
       });
       $("subjectFacultyFilter").addEventListener("change", function () {
         subjectYearTouched = false; selectedSubjectDepartment = "";
@@ -1808,6 +1840,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20261228a"></script>
+      <script src="lang.js?v=20270102a"></script>
   </body>
 </html>

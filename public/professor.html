@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20261224k" />
+    <link rel="stylesheet" href="style.css?v=20270102a" />
   </head>
   <body>
     <div class="card">
@@ -273,11 +273,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20261224k"></script>
-    <script src="structure.js?v=20270101a"></script>
-    <script src="import-file.js?v=20261229a"></script>
-    <script src="common.js?v=20261230logo"></script>
-    <script src="monitor.js?v=20261224k"></script>
+    <script src="firebase-config.js?v=20270102a"></script>
+    <script src="structure.js?v=20270102a"></script>
+    <script src="import-file.js?v=20270102a"></script>
+    <script src="common.js?v=20270102a"></script>
+    <script src="monitor.js?v=20270102a"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -622,13 +622,24 @@
             ownerUid: meUid, subject, subjectKey, courseKey, studentId: uid,
             docId: courseDocId(meUid, courseKey, uid) });
         }
+        // الترم بيتحفظ مع الطالب؛ لو قواعد Firebase المنشورة لسه قديمة
+        // وبترفضه، بنعيد الحفظ من غيره بدل ما الاستيراد كله يقع.
         for (let i = 0; i < add.length; i += 400) {
-          const b = db.batch();
-          add.slice(i, i + 400).forEach((x) => b.set(db.collection("courseStudents").doc(x.docId), {
-            ownerUid: x.ownerUid, subject: x.subject, subjectKey: x.subjectKey,
-            courseKey: x.courseKey, studentId: x.studentId, name: x.name,
-            group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort }));
-          await b.commit();
+          const chunk = add.slice(i, i + 400);
+          const writeChunk = async (withTerm) => {
+            const b = db.batch();
+            chunk.forEach((x) => b.set(db.collection("courseStudents").doc(x.docId), {
+              ownerUid: x.ownerUid, subject: x.subject, subjectKey: x.subjectKey,
+              courseKey: x.courseKey, studentId: x.studentId, name: x.name,
+              group: x.group, faculty: x.faculty, department: x.department, cohort: x.cohort,
+              ...(withTerm ? { term: String(normTerm(x.term)) } : {}) }));
+            await b.commit();
+          };
+          try { await writeChunk(true); }
+          catch (e) {
+            if (String((e && e.code) || "").indexOf("permission-denied") === -1) throw e;
+            await writeChunk(false);
+          }
         }
         if (add.length) await loadRoster();
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
@@ -699,17 +710,19 @@
         }
         savingStudent = true; busyBtn("saveStudentBtn", true, "جاري الحفظ…");
         msg("editMsg", "جاري الحفظ…", "warn");
-        try {
-          const subject = st.subject || currentSubject();
-          const courseKey = courseKeyOf(subject, scope);
-          const newDocId = courseDocId(meUid, courseKey, uid);
-          const entry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
-            courseKey, studentId: uid, name, ...scope };
+        const subject = st.subject || currentSubject();
+        const courseKey = courseKeyOf(subject, scope);
+        const newDocId = courseDocId(meUid, courseKey, uid);
+        const baseEntry = { ownerUid: meUid, subject, subjectKey: subjectKeyOf(subject),
+          courseKey, studentId: uid, name, ...scope,
+          term: String(normTerm(st.term || currentTerm())) };
+        // حفظ خفيف: الطالب ده بس، من غير إعادة حساب إحصائيات الكل.
+        // إحصائية الطالب نفسه بتتنقل معاه لو الرقم/الجروب اتغير.
+        const doSave = async (entry) => {
           if (changedId) {
             let devUid = null;
             const e = await db.collection("enrollments").doc(oldUid).get();
             if (e.exists) devUid = e.data().uid || null;
-            // ننقل سجلات الحضور في محاضراتي للمادة دي بس للرقم الجديد
             const sessions = (await db.collection("sessions").where("ownerUid", "==", meUid).get()).docs
               .filter((d) => (d.data().courseKey || courseKeyOf(d.data().subject, d.data())) === st.courseKey);
             for (const sessDoc of sessions) {
@@ -724,7 +737,6 @@
             const b = db.batch();
             b.set(db.collection("courseStudents").doc(newDocId), entry);
             if (newDocId !== oldDocId) b.delete(db.collection("courseStudents").doc(oldDocId));
-            b.delete(db.collection("stats").doc(courseDocId(meUid, st.courseKey, oldUid)));
             b.delete(db.collection("enrollments").doc(oldUid));
             if (devUid) b.delete(db.collection("uids").doc(devUid));
             await b.commit();
@@ -732,18 +744,42 @@
             const b = db.batch();
             b.set(db.collection("courseStudents").doc(newDocId), entry);
             b.delete(db.collection("courseStudents").doc(oldDocId));
-            b.delete(db.collection("stats").doc(courseDocId(meUid, st.courseKey, oldUid)));
             await b.commit();
           } else {
             await db.collection("courseStudents").doc(newDocId).set(entry);
           }
+          // نقل إحصائية الطالب ده بس للمستند الجديد
+          const oldStatsId = courseDocId(meUid, st.courseKey, oldUid);
+          const newStatsId = courseDocId(meUid, courseKey, uid);
+          if (oldStatsId !== newStatsId) {
+            const snap = await db.collection("stats").doc(oldStatsId).get();
+            const b = db.batch();
+            if (snap.exists) b.set(db.collection("stats").doc(newStatsId),
+              { ...snap.data(), courseKey, studentId: uid, updatedAt: Date.now() });
+            b.delete(db.collection("stats").doc(oldStatsId));
+            await b.commit();
+          }
+        };
+        try {
+          const saveOnce = (async () => {
+            try { await doSave(baseEntry); }
+            catch (e) {
+              // قواعد منشورة قديمة بترفض الترم: إعادة من غيره
+              if (String((e && e.code) || "").indexOf("permission-denied") === -1) throw e;
+              const noTerm = { ...baseEntry }; delete noTerm.term;
+              await doSave(noTerm);
+            }
+          })();
+          await Promise.race([saveOnce, new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("save-timeout")), 15000))]);
         } catch (e) {
           savingStudent = false; busyBtn("saveStudentBtn", false);
-          return msg("editMsg", "الحفظ ماحصلش (النت؟). جرب تاني.", "err");
+          return msg("editMsg", e && e.message === "save-timeout"
+            ? "الحفظ أخد وقت طويل وممكن يكون اتحفظ فعلًا. حدّث الصفحة واتأكد قبل ما تحفظ تاني."
+            : "الحفظ ماحصلش (النت؟). جرب تاني.", "err");
         }
         savingStudent = false; busyBtn("saveStudentBtn", false);
         await loadRoster();
-        refreshStats();
         const moved = students.find((x) => x.uid === uid && x.subjectKey === st.subjectKey);
         if (moved) editDocId = moved.docId;
         fillStudentForm();
@@ -845,9 +881,9 @@
       }
       // أسماء مستوردة من PDF ممكن تتخزن معكوسة الحروف (دمحا بدل احمد).
       // بنعرفها من كلمات معكوسة مشهورة، ونعرضها صح ونبحث فيها بالاسم الصح.
-      const REVERSED_TOKENS = new Set(["دمحا","دمحم","دملم","ملمد","ملمود","ديس","نيسح","يلع","نسح","ميهاربا","فسوي","ركب","دلاخ","يرمس","دعس","رمع","قوراف","دومحم","ميحرلا","هللادبع"]);
+      const REVERSED_TOKENS = new Set(["دمحا","دمحم","دملم","ملمد","ملمود","ديس","نيسح","يلع","نسح","ميهاربا","فسوي","ركب","دلاخ","يرمس","دعس","رمع","قوراف","دومحم","ميحرلا","هللادبع","نيمأ","نيدلا","ريمأ","ديشر","ميحر","فيطل","ميكح","زيرع","داوج","رون","دهف","يرهز","ةمطاف","ميرم","ةشئاع","ةجيدخ","ديلو","قيراط","نيساي","ميرك"]);
       const displayName = (name) => {
-        const t = String(name || "").normalize("NFKC").trim();
+        const t = String(name || "").normalize("NFKC").replace(/[\u200b-\u200f\ufeff]/g, "").replace(/\s+/g, " ").trim();
         const hit = normAr(t).split(/\s+/).some((w) => REVERSED_TOKENS.has(w));
         return hit ? [...t].reverse().join("").replace(/\s+/g, " ").trim() : t;
       };
@@ -1832,6 +1868,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20261228a"></script>
+      <script src="lang.js?v=20270102a"></script>
   </body>
 </html>
