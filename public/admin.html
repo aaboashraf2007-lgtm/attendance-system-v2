@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102o" />
+    <link rel="stylesheet" href="style.css?v=20270102s" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -246,22 +246,22 @@
         <div class="msg" id="rosterMsg" aria-live="polite" style="text-align:right"></div>
         <div class="student-tools">
           <h3>فك ربط أو حذف طالب</h3>
-          <p class="sub" style="margin:4px 0 0">كل ترم لوحده: اختار الكلية والقسم والسنة والترم والمادة والجروب، وطلاب الترم المختار بس هما اللي بيظهروا، من غير خلط بين الترمين.</p>
+          <p class="sub" style="margin:4px 0 0">الكشف الرئيسي واحد لكل مواد السنة: اختار الكلية والقسم والسنة والترم والجروب، ونفس طلاب السنة بيظهروا في الترم الأول والتاني ولكل المواد.</p>
           <div class="student-path">
             <div><label for="toolFaculty">الكلية</label><select id="toolFaculty"></select></div>
             <div><label for="toolDepartment">القسم</label><select id="toolDepartment"></select></div>
             <div><label for="toolYear">السنة</label><select id="toolYear"></select></div>
             <div><label for="toolTerm">الترم</label><select id="toolTerm"></select></div>
-            <div class="subject-cell"><label for="toolSubject">المادة</label><select id="toolSubject"></select></div>
+            <div class="subject-cell"><label for="toolSearch">بحث بالاسم أو الرقم</label><input id="toolSearch" type="search" placeholder="ابحث جوه الاختيار ده" /></div>
             <div><label for="toolGroup">الجروب</label><select id="toolGroup"></select></div>
             <div class="student-cell"><label for="studentSel">الطالب</label><select id="studentSel"></select></div>
           </div>
           <div class="student-acts">
             <button class="ghost" id="unbindStudentBtn" type="button" disabled>فك ربط الموبايل</button>
-            <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف من كشف المادة</button>
+            <button class="ghost danger" id="deleteStudentBtn" type="button" disabled>حذف الطالب من الكشف الرئيسي</button>
           </div>
           <p class="sub" id="deleteHint" style="margin:6px 0 0">اختار طالب الأول عشان الحذف وفك الربط يشتغلوا.</p>
-          <div id="toolCopyWrap"></div>
+          
           <div class="msg" id="studentMsg" aria-live="polite" style="text-align:right"></div>
         </div>
       </section>
@@ -301,11 +301,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102o"></script>
-    <script src="structure.js?v=20270102o"></script>
-    <script src="import-file.js?v=20270102o"></script>
-    <script src="monitor.js?v=20270102o"></script>
-    <script src="passkey.js?v=20270102o"></script>
+    <script src="firebase-config.js?v=20270102s"></script>
+    <script src="structure.js?v=20270102s"></script>
+    <script src="import-file.js?v=20270102s"></script>
+    <script src="monitor.js?v=20270102s"></script>
+    <script src="passkey.js?v=20270102s"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -860,11 +860,11 @@
           var sess = byLecture[n];
           html += '<div class="lecture-row"><span class="lecture-name">' + adminLectureName(n) +
             (sess ? ' <small>' + esc(sessionDay(sess)) + (sess.status === "open" ? " (مفتوحة)" : "") + "</small>"
-                  : " <small>لسه ما اتعملتش</small>") + "</span>" +
+                  : " <small>لسه ما اتعملتش — الكل غايب</small>") + "</span>" +
             '<button class="mini-btn alt" type="button" data-report="lecturePdf" data-course="' + index +
-              '" data-lecture="' + n + '"' + (sess ? "" : " disabled") + ">PDF</button>" +
+              '" data-lecture="' + n + '">PDF</button>' +
             '<button class="mini-btn alt" type="button" data-report="lectureExcel" data-course="' + index +
-              '" data-lecture="' + n + '"' + (sess ? "" : " disabled") + ">Excel</button></div>";
+              '" data-lecture="' + n + '">Excel</button></div>';
         }
         return html;
       }
@@ -925,10 +925,16 @@
           if (years.indexOf(+n) === -1) years.push(+n);
         });
         years.sort(function (a, b) { return a - b; });
-        if (years.indexOf(selectedSubjectYear) === -1) subjectYearTouched = false;
-        if (!subjectYearTouched || selectedSubjectYear === null) {
+        // السنة اختيار مستقل: تغيير الكلية أو القسم ما يغيّرهاش طول ما
+        // هي موجودة في الكلية الجديدة، حتى لو مفيش بيانات فيها عند القسم
+        // الجديد. الاختيار التلقائي أول مرة بس، ولو السنة بقت برا مدة
+        // الكلية (سادسة صيدلة وبعدين علوم) بننزل لأقرب سنة موجودة.
+        if (selectedSubjectYear === null || !subjectYearTouched) {
           var firstWith = years.filter(function (n) { return yearCounts[n]; })[0];
           selectedSubjectYear = firstWith === undefined ? 1 : firstWith;
+          subjectYearTouched = true;
+        } else if (years.indexOf(selectedSubjectYear) === -1) {
+          selectedSubjectYear = years[years.length - 1];
         }
         var ySel = $("subjectYearFilter");
         ySel.innerHTML = years.map(function (n) {
@@ -987,42 +993,88 @@
         }).join("");
         pickSel.value = selectedSubjectPick;
         adminCourses = [];
-        if (selectedSubjectPick) {
-          var groups = {};
-          inTerm.filter(function (c) { return c.subject === selectedSubjectPick; })
-            .forEach(function (c) { groups[c.group || ""] = c; });
-          (rosterExisting || []).filter(function (x) {
-            var sc = normScope(x);
-            return isTermRosterSubject(x.subject) && adminTermOf(x.term) === selectedSubjectTerm &&
-              (!fSel.value || sc.faculty === fSel.value) &&
-              (!selectedSubjectDepartment || sc.department === selectedSubjectDepartment) &&
-              yearNumber(sc.cohort) === selectedSubjectYear;
-          }).forEach(function (x) {
-            var sc = normScope(x), g = sc.group || "";
-            if (!groups[g]) groups[g] = { ownerUid: x.ownerUid || "", subject: selectedSubjectPick,
-              faculty: sc.faculty, department: sc.department, cohort: sc.cohort,
-              group: g, term: selectedSubjectTerm, students: [], sessions: [] };
-            if (!groups[g].students.some(function (y) { return y.uid === x.uid; }))
-              groups[g].students.push(x);
-          });
-          Object.keys(groups).forEach(function (g) {
-            var c = groups[g];
-            c.sessions = (allSessions || []).filter(function (x) {
-              var sc = normScope(x);
-              return normSubject(x.subject) === normSubject(selectedSubjectPick) &&
-                normTerm(x.term) === selectedSubjectTerm && sc.faculty === c.faculty &&
-                sc.department === c.department && yearNumber(sc.cohort) === selectedSubjectYear &&
-                (sc.group || "") === g;
+        {
+          // محمد: اختيار كلية/قسم/سنة/ترم يعرض تحت كل مواد الترم
+          // (بما فيها الاختيارية كلها)، مش مادة واحدة ومش فاضي. سهم
+          // المادة للتصفية بس لو اختار مادة بعينها.
+          var entries = [], entrySeen = {};
+          function addEntry(subject, faculty, department) {
+            var k = faculty + "|" + department + "|" + normSubject(subject).toLowerCase();
+            if (entrySeen[k]) return;
+            if (selectedSubjectPick && !sameSubjectName(subject, selectedSubjectPick) &&
+                subject !== selectedSubjectPick) return;
+            entrySeen[k] = true;
+            entries.push({ subject: subject, faculty: faculty, department: department });
+          }
+          (fSel.value ? [fSel.value] : faculties).forEach(function (fac) {
+            (UNI_STRUCTURE[fac] || []).forEach(function (dept) {
+              if (selectedSubjectDepartment && dept !== selectedSubjectDepartment) return;
+              subjectsForScope({ faculty: fac, department: dept, cohort: pickCohort },
+                selectedSubjectTerm).forEach(function (n) { addEntry(n, fac, dept); });
             });
-            adminCourses.push(c);
           });
-          adminCourses.sort(function (a,b){return String(a.group).localeCompare(String(b.group),"ar");});
+          inTerm.forEach(function (c) {
+            if (selectedSubjectDepartment && c.department !== selectedSubjectDepartment) return;
+            var dup = entries.some(function (e) {
+              return e.faculty === c.faculty && e.department === c.department &&
+                sameSubjectName(e.subject, c.subject);
+            });
+            if (!dup) addEntry(c.subject, c.faculty, c.department);
+          });
+          if (selectedSubjectPick && !entries.length)
+            addEntry(selectedSubjectPick, fSel.value || DEFAULT_FACULTY,
+              selectedSubjectDepartment || "");
+          entries.forEach(function (entry) {
+            var groups = {};
+            function ensureGroup(group, ownerUid) {
+              var k = group || "";
+              if (!groups[k]) groups[k] = { ownerUid: ownerUid || "",
+                subject: entry.subject, faculty: entry.faculty,
+                department: entry.department, cohort: pickCohort, group: group || "",
+                term: selectedSubjectTerm, students: [], sessions: [] };
+              return groups[k];
+            }
+            (rosterExisting || []).forEach(function (x) {
+              var sc = normScope(x);
+              if (adminTermOf(x.term) !== selectedSubjectTerm) return;
+              if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
+              if (yearNumber(sc.cohort) !== selectedSubjectYear) return;
+              var c = ensureGroup(sc.group, x.ownerUid);
+              if (!c.students.some(function (y) { return y.uid === x.uid; }))
+                c.students.push(x);
+            });
+            (allSessions || []).forEach(function (x) {
+              var sc = normScope(x);
+              if (!sameSubjectName(x.subject, entry.subject)) return;
+              if (normTerm(x.term) !== selectedSubjectTerm) return;
+              if (sc.faculty !== entry.faculty || sc.department !== entry.department) return;
+              if (yearNumber(sc.cohort) !== selectedSubjectYear) return;
+              ensureGroup(sc.group, x.ownerUid);
+            });
+            if (!Object.keys(groups).length) ensureGroup("", "");
+            Object.keys(groups).forEach(function (k) {
+              var c = groups[k];
+              c.sessions = (allSessions || []).filter(function (x) {
+                var sc = normScope(x);
+                return sameSubjectName(x.subject, entry.subject) &&
+                  normTerm(x.term) === selectedSubjectTerm && sc.faculty === c.faculty &&
+                  sc.department === c.department && yearNumber(sc.cohort) === selectedSubjectYear &&
+                  (sc.group || "") === c.group;
+              });
+              adminCourses.push(c);
+            });
+          });
+          adminCourses.sort(function (a, b) {
+            return a.department.localeCompare(b.department, "ar") ||
+              a.subject.localeCompare(b.subject, "ar") ||
+              String(a.group).localeCompare(String(b.group), "ar");
+          });
         }
         $("subjectsBadge").textContent = "";
         if (!adminCourses.length) {
           $("subjectsList").innerHTML = '<div class="empty">' + (selectedSubjectPick
             ? "المادة دي لسه مفيش كشف أو محاضرات ليها في الاختيارات دي."
-            : "اختار الكلية والقسم والسنة والترم والمادة، وهيظهر PDF النهاردة ومحاضرات المادة هنا.") + "</div>";
+            : "اختار الكلية والقسم والسنة والترم، وهتظهر كل مواد الترم وPDFاتها هنا.") + "</div>";
           return;
         }
         // المواد تحت سنتها مرتبة حسب القسم، وتحت كل مادة أزرار الـPDF.
@@ -1046,15 +1098,20 @@
             '<button class="mini-btn open-roster" type="button" data-open-roster="' + i + '"' +
               (c.students.length ? "" : " disabled") + ">🖨️ فتح PDF الكشف</button>" +
             '<button class="mini-btn" type="button" data-report="today" data-course="' + i + '"' +
-              (todayCount ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
+              (c.students.length ? "" : " disabled") + ">🖨️ PDF النهاردة</button>" +
             '<details class="report-menu" style="flex:1;min-width:118px"><summary class="mini-btn alt" style="display:block;text-align:center;box-sizing:border-box">مجمع</summary>' +
             '<div class="report-menu-list">' +
             '<button class="mini-btn alt" type="button" data-report="aggPdf" data-course="' + i + '"' +
-              (closedCount ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
+              (c.students.length ? "" : " disabled") + ">🖨️ PDF مجمع</button>" +
             '<button class="mini-btn alt" type="button" data-report="aggExcel" data-course="' + i + '"' +
-              (closedCount ? "" : " disabled") + ">Excel مجمع</button>" +
+              (c.students.length ? "" : " disabled") + ">Excel مجمع</button>" +
             "</div></details>" +
             '<div class="lecture-list" style="flex:1 1 100%"><b>محاضرة محاضرة</b>' + adminLectureRows(c, i) + "</div>" +
+            (!c.students.length
+              ? '<p class="sub" style="flex:1 1 100%;margin:4px 0 0">لسه مفيش طلاب في كشف السنة والترم ده.</p>'
+              : !c.sessions.length
+              ? '<p class="sub" style="flex:1 1 100%;margin:4px 0 0">لسه ما اتعملتش محاضرات للمادة دي، فالكل متعلم غايب في PDF النهاردة والمحاضرات والمجمع.</p>'
+              : "") +
             "</div></article>";
         });
         html += "</div>";
@@ -1094,16 +1151,26 @@
               (+a.lecture || 0) - (+b.lecture || 0);
           });
         }
-        if (!sessions.length)
-          throw lectureNo ? adminLectureName(+lectureNo) + " لسه ما اتعملتش في المادة دي."
-                : daily ? "مفيش محاضرة النهاردة في المادة دي."
-                      : "مفيش محاضرات منتهية لسه في المادة دي، فالمجمع لسه فاضي.";
+        // محمد: PDF يطلع حتى قبل أي محاضرة، والطلاب كلهم غايب.
+        // المجمع دايمًا 12 محاضرة، واللي لسه ما اتعملتش غايب ✗.
+        if (lectureNo && !sessions.length)
+          sessions = [{ id: "", lecture: +lectureNo, date: today, status: "not-held" }];
+        else if (daily && !sessions.length)
+          sessions = [{ id: "", lecture: 1, date: today, status: "not-held" }];
+        else if (!daily && !lectureNo) {
+          var haveLecture = {};
+          sessions.forEach(function (x) { if (+x.lecture >= 1) haveLecture[+x.lecture] = true; });
+          for (var ln = 1; ln <= 12; ln++)
+            if (!haveLecture[ln]) sessions.push({ id: "", lecture: ln, date: "", status: "not-held" });
+          sessions.sort(function (a, b) { return (+a.lecture || 0) - (+b.lecture || 0); });
+        }
         var atts = [];
         for (var i = 0; i < sessions.length; i += 8) {
           var part = await Promise.all(sessions.slice(i, i + 8).map(async function (sess) {
             var att = {};
-            (await db.collection("sessions").doc(sess.id).collection("attendance").get())
-              .forEach(function (x) { att[x.id] = x.data(); });
+            if (sess.id)
+              (await db.collection("sessions").doc(sess.id).collection("attendance").get())
+                .forEach(function (x) { att[x.id] = x.data(); });
             return att;
           }));
           atts.push.apply(atts, part);
@@ -1434,11 +1501,10 @@
          القوائم بتتبني من هيكل الجامعة وجدول المواد، مش من الكشوفات
          المستوردة بس، فكل الكليات والأقسام والسنين ومواد السنة والترم
          بتظهر حتى لو لسه مفيش كشف ليها. قبل كده القوائم كانت من
-         الكشوفات بس، فحوسبة تانية كان بيظهر فيها Probability لوحدها
-         لأنها المادة الوحيدة اللي اتستورد كشفها. الطلاب نفسهم من
-         الكشوفات المستوردة في نفس الكلية/القسم/السنة/الجروب. */
+         الكشوفات بس. الطلاب من الكشف الرئيسي للكلية/القسم/السنة:
+         نفس الطلاب لكل المواد وفي الترمين، والجروبات من البيانات. */
       var toolPath = { faculty: DEFAULT_FACULTY, department: DEFAULT_DEPARTMENT,
-        cohort: String(DEFAULT_COHORT), term: "1", subject: "", group: "", student: "" };
+        cohort: String(DEFAULT_COHORT), term: "1", group: "", student: "", search: "" };
       function studentMsg(text, kind) {
         var e = $("studentMsg"); if (!e) return;
         e.textContent = text; e.className = "msg " + (kind || "");
@@ -1453,42 +1519,6 @@
           return adminNormScopeText(y.faculty) === adminNormScopeText(toolPath.faculty) &&
             adminNormScopeText(y.department) === adminNormScopeText(toolPath.department) &&
             adminCohortOf(x.cohort) === +toolPath.cohort;
-        });
-      }
-      // مادة الجدول ومادة الكشف ممكن يختلفوا في الكتابة (Probability في
-      // الكشف وIntroduction to Probability (MAT203) في الجدول)، فالمقارنة
-      // بتتجاهل كود المادة بين القوسين وبتقبل الاسم المختصر جوّه الكامل.
-      function toolSubjectBase(v) {
-        return normSubject(v).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ")
-          .trim().toLowerCase();
-      }
-      function toolSubjectMatches(chosen, registered) {
-        var a = toolSubjectBase(chosen), b = toolSubjectBase(registered);
-        return !!a && !!b && (a === b || a.indexOf(b) !== -1 || b.indexOf(a) !== -1);
-      }
-      function toolSubjects() {
-        var scope = toolScope(), term = +toolPath.term;
-        var catalog = subjectsForScope(scope, term);
-        var otherTerm = subjectsForScope(scope, term === 2 ? 1 : 2);
-        var rows = toolScopeRows().filter(function (x) {
-          return adminTermOf(x.term) === term && !isTermRosterSubject(x.subject);
-        });
-        var names = catalog.slice();
-        rows.forEach(function (x) {
-          var name = normSubject(x.subject);
-          if (!name || isLegacySubject(name)) return;
-          if (names.some(function (n) { return toolSubjectMatches(n, name); })) return;
-          // مادة ليها كشف في الترم المختار نفسه بتظهر حتى لو مش في جدول
-          // الترم ده، لكن مواد الترم التاني ما تظهرش هنا خالص.
-          names.push(name);
-        });
-        return names.map(function (name) {
-          var seen = {}, cnt = 0;
-          toolTermRows(term).forEach(function (x) {
-            var uid = String(x.uid || x.studentId || "");
-            if (uid && !seen[uid]) { seen[uid] = true; cnt++; }
-          });
-          return { value: name, label: name, count: cnt };
         });
       }
       function fillToolSelect(id, options, preferred, emptyLabel) {
@@ -1506,80 +1536,30 @@
         sel.value = chosen; sel.disabled = false;
         return chosen;
       }
-      function toolTermRows(termWanted) {
-        var seen = {};
-        return toolScopeRows().filter(function (x) {
+      // الكشف الرئيسي: طلاب الكلية/القسم/السنة مرة واحدة لكل المواد
+      // والترمين. سجل الاستيراد ممكن يكون تحت مادة وترم واحد
+      // (Probability ترم أول مثلًا)، لكن الطالب نفسه طالب السنة كلها،
+      // فبيظهر في الترم الأول والتاني ومن غير اسم مادة.
+      function toolMasterRows(groupWanted) {
+        var byUid = {};
+        toolScopeRows().forEach(function (x) {
           var uid = String(x.uid || x.studentId || "");
-          return uid && adminTermOf(x.term) === termWanted &&
-            (!toolPath.group || adminGroupOf(x.group) === toolPath.group) &&
-            !seen[uid] && (seen[uid] = true);
+          if (!uid) return;
+          if (groupWanted && adminGroupOf(x.group) !== groupWanted) return;
+          var prev = byUid[uid];
+          // فضّل سجل الكشف الرئيسي الصريح لو موجود، وإلا أي سجل.
+          if (!prev || (isTermRosterSubject(x.subject) &&
+              !isTermRosterSubject(prev.subject))) byUid[uid] = x;
         });
+        return Object.keys(byUid).map(function (k) { return byUid[k]; });
       }
-      // نفس منطق الدكتور: النسخ يظهر بس لو مفيش كشف في الترم المختار
-      // وكشف السنة موجود في الترم التاني، أو النسخ وقف في النص ولسه
-      // فيه طلاب ناقصين من كشف السنة المنسوخ.
-      function toolTermCopyPlan() {
-        var term = +toolPath.term || 1;
-        var target = toolTermRows(term);
-        var targetRoster = target.filter(function (x) {
-          return isTermRosterSubject(x.subject);
+      function toolGroups() {
+        var seen = {};
+        toolMasterRows("").forEach(function (x) {
+          var g = adminGroupOf(x.group);
+          if (g) seen[g] = true;
         });
-        if (target.length && !targetRoster.length) return null;
-        var have = {};
-        targetRoster.forEach(function (x) { have[String(x.uid)] = true; });
-        var missing = toolTermRows(term === 2 ? 1 : 2).filter(function (x) {
-          return !have[String(x.uid)];
-        });
-        return missing.length ? { term: term, missing: missing } : null;
-      }
-      var copyingToolTermRoster = false;
-      async function copyToolTermRoster() {
-        if (copyingToolTermRoster || busy) return;
-        var plan = toolTermCopyPlan();
-        if (!plan) return renderStudentOptions();
-        var fromTerm = plan.term === 2 ? 1 : 2;
-        if (!confirm("انسخ كشف السنة من " +
-            termLabel(fromTerm) + " إلى " + termLabel(plan.term) + "؟\nالمكان: " +
-            toolPath.faculty + " - " + toolPath.department + " - " +
-            yearLabel(+toolPath.cohort) +
-            (toolPath.group ? " - جروب " + toolPath.group : " - كل الجروبات") +
-            ".\nالكشف الأصلي هيفضل زي ما هو، والمنسوخ هيظهر في " +
-            termLabel(plan.term) + " بس.")) return;
-        copyingToolTermRoster = true; busy = true;
-        var btn = $("copyToolTermRosterBtn");
-        if (btn) btn.disabled = true;
-        try {
-          var done = 0;
-          for (var i = 0; i < plan.missing.length; i += 400) {
-            var chunk = plan.missing.slice(i, i + 400);
-            var b = db.batch();
-            chunk.forEach(function (x) {
-              var rowScope = { faculty: toolPath.faculty,
-                department: toolPath.department, cohort: +toolPath.cohort,
-                group: adminGroupOf(x.group) || "A" };
-              var courseKey = termRosterCourseKey(rowScope, plan.term);
-              var ownerUid = x.ownerUid || (currentUser && currentUser.uid) || "";
-              b.set(db.collection("courseStudents").doc(
-                courseDocId(ownerUid, courseKey, String(x.uid))), {
-                ownerUid: ownerUid, subject: TERM_ROSTER_SUBJECT,
-                subjectKey: subjectKeyOf(TERM_ROSTER_SUBJECT),
-                courseKey: courseKey, studentId: String(x.uid),
-                name: String(x.name || "").slice(0, 80), group: rowScope.group,
-                faculty: rowScope.faculty, department: rowScope.department,
-                cohort: rowScope.cohort, term: String(plan.term) });
-            });
-            await b.commit();
-            done += chunk.length;
-            studentMsg("بينسخ كشف السنة للترم ده… " + done + " من " +
-              plan.missing.length, "warn");
-          }
-          await loadRosterExisting();
-          studentMsg("اتنسخ " + done + " طالب إلى " + termLabel(plan.term) +
-            ". اختار الطالب واعمل فك الربط.", "ok");
-        } catch (e) {
-          studentMsg("النسخ ما كملش (النت؟). دوس نسخ تاني، والموجود مش هيتكرر.", "err");
-          renderStudentOptions();
-        } finally { copyingToolTermRoster = false; busy = false; }
+        return Object.keys(seen).sort();
       }
       function renderStudentOptions() {
         if (!$("toolFaculty")) return;
@@ -1599,77 +1579,50 @@
         toolPath.term = fillToolSelect("toolTerm", [1, 2].map(function (t) {
           return { value: String(t), label: termLabel(t) };
         }), toolPath.term, "مفيش ترم");
-        var subjects = toolSubjects();
-        // أول فتح أو تغيير مكان: المادة اللي ليها كشف فعلًا هي اللي
-        // تتختار، وباقي مواد الجدول موجودة في السهم جنبها.
-        var preferredSubject = toolPath.subject ||
-          (subjects.filter(function (x) { return x.count > 0; })[0] || {}).value || "";
-        toolPath.subject = fillToolSelect("toolSubject", subjects, preferredSubject,
-          "لسه مفيش مواد في الجدول للسنة دي");
+        // الجروبات من البيانات نفسها بس: تحاليل أولى A/B/C،
+        // وحوسبة تانية A/B، من غير جروبات فاضية.
+        var groups = toolGroups();
+        if (toolPath.group && groups.indexOf(toolPath.group) === -1)
+          toolPath.group = "";
         toolPath.group = fillToolSelect("toolGroup",
           [{ value: "", label: "كل الجروبات" }].concat(
-            "ABCDEFGH".split("").map(function (g) {
+            groups.map(function (g) {
               return { value: g, label: "جروب " + g };
             })), toolPath.group, "مفيش جروبات");
-        var scopeRows = toolScopeRows();
         var term = +toolPath.term || 1;
-        // صارم: الترم المختار بس، وداخله كشف المادة المختارة أو كشف
-        // السنة المنسوخ للترم ده. مفيش بديل من ترم أو مادة تانية.
-        var display = toolTermRows(term);
-        display.sort(function (a, b) {
-          var am = toolSubjectMatches(toolPath.subject, a.subject) ? 0 : 1;
-          var bm = toolSubjectMatches(toolPath.subject, b.subject) ? 0 : 1;
-          return am - bm || (isTermRosterSubject(a.subject) ? 1 : 0) -
-            (isTermRosterSubject(b.subject) ? 1 : 0);
-        });
-        var seenUid = {};
-        display = display.filter(function (x) {
-          var uid = String(x.uid || x.studentId || "");
-          if (!uid || seenUid[uid]) return false;
-          seenUid[uid] = true;
-          return true;
+        // نفس طلاب السنة في الترمين ولكل المواد، والبحث جوه
+        // الكلية/القسم/السنة/الجروب المختارين بس.
+        var q = adminNormAr(toolPath.search || "");
+        var shown = toolMasterRows(toolPath.group).filter(function (x) {
+          if (!q) return true;
+          return adminNormAr(adminDisplayName(x.name)).indexOf(q) !== -1 ||
+            String(x.uid || "").indexOf(q) !== -1;
         }).sort(function (a, b) {
           return adminDisplayName(a.name).localeCompare(adminDisplayName(b.name), "ar") ||
             String(a.uid).localeCompare(String(b.uid), "ar");
         });
-        var shown = display;
         toolPath.student = fillToolSelect("studentSel",
           shown.map(function (x) {
             return { value: x.docId,
               label: adminDisplayName(x.name) + " — " + x.uid +
-                (x.group ? " · جروب " + x.group : "") + " · " + termLabel(x.term) };
+                (x.group ? " · جروب " + adminGroupOf(x.group) : "") +
+                " · " + termLabel(term) };
           }), toolPath.student,
+          q ? "مفيش طالب بالبحث ده جوه الاختيار ده" :
           "مفيش كشف طلاب في " + toolPath.faculty + " - " +
-          toolPath.department + " - " + yearLabel(+toolPath.cohort) + " - " +
-          termLabel(term) + " لسه");
-        var copyPlan = toolTermCopyPlan();
-        var copyWrap = $("toolCopyWrap");
-        if (copyWrap) {
-          copyWrap.innerHTML = copyPlan
-            ? '<p class="sub" style="margin:10px 0 0">كشف السنة موجود في ' +
-              esc(termLabel(copyPlan.term === 2 ? 1 : 2)) +
-              '، ومش بيظهر هنا عشان كل ترم لوحده.</p>' +
-              '<div class="student-acts"><button class="ghost green" ' +
-              'id="copyToolTermRosterBtn" type="button">انسخ كشف السنة للترم ده</button></div>'
-            : "";
-          var copyBtn = $("copyToolTermRosterBtn");
-          if (copyBtn) copyBtn.onclick = copyToolTermRoster;
-        }
+          toolPath.department + " - " + yearLabel(+toolPath.cohort) + " لسه");
         var st = selectedToolStudent();
         $("unbindStudentBtn").disabled = !st;
         $("deleteStudentBtn").disabled = !st;
-        var src = st ? (isTermRosterSubject(st.subject) ? "كشف السنة المنسوخ للترم ده" :
-          "كشف " + (st.subject || "المادة")) : "";
-        $("deleteStudentBtn").textContent = st ?
-          (isTermRosterSubject(st.subject) ? "حذف من كشف السنة المنسوخ" :
-           "حذف من كشف " + (st.subject || "المادة")) : "حذف من كشف المادة";
-        $("deleteStudentBtn").title = st ? "هيتحذف سجل الطالب من " + src + " بس" :
+        $("deleteStudentBtn").textContent = "حذف الطالب من الكشف الرئيسي";
+        $("deleteStudentBtn").title = st ?
+          "هيتحذف الطالب من الكشف الرئيسي للسنة، من كل المواد والترمين" :
           "اختار طالب الأول";
         if ($("deleteHint")) $("deleteHint").textContent = st ?
-          "الطالب المختار سجله في " + src + " (" + toolPath.faculty + " - " +
+          "الطالب المختار في الكشف الرئيسي (" + toolPath.faculty + " - " +
           toolPath.department + " - " + yearLabel(+toolPath.cohort) + " - " +
-          termLabel(term) + (st.group ? " - جروب " + st.group : "") +
-          "). الحذف بيشيل السجل ده بس، وفك الربط بيفك موبايله." :
+          termLabel(term) + (st.group ? " - جروب " + adminGroupOf(st.group) : "") +
+          ")، وهو نفس الطالب لكل مواد السنة. الحذف بيشيله من الكشف الرئيسي، وفك الربط بيفك موبايله." :
           "اختار طالب الأول عشان الحذف وفك الربط يشتغلوا.";
       }
       function onToolPathChange(level, value) {
@@ -1678,12 +1631,12 @@
           var yn = Math.min(Math.max(yearNumber(+toolPath.cohort), 1),
             facultyYears(value));
           toolPath.cohort = String(academicYearStart() - yn + 1);
-          toolPath.department = ""; toolPath.subject = ""; toolPath.student = "";
+          toolPath.department = ""; toolPath.group = ""; toolPath.student = "";
         }
         toolPath[level] = value;
-        if (level === "department" || level === "cohort" || level === "term") {
-          toolPath.subject = ""; toolPath.student = "";
-        } else if (level === "subject" || level === "group") {
+        if (level === "department" || level === "cohort") {
+          toolPath.group = ""; toolPath.student = "";
+        } else if (level === "term" || level === "group") {
           toolPath.student = "";
         }
         renderStudentOptions();
@@ -1718,24 +1671,34 @@
         if (busy) return;
         var st = selectedToolStudent();
         if (!st) return studentMsg("اختار طالب الأول", "warn");
-        var srcName = isTermRosterSubject(st.subject) ? "كشف السنة المنسوخ للترم ده" :
-          "كشف " + (st.subject || "المادة");
-        if (!confirm("هيتشال " + st.uid + " - " + adminDisplayName(st.name) + " من " + srcName +
-          " (" + (st.faculty || toolPath.faculty) + " - " + (st.department || toolPath.department) +
-          " - " + yearLabel(+(st.cohort || toolPath.cohort)) + " - " + termLabel(st.term) +
-          (st.group ? " - جروب " + st.group : "") +
-          ") بس. وجوده في مواد تانية وربط موبايله مش هيتأثروا.")) return;
+        // سجلات الطالب في الكشف الرئيسي للسنة دي بس (مهما كانت
+        // المادة أو الترم اللي اتستورد تحتها)، مش سنين أو أقسام تانية.
+        var records = toolScopeRows().filter(function (x) {
+          return String(x.uid || x.studentId || "") === String(st.uid);
+        });
+        if (!records.length) records = [st];
+        if (!confirm("هيتشال " + st.uid + " - " + adminDisplayName(st.name) +
+          " من الكشف الرئيسي (" + toolPath.faculty + " - " +
+          toolPath.department + " - " + yearLabel(+toolPath.cohort) +
+          (st.group ? " - جروب " + adminGroupOf(st.group) : "") +
+          ")، يعني من كل مواد السنة والترمين. ربط موبايله مش هيتأثر.")) return;
         busy = true; $("unbindStudentBtn").disabled = true; $("deleteStudentBtn").disabled = true;
         studentMsg("جاري الحذف…", "warn");
         try {
-          var b = db.batch();
-          b.delete(db.collection("courseStudents").doc(st.docId));
-          b.delete(db.collection("stats").doc(courseDocId(st.ownerUid, st.courseKey, st.uid)));
-          await b.commit();
+          for (var i = 0; i < records.length; i += 200) {
+            var b = db.batch();
+            records.slice(i, i + 200).forEach(function (x) {
+              b.delete(db.collection("courseStudents").doc(x.docId));
+              b.delete(db.collection("stats").doc(
+                courseDocId(x.ownerUid, x.courseKey, x.uid)));
+            });
+            await b.commit();
+          }
           await loadRosterExisting();
           if (typeof loadSubjects === "function") await loadSubjects();
           loadHealth();
-          toolPath.student = ""; studentMsg("اتحذف " + adminDisplayName(st.name) + " من " + srcName + ".", "ok");
+          toolPath.student = "";
+          studentMsg("اتحذف " + adminDisplayName(st.name) + " من الكشف الرئيسي.", "ok");
         } catch (e) {
           studentMsg(e && e.code === "permission-denied" ? "الحذف اترفض من الصلاحيات. اتأكد إنك داخل بحساب الأدمن وجرب تاني." : "الحذف ماحصلش (النت؟). جرب تاني.", "err");
         } finally {
@@ -1979,35 +1942,37 @@
       $("searchBox").addEventListener("input", function () { visibleReq = 2; visibleDoc = 2; render(); });
       $("docFacultyFilter").addEventListener("change", function () {
         docFilter.faculty = this.value;
-        docFilter.department = ""; docFilter.subject = ""; visibleDoc = 2; render();
+        visibleDoc = 2; render();
       });
       $("docDepartmentFilter").addEventListener("change", function () {
-        docFilter.department = this.value; docFilter.subject = ""; visibleDoc = 2; render();
+        docFilter.department = this.value; visibleDoc = 2; render();
       });
       $("docYearFilter").addEventListener("change", function () {
-        docFilter.year = this.value; docFilter.subject = ""; visibleDoc = 2; render();
+        docFilter.year = this.value; visibleDoc = 2; render();
       });
       $("docTermFilter").addEventListener("change", function () {
-        docFilter.term = this.value; docFilter.subject = ""; visibleDoc = 2; render();
+        docFilter.term = this.value; visibleDoc = 2; render();
       });
       $("docSubjectFilter").addEventListener("change", function () {
         docFilter.subject = this.value; visibleDoc = 2; render();
       });
+      // كل فلتر مستقل: تغيير الكلية أو القسم ما يصفّرش السنة ولا الترم،
+      // والقسم والمادة بيضلوا لو لسه صالحين في الاختيار الجديد وبيتفضّوا
+      // في العرض لو مش صالحين.
       $("subjectFacultyFilter").addEventListener("change", function () {
-        subjectYearTouched = false; selectedSubjectDepartment = "";
-        selectedSubjectPick = ""; renderSubjects();
+        renderSubjects();
       });
       $("subjectDepartmentFilter").addEventListener("change", function () {
         selectedSubjectDepartment = this.value;
-        subjectYearTouched = false; selectedSubjectPick = ""; renderSubjects();
+        renderSubjects();
       });
       $("subjectYearFilter").addEventListener("change", function () {
         selectedSubjectYear = +this.value;
-        subjectYearTouched = true; selectedSubjectPick = ""; renderSubjects();
+        subjectYearTouched = true; renderSubjects();
       });
       $("subjectTermFilter").addEventListener("change", function () {
         selectedSubjectTerm = +this.value;
-        selectedSubjectPick = ""; renderSubjects();
+        renderSubjects();
       });
       $("subjectPickFilter").addEventListener("change", function () {
         selectedSubjectPick = this.value;
@@ -2015,11 +1980,15 @@
       });
       [["toolFaculty", "faculty"], ["toolDepartment", "department"],
        ["toolYear", "cohort"], ["toolTerm", "term"],
-       ["toolSubject", "subject"], ["toolGroup", "group"],
+       ["toolGroup", "group"],
        ["studentSel", "student"]].forEach(function (pair) {
         $(pair[0]).addEventListener("change", function () {
           onToolPathChange(pair[1], this.value);
         });
+      });
+      $("toolSearch").addEventListener("input", function () {
+        toolPath.search = this.value; toolPath.student = "";
+        renderStudentOptions();
       });
       $("unbindStudentBtn").onclick = unbindStudent;
       $("deleteStudentBtn").onclick = deleteStudentAdmin;
@@ -2047,6 +2016,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102o"></script>
+      <script src="lang.js?v=20270102s"></script>
   </body>
 </html>
