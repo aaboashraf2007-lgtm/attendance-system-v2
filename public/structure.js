@@ -234,10 +234,11 @@ const SUBJECT_CATALOG = {
 };
 const normTerm = (t) => (+t === 2 ? 2 : 1);
 const termLabel = (t, en = false) => en ? `Term ${normTerm(t)}` : (normTerm(t) === 2 ? "الترم الثاني" : "الترم الأول");
-// كشف السنة لترم واحد: سجلات تنظيمية لفك الربط بس، مش مادة دراسية.
-// كل ترم ليه سجلاته لوحده (الترم داخل courseKey) عشان طلاب الترم الأول
-// ما يظهروش في الترم الثاني ولا العكس، واسمها ما يدخلش قوائم المواد
-// ولا كروت التقارير. النسخ بيحصل بزرار صريح من كشف السنة في الترم التاني.
+// كشف السنة: سجلات تنظيمية بس، مش مادة دراسية، واسمها ما يدخلش
+// قوائم المواد ولا كروت التقارير. طلاب السنة هم نفسهم في الترمين،
+// فالكشف بيظهر في الترم الأول والتاني من غير نسخ يدوي ولا إعادة
+// استيراد؛ والجلسة بتجهّز سجلات مفتاح ترمها لوحدها قبل ما تفتح
+// عشان تحقق QR في القواعد يلاقي الطالب.
 const TERM_ROSTER_SUBJECT = "كشف السنة";
 const isTermRosterSubject = (s) => normSubject(s) === TERM_ROSTER_SUBJECT;
 const termRosterCourseKey = (scope, term) =>
@@ -253,7 +254,6 @@ const masterRosterStudents = (rows, scope, term, group) => {
     const y = normScope(r), uid = String(r.uid || r.studentId || "");
     if (!uid || seen.has(uid)) return false;
     if (y.faculty !== x.faculty || y.department !== x.department || y.cohort !== x.cohort) return false;
-    if (normTerm(r.term) !== normTerm(term)) return false;
     if (group && String(r.group || "") !== String(group)) return false;
     seen.add(uid); return true;
   });

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102ah" />
+    <link rel="stylesheet" href="style.css?v=20270102ai" />
   </head>
   <body>
     <div class="card">
@@ -65,8 +65,6 @@
         <section class="prof-section" id="rosterSection" aria-labelledby="addStudentTitle">
           <div class="prof-section-head"><span class="prof-step">2</span><div><h3 id="addStudentTitle">إضافة طالب واحد</h3><p>لإضافة طالب جديد لكشف المادة الحالية يدويًا.</p></div></div>
         <p class="sub roster-count" id="rosterInfo"></p>
-        <button type="button" class="btn btn-green hidden" id="copyRosterBtn" onclick="copyYearRoster()">جهّز كشف الترم الرئيسي مرة واحدة</button>
-        <div class="msg" id="copyRosterMsg" aria-live="polite"></div>
         <div class="row scope-row">
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
           <div><label for="addDepartment">القسم</label><select id="addDepartment"></select></div>
@@ -305,11 +303,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102ah"></script>
-    <script src="structure.js?v=20270102ah"></script>
-    <script src="import-file.js?v=20270102ah"></script>
-    <script src="common.js?v=20270102ah"></script>
-    <script src="monitor.js?v=20270102ah"></script>
+    <script src="firebase-config.js?v=20270102ai"></script>
+    <script src="structure.js?v=20270102ai"></script>
+    <script src="import-file.js?v=20270102ai"></script>
+    <script src="common.js?v=20270102ai"></script>
+    <script src="monitor.js?v=20270102ai"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -699,19 +697,9 @@
           `<option data-no-i18n value="${escHtml(x.name)} (${escHtml(x.uid)})"></option>`).join("");
         if (editDocId && (!isAdminUser || allUnbindLoaded)) fillStudentForm();
         const subj = currentSubject();
-        const scopeNow = readScope("sessFaculty","sessDepartment","sessCohort");
-        const masterKey = masterRosterCourseKey({ ...scopeNow, group: list[0]?.group || $("group").value }, currentTerm());
-        const masterReady = list.length && list.every((x) =>
-          students.some((y) => y.uid === x.uid && isTermRosterSubject(y.subject) &&
-            normTerm(y.term) === currentTerm()));
         $("rosterInfo").innerText = !subj ? "اختار الكلية والقسم والسنة والترم والمادة. طلاب الترم هم طلاب كل مواده."
           : list.length ? `دول طلاب كل مواد ${termLabel(currentTerm())}، وبيظهروا في ${subj} وكل مواد الترم من غير نسخ لكل مادة.`
             : `مفيش طلاب لسه في كشف ${termLabel(currentTerm())}. استورد كشف السنة مرة واحدة وهيظهر في كل مواد الترم.`;
-        const copyBtn = $("copyRosterBtn");
-        if (copyBtn) {
-          copyBtn.classList.toggle("hidden", !(list.length && !masterReady));
-          copyBtn.textContent = "جهّز كشف الترم الرئيسي مرة واحدة";
-        }
       }
       // الجروب الأكثر استخدامًا في الكشف (بنقترحه بس، والدكتور بيغيّره)
       const mainGroup = () => {
@@ -785,26 +773,31 @@
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
       }
 
-      // تجهيز الكشف الرئيسي مرة واحدة من بيانات قديمة تحت مادة واحدة:
-      // بعدها كل مواد الترم تستخدم نفس الطلاب من غير نسخ لكل مادة.
-      let copyingRoster = false;
-      async function copyYearRoster() {
-        if (copyingRoster) return;
-        const list = subjectStudents();
-        if (!list.length) return;
-        if (!confirm(`جهّز كشف ${termLabel(currentTerm())} الرئيسي من طلاب السنة الحاليين؟
-بعدها هيظهروا في كل مواد الترم من غير نسخ لكل مادة.`)) return;
-        copyingRoster = true;
-        const btn = $("copyRosterBtn"); btn.disabled = true;
-        try {
-          const scope = readScope("sessFaculty","sessDepartment","sessCohort");
-          const r = await addStudents(list.map((x) => ({ name: x.name, uid: x.uid, group: x.group })),
-            { ...scope, term: currentTerm() });
-          msg("copyRosterMsg", "كشف الترم الرئيسي جاهز. الطلاب يقدروا يسجلوا QR في كل مواد الترم.", "ok");
-          renderStudentSelectors();
-        } catch (e) {
-          msg("copyRosterMsg", "التجهيز ما كملش، جرّب تاني والموجود مش هيتكرر.", "err");
-        } finally { copyingRoster = false; btn.disabled = false; }
+      // تجهيز سجلات الكشف الرئيسي لمفتاح ترم الجلسة تلقائيًا: الطلاب
+      // ممكن يكونوا متخزنين تحت ترم تاني أو مادة قديمة، وقواعد QR
+      // بتدوّر عليهم بمفتاح كشف ترم الجلسة، فمن غير السجلات دي
+      // التسجيل بيترفض رغم إن الأسماء ظاهرة. بيحصل مرة واحدة لكل
+      // ترم/جروب، وبعدها مفيش كتابة.
+      async function ensureMasterRoster(scope, term, group) {
+        const key = masterRosterCourseKey(scope, term);
+        const list = masterRosterStudents(students, scope, term, group);
+        const missing = list.filter((x) => !students.some((y) =>
+          y.uid === x.uid && y.courseKey === key));
+        for (let i = 0; i < missing.length; i += 400) {
+          const b = db.batch();
+          missing.slice(i, i + 400).forEach((x) => {
+            const docId = courseDocId(meUid, key, x.uid);
+            b.set(db.collection("courseStudents").doc(docId), {
+              ownerUid: meUid, subject: TERM_ROSTER_SUBJECT,
+              subjectKey: subjectKeyOf(TERM_ROSTER_SUBJECT), courseKey: key,
+              studentId: x.uid, name: x.name, group: x.group,
+              faculty: scope.faculty, department: scope.department,
+              cohort: scope.cohort, term: String(normTerm(term)) });
+          });
+          await b.commit();
+        }
+        if (missing.length) await loadRoster();
+        return list.length;
       }
       // إضافة طالب واحد من الفورم: الاسم مطلوب، الرقم الجامعي اختياري
       let addingStudent = false;
@@ -907,7 +900,7 @@
             const b = db.batch();
             b.set(db.collection("courseStudents").doc(newDocId), entry);
             if (newDocId !== oldDocId) b.delete(db.collection("courseStudents").doc(oldDocId));
-            b.delete(db.collection("enrollments").doc(oldUid));
+            if (e.exists) b.delete(db.collection("enrollments").doc(oldUid));
             if (devUid) b.delete(db.collection("uids").doc(devUid));
             await b.commit();
           } else if (newDocId !== oldDocId) {
@@ -923,11 +916,13 @@
           const newStatsId = courseDocId(ownerUid, courseKey, uid);
           if (oldStatsId !== newStatsId) {
             const snap = await db.collection("stats").doc(oldStatsId).get();
-            const b = db.batch();
-            if (snap.exists) b.set(db.collection("stats").doc(newStatsId),
-              { ...snap.data(), courseKey, studentId: uid, updatedAt: Date.now() });
-            b.delete(db.collection("stats").doc(oldStatsId));
-            await b.commit();
+            if (snap.exists) {
+              const b = db.batch();
+              b.set(db.collection("stats").doc(newStatsId),
+                { ...snap.data(), courseKey, studentId: uid, updatedAt: Date.now() });
+              b.delete(db.collection("stats").doc(oldStatsId));
+              await b.commit();
+            }
           }
         };
         try {
@@ -1303,6 +1298,13 @@
           }
         } catch (e) { /* التحذير اختياري: فشله ما يوقفش بدء الجلسة */ }
         startingSession = true; busyBtn("startBtn", true, "جاري بدء الجلسة…");
+        try { await ensureMasterRoster(scope, currentTerm(), group); }
+        catch (e) {
+          startingSession = false; busyBtn("startBtn", false);
+          m.className = "msg err";
+          m.innerText = "تجهيز كشف الترم ما كملش (النت أو الصلاحيات)، فالجلسة ما بدأتش عشان تسجيل QR ما يترفضش. جرب تاني.";
+          return;
+        }
         m.innerText = $("useLoc").checked ? "جاري تحديد موقع القاعة..." : "جاري بدء الجلسة...";
         const useLoc = $("useLoc").checked;
         let lat, lng, radius, box;
@@ -1578,7 +1580,11 @@
 
       // ---- التقارير ----
       function reportRows(sess, att) {
-        const list = students.filter((x) => x.courseKey === (sess.courseKey || courseKeyOf(sess.subject, sess)));
+        // التقرير من الكشف الرئيسي للسنة/الجروب (فيه الغايبين وأسماؤهم)،
+        // مش من سجلات مفتاح المادة اللي غالبًا فاضية لأن الطلاب متخزنين
+        // تحت كشف السنة.
+        const list = masterRosterStudents(students, normScope(sess), sess.term, String(sess.group || ""))
+          .slice().sort((a, b) => a.name.localeCompare(b.name, "ar"));
         const sm = tsMs(sess.createdAt);
         const rows = list.map((s, i) => {
           const a = att[s.id];
@@ -1589,7 +1595,7 @@
         // الكشف أو اتغيّرت دفعته بعدها، فالـ PDF ما يطلعش فاضي.
         const inList = new Set(list.map((s) => String(s.id)));
         Object.keys(att || {}).filter((id) => !inList.has(String(id))).sort((a, b) => +a - +b).forEach((id) => {
-          const a = att[id], st = list.find((x) => String(x.id) === String(id));
+          const a = att[id], st = students.find((x) => String(x.uid) === String(id));
           rows.push({ i: rows.length + 1, uid: st ? st.uid : id, name: st ? st.name : `طالب رقم ${id}`,
             status: effStatus(a, sm), time: a ? fmtTime(tsMs(a.time)) : "-", dist: a && a.distance >= 0 ? a.distance : "-" });
         });
@@ -1670,7 +1676,10 @@
         const term = normTerm($("aggTerm").value);
         const scope = { ...readScope("aggFaculty","aggDepartment","aggCohort"), group: $("aggGroup").value };
         const courseKey = courseKeyOf(subject, scope);
-        const snap = await db.collection("sessions").where("courseKey", "==", courseKey).limit(200).get();
+        // ownerUid في الاستعلام نفسه: قواعد Firestore بترفض استعلام
+        // الجلسات من غيره لأي دكتور مش أدمن.
+        const snap = await db.collection("sessions").where("ownerUid", "==", meUid)
+          .where("courseKey", "==", courseKey).limit(200).get();
         const inAggScope = (x) => { const y = normScope(x);
           return y.faculty.trim() === scope.faculty.trim() &&
             y.department.trim() === scope.department.trim() && y.cohort === scope.cohort; };
@@ -1979,7 +1988,11 @@
           return;
         }
         docs.sort((a, b) => +a.sid - +b.sid).forEach((r) => {
-          const st = students.find((x) => x.id === +r.sid && x.courseKey === (s.courseKey || courseKeyOf(s.subject, s)));
+          const st = students.find((x) => x.uid === String(r.sid) &&
+            normScope(x).faculty === normScope(s).faculty &&
+            normScope(x).department === normScope(s).department &&
+            normScope(x).cohort === normScope(s).cohort) ||
+            students.find((x) => x.uid === String(r.sid));
           const name = st ? st.name : `طالب رقم ${r.sid}`;
           const row = document.createElement("div");
           row.className = "past rec";
@@ -2033,10 +2046,14 @@
 
       // ---- حذف طالب: من الكشف + ربط الموبايل + النسبة ----
       async function deleteStudentDocs(entry) {
-        // يتشال من كشف المادة دي بس: وجوده عند دكتور/مادة تانية وربط موبايله زي ما هما
+        // يتشال من كشف المادة دي بس: وجوده عند دكتور/مادة تانية وربط موبايله زي ما هما.
+        // حذف مستند إحصائية مش موجود بيوقّع الباتش كله عند الدكتور العادي،
+        // فبنتأكد إنه موجود الأول.
+        const statsRef = db.collection("stats").doc(courseDocId(entry.ownerUid || meUid, entry.courseKey, entry.uid));
+        const statsSnap = await statsRef.get().catch(() => null);
         const b = db.batch();
         b.delete(db.collection("courseStudents").doc(entry.docId));
-        b.delete(db.collection("stats").doc(courseDocId(entry.ownerUid || meUid, entry.courseKey, entry.uid)));
+        if (statsSnap && statsSnap.exists) b.delete(statsRef);
         await b.commit();
       }
       async function deleteStudent() {
@@ -2184,7 +2201,10 @@
           const snap = await db.collection("sessions").where("ownerUid", "==", meUid).get();
           const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
             .filter((x) => x.status === "closed");
-          const per = {}, tot = {};
+          // النسبة لكل مادة لوحدها بمفتاح المادة (زي ما صفحة الطالب
+          // بتقراها)، وطلاب كل جلسة من الكشف الرئيسي لسنتها/جروبها،
+          // فحذف محاضرة بيحدّث النسبة فعلًا.
+          const byKey = new Map();
           for (let i = 0; i < all.length; i += 8) {
             await Promise.all(all.slice(i, i + 8).map(async (sess) => {
               const att = {};
@@ -2192,28 +2212,28 @@
                 .forEach((x) => (att[x.id] = x.data()));
               const ck = sess.courseKey || courseKeyOf(sess.subject, sess);
               const sm = tsMs(sess.createdAt);
-              students.filter((x) => x.courseKey === ck && (!x.term || normTerm(x.term) === normTerm(sess.term))).forEach((st) => {
-                tot[st.docId] = (tot[st.docId] || 0) + 1;
-                const p = per[st.docId] = per[st.docId] || { present: 0, late: 0, excused: 0, absent: 0 };
-                p[effStatus(att[st.uid], sm)]++;
+              masterRosterStudents(students, normScope(sess), sess.term, String(sess.group || "")).forEach((st) => {
+                const key = ck + "|" + st.uid;
+                const r = byKey.get(key) || { ck, sess, st, present: 0, late: 0, excused: 0, absent: 0, total: 0 };
+                r.total++;
+                r[effStatus(att[st.uid], sm)]++;
+                byKey.set(key, r);
               });
             }));
           }
-          const rows = students.map((st) => {
-            const p = per[st.docId] || { present: 0, late: 0, excused: 0, absent: 0 };
-            const t = tot[st.docId] || 0;
-            return { st, ...p, total: t,
-              pct: t ? Math.round((100 * (p.present + p.late + p.excused)) / t) : 0 };
-          });
+          const rows = [...byKey.values()];
           for (let i = 0; i < rows.length; i += 400) {
             const b = db.batch();
             rows.slice(i, i + 400).forEach((r) => b.set(
-              db.collection("stats").doc(courseDocId(meUid, r.st.courseKey, r.st.uid)), {
-                ownerUid: meUid, subject: r.st.subject, subjectKey: r.st.subjectKey,
-                courseKey: r.st.courseKey, studentId: r.st.uid,
-                term: String(normTerm(r.st.term)),
+              db.collection("stats").doc(courseDocId(meUid, r.ck, r.st.uid)), {
+                ownerUid: meUid, subject: r.sess.subject,
+                subjectKey: r.sess.subjectKey || subjectKeyOf(r.sess.subject),
+                courseKey: r.ck, studentId: r.st.uid,
+                term: String(normTerm(r.sess.term)),
                 present: r.present, late: r.late, excused: r.excused, absent: r.absent,
-                total: r.total, pct: r.pct, updatedAt: Date.now(),
+                total: r.total,
+                pct: r.total ? Math.round((100 * (r.present + r.late + r.excused)) / r.total) : 0,
+                updatedAt: Date.now(),
               }));
             await b.commit();
           }
@@ -2225,6 +2245,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102ah"></script>
+      <script src="lang.js?v=20270102ai"></script>
   </body>
 </html>
