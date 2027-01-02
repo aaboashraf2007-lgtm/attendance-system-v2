@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102a" />
+    <link rel="stylesheet" href="style.css?v=20270102b" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -296,11 +296,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102a"></script>
-    <script src="structure.js?v=20270102a"></script>
-    <script src="import-file.js?v=20270102a"></script>
-    <script src="monitor.js?v=20270102a"></script>
-    <script src="passkey.js?v=20270102a"></script>
+    <script src="firebase-config.js?v=20270102b"></script>
+    <script src="structure.js?v=20270102b"></script>
+    <script src="import-file.js?v=20270102b"></script>
+    <script src="monitor.js?v=20270102b"></script>
+    <script src="passkey.js?v=20270102b"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -911,7 +911,11 @@
             " (" + termCounts[t] + ")</option>";
         }).join("");
         tSel.value = String(selectedSubjectTerm);
-        var inTerm = inYear.filter(function (c) { return courseTerm(c) === selectedSubjectTerm; });
+        // كشف موجود فعلًا بيظهر مهما كان فلتر الترم (COM101 ترم ثاني)،
+        // والمحاضرات من غير كشف بتفضل بفلتر الترم.
+        var inTerm = inYear.filter(function (c) {
+          return courseTerm(c) === selectedSubjectTerm || c.students.length > 0;
+        });
         // السهم يعرض كل مواد السنة والترم من جدول المواد للقسم المختار
         // بس (ولو «كل الأقسام» يبقى كل أقسام الكلية المختارة)، مش بس اللي
         // اتستورد كشفها، وإلا السنة اللي فيها كشف واحد هتظهر مادة واحدة،
@@ -1371,10 +1375,9 @@
           var name = normSubject(x.subject);
           if (!name || isLegacySubject(name)) return;
           if (names.some(function (n) { return toolSubjectMatches(n, name); })) return;
-          // مادة مسجلة من ترم تاني في الجدول ما تتزودش هنا، والمادة اللي
-          // مش في الجدول أصلًا بتظهر في الترم اللي اتسجلت بيه.
-          var inOther = otherTerm.some(function (n) { return toolSubjectMatches(n, name); });
-          if (inOther || adminTermOf(x.term) !== term) return;
+          // مادة ليها كشف فعلًا بتظهر دايمًا حتى لو من ترم تاني في
+          // الجدول (COM101 ترم ثاني وكشف حوسبة أولى تحتها)، عشان
+          // الطلاب يتلاقوا في فك الربط مهما كان فلتر الترم.
           names.push(name);
         });
         return names.map(function (name) {
@@ -1844,6 +1847,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102a"></script>
+      <script src="lang.js?v=20270102b"></script>
   </body>
 </html>

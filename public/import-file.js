@@ -164,7 +164,7 @@
 
   async function parseExcel(file) {
     if (!window.XLSX)
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.19.3/xlsx.full.min.js");
+      await loadScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
     var wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
     var rows = [];
     wb.SheetNames.forEach(function (sn) {

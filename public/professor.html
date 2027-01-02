@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102a" />
+    <link rel="stylesheet" href="style.css?v=20270102b" />
   </head>
   <body>
     <div class="card">
@@ -273,11 +273,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102a"></script>
-    <script src="structure.js?v=20270102a"></script>
-    <script src="import-file.js?v=20270102a"></script>
-    <script src="common.js?v=20270102a"></script>
-    <script src="monitor.js?v=20270102a"></script>
+    <script src="firebase-config.js?v=20270102b"></script>
+    <script src="structure.js?v=20270102b"></script>
+    <script src="import-file.js?v=20270102b"></script>
+    <script src="common.js?v=20270102b"></script>
+    <script src="monitor.js?v=20270102b"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -315,6 +315,27 @@
       const currentSubject = () => normSubject($("subject").value);
       const currentSubjectKey = () => subjectKeyOf(currentSubject());
       const subjectStudents = () => students.filter((x) => x.subjectKey === currentSubjectKey());
+      // كشف المادة فاضي (الكشف اتستورد تحت مادة تانية لنفس السنة، زي
+      // حوسبة ثانية تحت MAT203 وCOM201 فاضية): نعرض كشف نفس الكلية/
+      // القسم/السنة من غير نسخ أو تكرار بيانات، والدكتور يشوف طلابه.
+      const yearRoster = (scope, group) => {
+        const seen = new Set();
+        return students.filter((x) => {
+          const y = normScope(x);
+          if (y.faculty !== scope.faculty || y.department !== scope.department ||
+              y.cohort !== scope.cohort) return false;
+          if (group && String(x.group || "") !== group) return false;
+          if (seen.has(x.uid)) return false;
+          seen.add(x.uid); return true;
+        });
+      };
+      const subjectStudentsOrYear = () => {
+        const own = subjectStudents();
+        if (own.length || !currentSubject()) return { list: own, fallback: false };
+        const scope = readScope("sessFaculty","sessDepartment","sessCohort");
+        const list = yearRoster(scope, "");
+        return { list, fallback: list.length > 0 };
+      };
       // بحث تعديل/حذف طالب في الاتجاهين: جزء من الاسم يطلّع الرقم،
       // والرقم (أو جزء منه) يطلّع الاسم، والاختيار بيملأ الخانات.
       function renderEditSuggest() {
@@ -564,7 +585,8 @@
         renderStudentSelectors();
       }
       function renderStudentSelectors() {
-        const list = subjectStudents().slice().sort((a,b) =>
+        const subjRoster = subjectStudentsOrYear();
+        const list = subjRoster.list.slice().sort((a,b) =>
           scopeLabel(a).localeCompare(scopeLabel(b),"ar") || a.name.localeCompare(b.name,"ar"));
         editLabels = new Map(list.map((x) => [`${x.name} (${x.uid})`, x.docId]));
         if (!list.some((x) => x.docId === editDocId)) editDocId = list.length ? list[0].docId : "";
@@ -576,7 +598,10 @@
         fillStudentForm();
         const subj = currentSubject();
         $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
-          : list.length ? `عدد طلاب ${subj} في كشفك: ${list.length}` : `مفيش طلاب لسه في كشف ${subj}. استورد قائمة المادة دي.`;
+          : list.length ? (subjRoster.fallback
+              ? `كشف ${subj} لسه فاضي، وده كشف نفس السنة والقسم (${list.length} طالب) من مادة تانية، من غير نسخ بيانات.`
+              : `عدد طلاب ${subj} في كشفك: ${list.length}`)
+            : `مفيش طلاب لسه في كشف ${subj}. استورد قائمة المادة دي.`;
       }
       // الجروب الأكثر استخدامًا في الكشف (بنقترحه بس، والدكتور بيغيّره)
       const mainGroup = () => {
@@ -1007,12 +1032,19 @@
         btn.disabled = true;
         // طلاب جلسة المادة دي بس، مش كل الطلاب اللي في النظام
         const ids = [...new Set(groupStudents().map((x) => x.uid))];
-        let bound = [];
+        let bound = [], notMine = 0;
         try {
-          for (let i = 0; i < ids.length; i += 20) {
-            const snaps = await Promise.all(ids.slice(i, i + 20).map((id) =>
+          // دفعات 10 بس: حد قراءات القواعد في العملية الواحدة 20،
+          // والدفعة الكبيرة كانت بتفشل من حوالي 20 طالب.
+          for (let i = 0; i < ids.length; i += 10) {
+            const snaps = await Promise.all(ids.slice(i, i + 10).map((id) =>
               db.collection("enrollments").doc(id).get().catch(() => null)));
-            snaps.forEach((e, j) => { if (e && e.exists) bound.push({ id: ids[i + j], uid: e.data().uid || null }); });
+            snaps.forEach((e, j) => {
+              if (!e || !e.exists) return;
+              // الدكتور يفك ربط طلابه هو بس (ownerUid)، والباقي للأدمن
+              if (!isAdminUser && e.data().ownerUid !== meUid) { notMine++; return; }
+              bound.push({ id: ids[i + j], uid: e.data().uid || null });
+            });
           }
         } catch (err) {
           btn.disabled = false;
@@ -1020,7 +1052,9 @@
         }
         if (!bound.length) {
           btn.disabled = false;
-          return msg("liveUnbindMsg", "مفيش طلاب مربوطين في الجلسة دي أصلًا", "warn");
+          return msg("liveUnbindMsg", notMine
+            ? `الطلاب المربوطين (${notMine}) مش تبع حسابك، فك ربطهم من الأدمن.`
+            : "مفيش طلاب مربوطين في الجلسة دي أصلًا", "warn");
         }
         const ok = await askConfirm({
           title: "فك ربط الكل؟",
@@ -1030,9 +1064,9 @@
         if (!ok) { btn.disabled = false; return; }
         msg("liveUnbindMsg", "جاري فك ربط الكل…", "warn");
         try {
-          for (let i = 0; i < bound.length; i += 300) {
+          for (let i = 0; i < bound.length; i += 10) {
             const b = db.batch();
-            bound.slice(i, i + 300).forEach((x) => {
+            bound.slice(i, i + 10).forEach((x) => {
               b.delete(db.collection("enrollments").doc(x.id));
               if (x.uid) b.delete(db.collection("uids").doc(x.uid));
             });
@@ -1044,7 +1078,7 @@
         }
         btn.disabled = false;
         $("liveUnbindUid").value = "";
-        msg("liveUnbindMsg", `تم فك ربط الكل (${bound.length} طالب). كل طالب يمسح الباركود ويكتب رقمه تاني.`, "ok");
+        msg("liveUnbindMsg", `تم فك ربط الكل (${bound.length} طالب). كل طالب يمسح الباركود ويكتب رقمه تاني.` + (notMine ? ` ولسه ${notMine} طالب مش تبع حسابك، فك ربطهم من الأدمن.` : ""), "ok");
       }
 
       // ---- بدء الجلسة ----
@@ -1235,7 +1269,12 @@
       }
 
       const sessionCourseKey = () => session && (session.courseKey || courseKeyOf(session.subject, session));
-      const groupStudents = () => students.filter((x) => x.courseKey === sessionCourseKey());
+      const groupStudents = () => {
+        const own = students.filter((x) => x.courseKey === sessionCourseKey());
+        if (own.length || !session) return own;
+        const sc = normScope(session);
+        return yearRoster(sc, String(session.group || ""));
+      };
       const startMs = () => tsMs(session && session.createdAt);
 
       // ---- الدكتور بيسجّل/بيعدّل يدوي: حاضر / متأخر / بعذر / مسح ----
@@ -1362,7 +1401,7 @@
         (async () => {
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
-            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.19.3/xlsx.full.min.js";
+            sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
             sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
           });
           const ws = XLSX.utils.aoa_to_sheet(data);
@@ -1423,7 +1462,8 @@
         // المجمع بيطلع دايمًا حتى لو المحاضرات صفر، والنسبة من 12.
         // كشف المجمع = كشف المادة والجروب المختارين بالظبط، مش أي مادة
         // تانية لنفس القسم والسنة والجروب.
-        const roster0 = students.filter((x) => x.courseKey === courseKey);
+        let roster0 = students.filter((x) => x.courseKey === courseKey);
+        if (!roster0.length) roster0 = yearRoster(scope, scope.group);
         const atts = [];
         for (let i = 0; i < sessions.length; i += 8) {
           const part = await Promise.all(sessions.slice(i, i + 8).map(async (sess) => {
@@ -1514,7 +1554,7 @@
                        : ["المادة", subject, "ملحوظة", "النسبة من 12 محاضرة؛ المتأخر وبعذر محسوبين حضور في النسبة"]);
           if (!window.XLSX) await new Promise((resolve, reject) => {
             const sc = document.createElement("script");
-            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.19.3/xlsx.full.min.js";
+            sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
             sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc);
           });
           const ws = XLSX.utils.aoa_to_sheet(data);
@@ -1862,6 +1902,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102a"></script>
+      <script src="lang.js?v=20270102b"></script>
   </body>
 </html>

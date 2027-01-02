@@ -9,9 +9,11 @@ service cloud.firestore {
     // قائمة الدكاترة: بتتعمل من الـ console بس (أو من صاحب المشروع)
     function isAdmin() {
       // الأدمن معروف بمستند admins/{uid}، أو admins/{email} لو اتعمل بالإيميل من الـ console
-      return signedIn() && (
+      // تأكيد الإيميل شرط في الطريقين (uid والإيميل): الأدمن الحالي
+      // لازم يأكد إيميله قبل نشر القواعد دي وإلا هيتقفل برا.
+      return emailVerified() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        || (emailVerified() && request.auth.token.email is string
+        || (request.auth.token.email is string
           && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
       );
     }
