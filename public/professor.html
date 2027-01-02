@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://dnu.edu.eg" />
     <link rel="icon" href="https://dnu.edu.eg/images/logo.webp" />
     <style>body{font-family:sans-serif;background:#EEF3F9;color:#1D2B3A}.card{background:#fff;max-width:980px;margin:14px auto;padding:28px;border-radius:20px;text-align:center}.hidden{display:none!important}.msg{font-weight:700;margin:12px}.err{color:#b42318}.btn{padding:13px;border:0;border-radius:12px;background:#DCE6F1;font-weight:700;cursor:pointer}</style>
-    <link rel="stylesheet" href="style.css?v=20270102b" />
+    <link rel="stylesheet" href="style.css?v=20270102c" />
   </head>
   <body>
     <div class="card">
@@ -64,6 +64,8 @@
         <section class="prof-section" id="rosterSection" aria-labelledby="addStudentTitle">
           <div class="prof-section-head"><span class="prof-step">2</span><div><h3 id="addStudentTitle">إضافة طالب واحد</h3><p>لإضافة طالب جديد لكشف المادة الحالية يدويًا.</p></div></div>
         <p class="sub roster-count" id="rosterInfo"></p>
+        <button type="button" class="btn btn-green hidden" id="copyRosterBtn" onclick="copyYearRoster()">انسخ الكشف للمادة دي</button>
+        <div class="msg" id="copyRosterMsg" aria-live="polite"></div>
         <div class="row scope-row">
           <div><label for="addFaculty">الكلية</label><select id="addFaculty"></select></div>
           <div><label for="addDepartment">القسم</label><select id="addDepartment"></select></div>
@@ -273,11 +275,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=20270102b"></script>
-    <script src="structure.js?v=20270102b"></script>
-    <script src="import-file.js?v=20270102b"></script>
-    <script src="common.js?v=20270102b"></script>
-    <script src="monitor.js?v=20270102b"></script>
+    <script src="firebase-config.js?v=20270102c"></script>
+    <script src="structure.js?v=20270102c"></script>
+    <script src="import-file.js?v=20270102c"></script>
+    <script src="common.js?v=20270102c"></script>
+    <script src="monitor.js?v=20270102c"></script>
     <script>
       let students = [], unbindStudents = [], session = null, sessionId = null, attendance = {};
       let editDocId = "", editLabels = new Map();
@@ -599,9 +601,14 @@
         const subj = currentSubject();
         $("rosterInfo").innerText = !subj ? "اكتب اسم المادة الحالية فوق الأول، وبعدين ضيف أو استورد طلابها."
           : list.length ? (subjRoster.fallback
-              ? `كشف ${subj} لسه فاضي، وده كشف نفس السنة والقسم (${list.length} طالب) من مادة تانية، من غير نسخ بيانات.`
+              ? `كشف ${subj} لسه فاضي، وده كشف نفس السنة والقسم (${list.length} طالب) من مادة تانية. دوس «انسخ الكشف للمادة دي» عشان الطلاب يقدروا يسجلوا QR في المادة دي.`
               : `عدد طلاب ${subj} في كشفك: ${list.length}`)
             : `مفيش طلاب لسه في كشف ${subj}. استورد قائمة المادة دي.`;
+        const copyBtn = $("copyRosterBtn");
+        if (copyBtn) {
+          copyBtn.classList.toggle("hidden", !subjRoster.fallback);
+          copyBtn.textContent = `انسخ الكشف للمادة دي (${list.length} طالب)`;
+        }
       }
       // الجروب الأكثر استخدامًا في الكشف (بنقترحه بس، والدكتور بيغيّره)
       const mainGroup = () => {
@@ -668,6 +675,42 @@
         }
         if (add.length) await loadRoster();
         return { added: add.length, dup, bad, auto, autoIds: add.filter((a) => !list.some((x) => String(x.uid || "").trim() === a.uid)).map((a) => a.uid) };
+      }
+
+      // نسخ كشف نفس السنة لمادة كشفها فاضي: العرض البديل لوحده مش كفاية،
+      // لأن تسجيل QR بيشترط الطالب في كشف المادة نفسها (courseKey).
+      let copyingRoster = false;
+      async function copyYearRoster() {
+        if (copyingRoster) return;
+        const subj = currentSubject();
+        const { list, fallback } = subjectStudentsOrYear();
+        if (!subj || !fallback || !list.length) return;
+        if (!confirm(`انسخ ${list.length} طالب من كشف نفس السنة والقسم إلى مادة «${subj}»؟\nالطلاب الموجودين في المادة قبل كده مش هيتكرروا.`)) return;
+        copyingRoster = true;
+        const btn = $("copyRosterBtn");
+        btn.disabled = true;
+        try {
+          const scope = readScope("sessFaculty","sessDepartment","sessCohort");
+          let added = 0, dup = 0, done = 0;
+          // كل ترم لوحده عشان ترم الطالب الأصلي يفضل زي ما هو
+          const byTerm = {};
+          list.forEach((x) => { const t = normTerm(x.term); (byTerm[t] = byTerm[t] || []).push(x); });
+          for (const [term, rows] of Object.entries(byTerm)) {
+            msg("copyRosterMsg", `بينسخ الكشف… ${done} من ${list.length}`);
+            const r = await addStudents(
+              rows.map((x) => ({ name: x.name, uid: x.uid, group: x.group })),
+              { ...scope, subject: subj, term });
+            added += r.added; dup += r.dup; done += rows.length;
+            msg("copyRosterMsg", `بينسخ الكشف… ${done} من ${list.length}`);
+          }
+          msg("copyRosterMsg", `اتنسخ ${added} طالب لمادة «${subj}»${dup ? `، و${dup} كانوا موجودين قبل كده` : ""}. الطلاب يقدروا يسجلوا QR دلوقتي.`, "ok");
+          renderStudentSelectors();
+        } catch (e) {
+          msg("copyRosterMsg", "النسخ ما كملش، جرّب تاني. لو وقف في النص، دوس نسخ تاني والموجود مش هيتكرر.", "err");
+        } finally {
+          copyingRoster = false;
+          btn.disabled = false;
+        }
       }
       // إضافة طالب واحد من الفورم: الاسم مطلوب، الرقم الجامعي اختياري
       let addingStudent = false;
@@ -1902,6 +1945,6 @@
         }
       }
     </script>
-      <script src="lang.js?v=20270102b"></script>
+      <script src="lang.js?v=20270102c"></script>
   </body>
 </html>
