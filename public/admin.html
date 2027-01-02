@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102x" />
+    <link rel="stylesheet" href="style.css?v=20270102y" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -141,7 +141,11 @@
   </head>
   <body>
     <!-- دخول الأدمن: صفحة خارجية لوحدها زي سِجِل -->
-    <div id="loginView" class="login-body" style="display:flex;flex-direction:column;align-items:center;width:100%">
+    <div id="bootView" class="login-body" style="display:flex;flex-direction:column;align-items:center;width:100%" role="status">
+      <div class="login-card"><div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="116" height="116" /></div>
+      <h1>لوحة الأدمن<br />نظام الحضور — جامعة دمنهور الأهلية</h1><p class="login-hint">جاري تحميل لوحة الأدمن…</p></div>
+    </div>
+    <div id="loginView" class="login-body hidden" style="display:flex;flex-direction:column;align-items:center;width:100%">
       <div class="login-card">
         <div class="login-lang"></div>
         <div class="login-logo"><img src="https://dnu.edu.eg/images/logo.webp" alt="جامعة دمنهور الأهلية" width="116" height="116" /></div>
@@ -311,18 +315,17 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102x"></script>
-    <script src="structure.js?v=20270102x"></script>
-    <script src="import-file.js?v=20270102x"></script>
-    <script src="monitor.js?v=20270102x"></script>
-    <script src="passkey.js?v=20270102x"></script>
+    <script src="firebase-config.js?v=20270102y"></script>
+    <script src="structure.js?v=20270102y"></script>
+    <script src="import-file.js?v=20270102y"></script>
+    <script src="monitor.js?v=20270102y"></script>
+    <script src="passkey.js?v=20270102y"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
         firebase.initializeApp(FIREBASE_CONFIG);
         auth = firebase.auth(); db = firebase.firestore();
-        // الجلسة تفضل محفوظة بعد تحديث الصفحة (اللوجو/refresh)
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+        // الجلسة محفوظة افتراضيًا LOCAL زي صفحة الدكتور، من غير setPersistence عند كل تحميل
       }
       var $ = function (id) { return document.getElementById(id); };
       initScopeSelects("importFaculty","importDepartment","importCohort");
@@ -403,6 +406,7 @@
       // pass = null يعني الدخول بالبصمة على جلسة موجودة أصلًا
       async function doLoginWith(email, pass, fromPasskey) {
         if (busy) return false;
+        showLoginView();
         if (!auth) { showLogin("حصل خطأ، جرب تاني"); return false; }
         if (!email || (pass !== null && !pass)) { showLogin("اكتب الإيميل وكلمة المرور"); return false; }
         busy = true; $("loginBtn").disabled = true;
@@ -429,8 +433,14 @@
         } finally { busy = false; $("loginBtn").disabled = false; }
       }
 
+      function showLoginView() {
+        $("bootView").classList.add("hidden");
+        $("dashView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+      }
       function openDash(user) {
         currentUser = user;
+        $("bootView").classList.add("hidden");
         $("loginView").classList.add("hidden");
         $("dashView").classList.remove("hidden");
         $("adminName").textContent = user.displayName || "أدمن";
@@ -2025,27 +2035,28 @@
       renderStudentOptions();
       $("logoutBtn").onclick = async function () {
         await auth.signOut();
-        $("dashView").classList.add("hidden");
-        $("loginView").classList.remove("hidden");
+        showLoginView();
       };
 
       if (window.AttPasskey) AttPasskey.init({ auth: auth, loginWith: doLoginWith, showMsg: showLogin });
 
       // لو الأدمن مسجّل دخول أصلًا، افتح اللوحة على طول
+      if (!auth) showLoginView();
       if (auth) auth.onAuthStateChanged(async function (user) {
-        if (!user || user.isAnonymous) return;
+        if (!user || user.isAnonymous) { showLoginView(); return; }
         // فشل شبكي بعد التحديث مش معناه خروج: نحاول تاني مرة، ولو فشل نقول السبب
         for (var attempt = 0; attempt < 2; attempt++) {
           try {
             if (await checkAdmin(user)) { openDash(user); return; }
-            return; // مسجّل بس مش أدمن: خليه على صفحة دخول الأدمن
+            showLoginView(); return; // مسجّل بس مش أدمن: صفحة دخول الأدمن
           } catch (e) {
             if (attempt === 0) { await new Promise(function (r) { setTimeout(r, 1500); }); continue; }
+            showLoginView();
             showLogin("جلستك موجودة بس مش قادر أتحقق من الأدمن دلوقتي (النت؟). دوس تحديث الصفحة.");
           }
         }
       });
     </script>
-      <script src="lang.js?v=20270102x"></script>
+      <script src="lang.js?v=20270102y"></script>
   </body>
 </html>
