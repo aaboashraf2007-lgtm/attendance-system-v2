@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102m" />
+    <link rel="stylesheet" href="style.css?v=20270102n" />
   </head>
   <body>
     <div class="card">
@@ -42,6 +42,10 @@
         <button class="btn btn-green" id="submitBtn" onclick="submitAttendance()" disabled>تأكيد الحضور الآن</button>
         <div class="msg" id="alertMessage" aria-live="polite"></div>
         <button class="btn btn-gray hidden" id="retryBtn" type="button" onclick="location.reload()">إعادة المحاولة</button>
+        <div class="status-box hidden" id="doneBox">
+          <div class="status-row"><span>خلصت ✅</span><strong class="ok">اقفل الصفحة دلوقتي</strong></div>
+          <p class="sub">التسجيل ده للمحاضرة دي بس. المحاضرة الجاية، حتى لو نفس اليوم أو دكتور تاني، لازم تمسح باركودها الجديد بنفسك. ربط موبايلك مش بيسجلك في أي محاضرة لوحده.</p>
+        </div>
       </section>
       <div class="msg" id="bootMsg" aria-live="polite"></div>
     </div>
@@ -49,10 +53,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102m"></script>
-    <script src="structure.js?v=20270102m"></script>
-    <script src="common.js?v=20270102m"></script>
-    <script src="monitor.js?v=20270102m"></script>
+    <script src="firebase-config.js?v=20270102n"></script>
+    <script src="structure.js?v=20270102n"></script>
+    <script src="common.js?v=20270102n"></script>
+    <script src="monitor.js?v=20270102n"></script>
     <script>
       let me = null, sessionId = null, token = null, sent = false, doneSession = null;
       let posCache = null, posAt = 0, posErr = null;
@@ -78,11 +82,9 @@
       function gotScan(p) {
         if (doneSession === p.s) { // نفس المحاضرة اتسجلت خلاص: متعيدش المحاولة وتطلع خطأ
           sessionId = p.s; token = p.t; sent = true;
-          setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
-          return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok");
+          return finishLecture("✅ حضورك متسجل في المحاضرة دي خلاص. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد.");
         }
         sessionId = p.s; token = p.t; sent = false; syncSubmitBtn();
-        sessionStorage.setItem("scan", JSON.stringify({ ...p, at: Date.now() }));
         setStatus("qrStatus", "تم قراءة الكود ✅", "ok");
         db.collection("sessions").doc(p.s).get().then((d) => {
           if (d.exists) loadStats(d.data());
@@ -122,11 +124,9 @@
           $("who").innerText = `✅ رقمك الجامعي ${id} مربوط بالموبايل ده`;
           $("statPct").innerText = "امسح باركود المادة";
           $("statDet").innerText = "النسبة بتتحسب لكل مادة لوحدها";
-          let saved = null;
-          try { saved = JSON.parse(sessionStorage.getItem("scan") || "null"); } catch (e) {}
-          // مسح محفوظ قديم (مادة/محاضرة فاتت) ميتلعبش تاني: الكود صالح 30 ثانية بس
-          if (saved && (!saved.at || Date.now() - saved.at > 50000)) { sessionStorage.removeItem("scan"); saved = null; }
-          const p = parseScan(location.href) || saved;
+          // مفيش مسح محفوظ: التسجيل بيحصل بس من باركود المحاضرة اللي اتمسح دلوقتي.
+          // فتح الصفحة لوحدها أو ربط الموبايل عمره ما يسجل حضور.
+          const p = parseScan(location.href);
           if (p) gotScan(p);
         } catch (e) { msg("bootMsg", "حصل خطأ، حدّث الصفحة", "err"); }
       }
@@ -160,10 +160,7 @@
         finally { binding = false; $("bindBtn").disabled = false; $("bindBtn").innerText = "ابعت طلب الربط للدكتور"; }
       }
       async function scanSession() {
-        let saved = null;
-        try { saved = JSON.parse(sessionStorage.getItem("scan") || "null"); } catch (e) {}
-        if (saved && (!saved.at || Date.now() - saved.at > 50000)) saved = null;
-        const p = parseScan(location.href) || saved;
+        const p = parseScan(location.href);
         if (!p) return null;
         const d = await db.collection("sessions").doc(p.s).get().catch(() => null);
         return d && d.exists ? { id: p.s, token: p.t, ...d.data() } : null;
@@ -242,6 +239,19 @@
         }, () => {});
       }
 
+      // بعد التسجيل: نمسح باركود المحاضرة من اللينك ونقفل باب إعادة الاستخدام.
+      // إعادة تحميل الصفحة بعد كده ما تسجلش حاجة، والمحاضرة الجاية محتاجة مسح جديد.
+      function finishLecture(text) {
+        doneSession = sessionId; sent = true;
+        sessionId = null; token = null;
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+        $("submitBtn").disabled = true;
+        $("submitBtn").classList.add("hidden");
+        $("doneBox").classList.remove("hidden");
+        setStatus("qrStatus", "خلصت المحاضرة دي ✅", "ok");
+        say(text, "ok");
+      }
+
       // ---- تسجيل الحضور ----
       async function submitAttendance() {
         if (!me || !sessionId || !token || sent) return;
@@ -252,12 +262,11 @@
           const sDoc = await db.collection("sessions").doc(sessionId).get();
           if (!sDoc.exists) throw "الجلسة غير موجودة";
           const s = sDoc.data();
-          if (s.status !== "open") { sessionStorage.removeItem("scan"); throw "الجلسة انتهت"; }
+          if (s.status !== "open") throw "الجلسة انتهت";
           // متسجل في الجلسة دي قبل كده؟ دي مش غلطة، ومتحاولش تكتب فوقه (القواعد هترفض)
           const mine = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
           if (mine && mine.exists) {
-            doneSession = sessionId; sessionStorage.removeItem("scan");
-            return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok");
+            return finishLecture("✅ حضورك متسجل في المحاضرة دي خلاص. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد.");
           }
           // لازم الطالب يكون في كشف مادة الدكتور صاحب الجلسة نفسها:
           // وجوده في مادة تانية أو عند دكتور تاني مش كفاية.
@@ -303,9 +312,7 @@
             Object.assign(rec, { distance: dist, lat, lng });
           }
           await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).set(rec);
-          doneSession = sessionId;
-          sessionStorage.removeItem("scan");
-          say(`🎉 تم تسجيل حضورك في ${s.subject || "المحاضرة"} - ${scopeLabel(s)} الساعة ${fmtTime(Date.now())}`, "ok");
+          finishLecture(`🎉 تم تسجيل حضورك في ${s.subject || "المحاضرة"} - ${scopeLabel(s)} الساعة ${fmtTime(Date.now())}. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد.`);
         } catch (e) {
           sent = false;
           $("submitBtn").disabled = false;
@@ -313,7 +320,7 @@
           if (typeof e === "string") return say(e, "err");
           if (e && e.code === "permission-denied") {
             const again = await db.collection("sessions").doc(sessionId).collection("attendance").doc(String(me.id)).get().catch(() => null);
-            if (again && again.exists) { sent = true; doneSession = sessionId; return say("✅ حضورك متسجل في المحاضرة دي خلاص", "ok"); }
+            if (again && again.exists) { return finishLecture("✅ حضورك متسجل في المحاضرة دي خلاص. اقفل الصفحة، والمحاضرة الجاية امسح باركودها الجديد."); }
             return say("ماتسجلش. غالبًا الكود انتهى (بيتغير كل 30 ثانية، والكود اللي قبله بيتقبل 10 ثواني كمان) — امسح الكود اللي على شاشة الدكتور دلوقتي.", "err");
           }
           say("حصل خطأ، حاول تاني", "err");
@@ -323,6 +330,6 @@
       $("uidIn").addEventListener("keydown", (e) => { if (e.key === "Enter") bindId(); });
       syncSubmitBtn();
     </script>
-      <script src="lang.js?v=20270102m"></script>
+      <script src="lang.js?v=20270102n"></script>
   </body>
 </html>
