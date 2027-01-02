@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0B5FA5" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://dnu.edu.eg" />
-    <link rel="stylesheet" href="style.css?v=20270102z" />
+    <link rel="stylesheet" href="style.css?v=20270102aa" />
     <style>
       .admin-wrap{width:100%;max-width:980px}
       .admin-top{display:flex;align-items:center;gap:10px;text-align:right;margin:14px 0 4px}
@@ -315,11 +315,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha256-JKH9kKlCRkdjZmn1kBMgG6OF7/gqWPiMdqfUANTXETk=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha256-J39u9wUlFoJHkh56Uf6ZXsxm+cPPVsl/DSvCYvdLWQY=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha256-JRM6xkvvIQwZOE7XLq/exEDCfAKmtI6dK2tIv3sArQQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="firebase-config.js?v=20270102z"></script>
-    <script src="structure.js?v=20270102z"></script>
-    <script src="import-file.js?v=20270102z"></script>
-    <script src="monitor.js?v=20270102z"></script>
-    <script src="passkey.js?v=20270102z"></script>
+    <script src="firebase-config.js?v=20270102aa"></script>
+    <script src="structure.js?v=20270102aa"></script>
+    <script src="import-file.js?v=20270102aa"></script>
+    <script src="monitor.js?v=20270102aa"></script>
+    <script src="passkey.js?v=20270102aa"></script>
     <script>
       var auth = null, db = null;
       if (typeof firebase !== "undefined") {
@@ -2045,7 +2045,13 @@
         // فشل شبكي بعد التحديث مش معناه خروج: نحاول تاني مرة، ولو فشل نقول السبب
         for (var attempt = 0; attempt < 2; attempt++) {
           try {
-            if (await checkAdmin(user)) { openDash(user); return; }
+            if (await checkAdmin(user)) {
+              // قفل الأدمن: الجلسة المحفوظة لوحدها ما تفتحش اللوحة ولا تحمّل بيانات
+              showLoginView();
+              if (user.email) $("loginEmail").value = user.email;
+              showLogin("جلستك موجودة، اكتب كلمة المرور أو استخدم البصمة عشان تفتح لوحة الأدمن.", true);
+              return;
+            }
             showLoginView(); return; // مسجّل بس مش أدمن: صفحة دخول الأدمن
           } catch (e) {
             if (attempt === 0) { await new Promise(function (r) { setTimeout(r, 1500); }); continue; }
@@ -2055,6 +2061,6 @@
         }
       });
     </script>
-      <script src="lang.js?v=20270102z"></script>
+      <script src="lang.js?v=20270102aa"></script>
   </body>
 </html>
